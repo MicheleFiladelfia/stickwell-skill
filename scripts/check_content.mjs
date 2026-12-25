@@ -97,7 +97,8 @@ function figure(w, f) {
 
 /* ---------- questions ---------- */
 const choice = { n: 0, longest: 0, yes: 0, odd: 0, where: [] }, open = [], codeChecks = [], codeSeen = new Set();
-function question(w, q0) {
+function question(w, q0, where = null) {
+  place = where;
   if (!q0.vary) { one(w, q0, false); return; }
   if (args.includes('--vary')) try { versions(w, q0); } catch (e) {}
   /* made again each time it is asked: try it 300 times, and say how often something goes wrong */
@@ -126,12 +127,32 @@ function sound(at, s, name = 'Listen') {
 }
 const sounds = (at, b) => !Array.isArray(b.list) || !b.list.length || b.list.some(x => !Array.isArray(x) || !x[0] || !x[1]) ? err(at, "SOUND([[name, 'audio/x.mp3' or (ctx, t) => …], …], what to listen for)") : b.list.forEach(([n, s]) => sound(at, s, n));
 const english = !has('index.html') || /<html[^>]*\blang="?en/i.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
+/* Where a question is read decides what it may lean on. A quiz question, a card, a challenge, an explanation or the situation
+   comes back in the review weeks later, alone, without the lesson or even its name: “back”. A question in the text is read after
+   its paragraph, but on a phone that has scrolled away: “text”. Both say what they are about instead of pointing at where it stood.
+   Only the plain pointing words are found here; what is merely left out is found by a reader: blind_test.mjs --cold */
+const POINTS = [/\bthe above\b/, /\b(as|see|shown|given|described|defined|listed|mentioned|explained|discussed) (above|earlier)\b/, /(?<=^\s*|[.!?:]\s+)as before\b/,
+  /(?<!\b(?:or|and) )\babove(?=\s*(?:[,;:?!)]|\.(?!\d)|$))/,
+  /\b(example|program|code|loop|table|figure|drawing|simulation|list|model|formula|case|numbers|text|picture|chart|diagram|kernel|function|class|array|queue) above\b(?!\s*[\d$€£−+-])/,
+  /\b(this|the) lesson\b/, /\bthis section\b/, /\b(of|in|from) the (worked )?example\b/, /\bour example\b/, /\b(in|under|by) (this|that|our) model\b/];
+/* these can mean what the question brings along: its code or its drawing */
+const POINTS_ALONE = [/\b(of|in|from) the (text|table|figure|drawing|diagram|chart)\b/, /\b(example|program|code|loop|table|figure|drawing|list|formula) below\b(?!\s*[\d$€£−+-])/];
+let place = null;
+function pointing(w, texts, brings, where = place) {
+  if (!where || !english) return;
+  const t = plain(texts.flat(3).filter(x => typeof x === 'string').map(x => x.replace(/‹[^›]*›/g, 'X')).join(' \n '));
+  const found = [...POINTS, ...(brings ? [] : POINTS_ALONE)].map(re => t.match(new RegExp(re.source, 'im'))).find(Boolean);
+  if (found) warn(w, where === 'back'
+    ? `points at the page (“${found[0]}”): the review asks this alone, without the lesson or its name. Say what it is about and what the answer depends on, or give it the code or the drawing (code:, fig:)`
+    : `points at another place of the page (“${found[0]}”): on a phone it has scrolled away. Say what you mean: “if the voltage follows the clock”, not “in the model of the example”`);
+}
 function one(w, q, varied, fresh) {
   const no = q.no || (q.opts || q.num != null || q.text != null || q.spots ? [] : {});
   wordy(w, [q.q, q.why, q.hint, q.opts, Array.isArray(no) ? no.flat() : Object.values(no), q.sort ? q.items.flat() : []].flat());
   texts(w, varied ? { ...q, vary: null } : []);
   if (varied) { const m = JSON.stringify([q.q, q.why, q.hint, q.opts, q.items, q.order, q.write, q.solution, q.code, q.unit, Object.values(no)]).match(/.{0,25}(undefined|NaN|\[object Object\]).{0,10}/); if (m && !/undefined|NaN/.test(String(q.vary))) err(w, `vary writes “${m[0]}”: a value is missing in some versions`); }
   if (!q.q) err(w, 'has no question');
+  pointing(w, [q.q, q.opts, (q.items || []).map(i => i[0]), q.order, q.extra, q.fill, place === 'back' ? [q.why, Object.values(no).flat(), (q.items || []).map(i => i[2])] : []], q.code || q.fig || q.spots);
   if (!q.why) err(w, 'does not explain the answer (why)');
   /* “1 books”, but not “Test 1 finds”, “1 axis” or another language */
   if (varied && english) for (const m of plain([q.q, q.why, q.opts, Object.values(no)].flat(3).filter(x => typeof x === 'string').join(' ')).matchAll(/(?:^|[^\p{L}\d.,/])(?<![\p{Lu}][\p{L}-]*\s)1 (?!(?:is|was|has|less|plus|minus|times|as|always|this|its|series|species|means|news|lens|does|gives|makes|says|gets|takes|needs|costs|finds|shows|stays|across|versus|vs)\b)([a-z]{3,}s)\b/gu)) if (!/(ss|is|us|as)$/.test(m[1]) && !/\b(test|step|option|case|group|player|machine|box|day|week|lesson|task|item|line|row|page|figure|table|version|sample|trial|number|type|level|stage|part|question|example|server|process|node|person|worker) $/i.test(plain(m.input.slice(0, m.index + 1)))) { warn(w, `“1 ${m[1]}”: the plural is wrong for one`); break; }
@@ -377,12 +398,12 @@ for (const l of LESSONS) {
     if (n[b.t] != null) n[b.t]++;
     if (ACTIVE.has(b.t)) { flush(); acts.set(sec, (acts.get(sec) || 0) + 1); }
     else run += count([b.title, words(b)].flat().join(' '));
-    if (b.t === 'ask') { question(at, b.q); kindsOf(b.q).forEach(k => kinds.add(k)); if (!b.tag) { reveals(at, b.q, heads); toldAbove(at, b.q, l.blocks.slice(Math.max(0, i - 3), i).filter(x => ['p', 'key', 'trap', 'ul', 'ol'].includes(x.t)).map(words)); } }
+    if (b.t === 'ask') { question(at, b.q, 'text'); kindsOf(b.q).forEach(k => kinds.add(k)); if (!b.tag) { reveals(at, b.q, heads); toldAbove(at, b.q, l.blocks.slice(Math.max(0, i - 3), i).filter(x => ['p', 'key', 'trap', 'ul', 'ol'].includes(x.t)).map(words)); } }
     if ((b.t === 'ul' || b.t === 'ol') && /[:：]\s*$/.test(plain(b.items[0] || '')) && b.items.length > 2 && !/[:：]\s*$/.test(plain(b.items[1]))) warn(at, `“${short(b.items[0], 40)}” introduces the list, but it stands in it as the first point: put it into a P above`);
     if (b.t === 'sound') sounds(at, b);
     if (b.t === 'fig') figure(at, b); if (MADE.includes(b.t)) picture(at, b);
     if (b.t === 'lab' && !LABS[b.id]) err(at, `the simulation “${b.id}” does not exist`);
-    if (b.t === 'ex') b.steps.forEach(([, d], k) => [].concat(d).forEach(x => { if (x && x.t === 'sound') sounds(`${at}, step ${k + 1}`, x); if (x && x.t === 'ask') { question(`${at}, step ${k + 1}`, x.q); if (x.q.make != null) err(`${at}, step ${k + 1}`, 'code to write has no place in a worked example: put it below, as a “your turn”'); } }));
+    if (b.t === 'ex') b.steps.forEach(([, d], k) => [].concat(d).forEach(x => { if (x && x.t === 'sound') sounds(`${at}, step ${k + 1}`, x); if (x && x.t === 'ask') { question(`${at}, step ${k + 1}`, x.q, 'text'); if (x.q.make != null) err(`${at}, step ${k + 1}`, 'code to write has no place in a worked example: put it below, as a “your turn”'); } }));
     if (b.t === 'lab' && !b.opts?.task) warn(at, "a simulation without a task is only moved about: LAB('id', { task: 'what to find or to bring about, and to predict first' })");
     if (b.t === 'ex' && b.steps.some(([h]) => /^\s*(\d+|step \d+)\s*[.):]/i.test(h))) warn(at, 'the page numbers the steps itself: take the numbers out of their titles');
     if (b.t === 'ex' && b.steps.length < 2) warn(at, 'a worked example with a single step hides the reasoning');
@@ -405,7 +426,7 @@ for (const l of LESSONS) {
   if (ids.length > 8) warn(w, `${ids.length} sections: two lessons would be easier to finish`);
   if (l.quiz.length < l.goals.length) warn(w, `${l.quiz.length} quiz questions for ${l.goals.length} goals`);
 
-  l.quiz.forEach(q => { question(`${w}, quiz ${q.id}`, q); kindsOf(q).forEach(k => kinds.add(k)); hasSec(`${w}, quiz ${q.id}`, w, q.sec); });
+  l.quiz.forEach(q => { question(`${w}, quiz ${q.id}`, q, 'back'); kindsOf(q).forEach(k => kinds.add(k)); hasSec(`${w}, quiz ${q.id}`, w, q.sec); });
   const quiz = l.quiz.map(q => { try { return q.vary ? { ...q, ...q.vary(RANDOM) } : q; } catch (e) { return q; } });
   l.quiz.filter(q => !q.vary).forEach(q => repeats(`${w}, quiz ${q.id}`, q, l.blocks));
   const fixed = l.quiz.filter(q => q.num != null && q.calc && !q.vary), moving = l.quiz.some(q => q.vary); if (fixed.length && !moving) warn(w, `${fixed.map(q => q.id).join(', ')}: calculations with fixed numbers, and nothing in this quiz varies. In the review the learner recognises the result: give vary to the main method`);
@@ -415,10 +436,10 @@ for (const l of LESSONS) {
   if (kinds.size === 1 && kinds.has('opts')) warn(w, 'every question is multiple choice: ask for a number, an order, a group or a sentence somewhere');
   wordy(`${w}, cards`, l.cards.flatMap(c => [c.q, c.a]));
   [...l.quiz, ...l.cards].forEach(x => { if (x.fixed != null && !/^\d{4}-\d\d-\d\d$/.test(x.fixed)) err(`${w}, ${x.id}`, "fixed is the day of the correction, '2027-01-11'"); });
-  l.cards.forEach(c => { const at = `${w}, card ${c.id}`; hasSec(at, w, c.sec); if (!c.q || !c.a) err(at, 'needs q and a'); if (count(c.a) > 70) warn(at, `the answer has ${count(c.a)} words: one card, one idea`); if (/^(is|are|does|do|can|did|was|were|will|should)\b/i.test(c.q || '')) warn(at, 'yes or no is a coin toss: ask why, when or how'); });
-  (l.challenges || []).forEach(c => { hasSec(`${w}, challenge ${c.lab}`, w, c.sec); if (!LABS[c.lab]) err(w, `challenge: the simulation “${c.lab}” does not exist`); });
+  l.cards.forEach(c => { const at = `${w}, card ${c.id}`; hasSec(at, w, c.sec); if (!c.q || !c.a) err(at, 'needs q and a'); pointing(at, [c.q, c.a], false, 'back'); if (count(c.a) > 70) warn(at, `the answer has ${count(c.a)} words: one card, one idea`); if (/^(is|are|does|do|can|did|was|were|will|should)\b/i.test(c.q || '')) warn(at, 'yes or no is a coin toss: ask why, when or how'); });
+  (l.challenges || []).forEach(c => { hasSec(`${w}, challenge ${c.lab}`, w, c.sec); pointing(`${w}, challenge ${c.lab}`, [c.q, c.a], false, 'back'); if (!LABS[c.lab]) err(w, `challenge: the simulation “${c.lab}” does not exist`); });
   if (n.lab && !(l.challenges || []).length) warn(w, 'has a simulation but no challenges: add at least one challenge so the simulation returns in the review as a task (predict first, then test)');
-  if (l.situation) hasSec(`${w}, situation`, w, l.situation.sec);
+  if (l.situation) { hasSec(`${w}, situation`, w, l.situation.sec); pointing(`${w}, situation`, [l.situation.q, l.situation.a], false, 'back'); }
   /* numbers in the text, recomputed: sums: [['what it is', 64, () => 80 / 125 * 100]] */
   const shown = l.sums ? numbersIn(shownText([l, EXPLAIN.filter(x => x.lesson === l.id)])) : [];
   (l.sums || []).forEach(([name, said, f]) => { if (!shown.some(x => Math.abs(x - Math.abs(said)) <= 1e-9 * Math.abs(said))) err(`${w}, sum “${name}”`, `${said} is nowhere in the texts of the lesson: is another number written there?`); const d = (String(said).split('.')[1] || '').length, v = f(); if (!(Math.abs(v - said) <= .5 * 10 ** -d * 1.0001)) err(`${w}, sum “${name}”`, `the text says ${said}, the computation gives ${v}`); });
@@ -451,7 +472,7 @@ GLOSSARY.forEach(g => { const own = [g.term, ...(g.aliases || [])].map(t => t.to
 unique('glossary', GLOSSARY.flatMap(g => [...new Set([g.term, ...(g.aliases || [])].map(t => t.toLowerCase()))]));
 GLOSSARY.forEach(g => { const w = `glossary, ${g.term}`; if (![g.term, ...(g.aliases || [])].some(t => used.has(t.toLowerCase()))) warn(w, 'no text links to it with [[…]]: is the term defined where the lesson uses it?'); if (!secs.has(g.lesson)) err(w, `the lesson “${g.lesson}” does not exist`); if (!g.def) err(w, 'has no definition'); texts(w, g.def); wordy(w, g.def); });
 unique('explain', EXPLAIN.map(x => x.id));
-EXPLAIN.forEach(x => { const w = `explain ${x.id}`; hasSec(w, x.lesson, x.sec); if ((x.points || []).length < 2 || !x.answer) err(w, 'needs points (3 to 6) and an answer'); texts(w, x); wordy(w, [x.q, x.points, x.answer].flat()); });
+EXPLAIN.forEach(x => { const w = `explain ${x.id}`; hasSec(w, x.lesson, x.sec); if ((x.points || []).length < 2 || !x.answer) err(w, 'needs points (3 to 6) and an answer'); pointing(w, [x.q, x.points, x.answer], false, 'back'); texts(w, x); wordy(w, [x.q, x.points, x.answer].flat()); });
 unique('cases', CASES.map(c => c.id));
 CASES.forEach(c => { const w = `case ${c.id}`; if (!c.wrap) err(w, 'needs wrap: what to take from it'); c.steps.forEach((q, i) => question(`${w}, step ${i + 1}`, q)); c.ideas.forEach(([l, s]) => hasSec(w, l, s)); if (new Set(c.ideas.map(i => i[0])).size < 2 && LESSONS.length > 1) warn(w, 'uses a single lesson: a case should make the learner choose between ideas'); texts(w, [c.story, c.steps, c.wrap, c.short]); c.story.forEach(b => wordy(w, words(b))); wordy(w, [c.short, c.wrap]); });
 unique('exams', EXAMS.map(x => x.id));

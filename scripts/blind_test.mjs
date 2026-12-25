@@ -8,7 +8,14 @@
 
    The text after a question often holds its answer, so the reader answers each part before opening the next.
    The last part holds what the review asks later: cards, challenges, explanations, the situation. They have no key: --grade prints the model answers to compare.
-   answers.txt has one line for each question:   3: B     and optionally   3: B ? the reason why it was hard */
+   answers.txt has one line for each question:   3: B     and optionally   3: B ? the reason why it was hard
+
+   The cold read asks something else: does a question say what it asks, for somebody who does not have the page? The reader above cannot tell,
+   having just read the lesson. This one knows the subject and has NOT read it. Every question stands alone and shuffled, as in the review:
+
+     node blind_test.mjs path/to/site --cold 1                    all lessons, part 1, then 2, 3 …
+     node blind_test.mjs path/to/site LESSON --cold 1             the questions of one lesson
+     node blind_test.mjs path/to/site [LESSON] --cold --grade answers.txt */
 import fs from 'node:fs';
 import path from 'node:path';
 import { load, starterOnly, runCode, lines, kindsOf, tolerance, RULE } from './load.mjs';
@@ -86,6 +93,64 @@ function parts(l) {
   return out;
 }
 
+/* one line for each question: the number, a colon, the answer */
+function answers(file) {
+  const given = new Map(fs.readFileSync(file, 'utf8').split('\n').map(x => x.match(/^[\s>*#-]*(?:question\s+|q)?(\d+)\s*(?:\*\*)?\s*[:.)]\s*(?:\*\*\s*)?([^]*?)\s*(?:\*\*)?\s*$/i)).filter(Boolean).map(m => [+m[1], m[2]]));
+  if (!given.size) { console.log(`No answer found in ${file}. One line for each question: the number, a colon, the answer, such as “3: B”.`); process.exit(1); }
+  return given;
+}
+const doubted = line => line.split(/\s+\?\s*|\?\s+|\?$|^\?/);
+
+/* ---------- the cold read ---------- */
+/* Every question of these lessons on its own: what the review asks alone (quiz, cards, challenges, the situation, explanations), and
+   the questions in the text, which a phone shows without the paragraphs around them. Cases and exams stay with their story. */
+function alone(lessons, one) {
+  const items = [];
+  const inText = blocks => blocks.flatMap(b => b.t === 'ask' ? [b.q] : b.t === 'ex' ? inText(b.steps.flatMap(s => [].concat(s[1])).filter(x => x && x.t)) : []);
+  for (const l of lessons) {
+    const asked = (q, note, i) => { const s = sheet(q, `${l.id} cold ${note} ${i}`); if (s.k === 'make') { s.k = 'open'; s.how = '“ok” if you could start writing (do not write the code), or “?” and what is missing'; } else if (s.k === 'open') s.how = '“ok” if you know what is asked, or “?” and what is missing'; items.push({ ...s, note, at: `${l.id}, ${note}${q.id ? ' ' + q.id : ''}` }); };
+    const free = (note, c, extra = '') => items.push({ k: 'open', note, at: `${l.id}, ${note}${c.id ? ' ' + c.id : c.lab ? ' ' + c.lab : ''}`, q: { q: c.q }, ask: extra, how: '“ok” if you know what is asked, or “?” and what is missing' });
+    inText(l.blocks).forEach((q, i) => asked(q, 'in the text', i + 1));
+    l.quiz.forEach((q, i) => asked(q, 'quiz', i + 1));
+    l.cards.forEach(c => free('card', c));
+    (l.challenges || []).forEach(c => free('challenge', c, '[A button: Open the simulation here]\n'));
+    EXPLAIN.filter(x => x.lesson === l.id).forEach(x => free('explain', x));
+    if (l.situation) free('situation', l.situation);
+  }
+  /* shuffled, so that one question does not explain the next */
+  return tools(`cold ${one || ''}`).shuffle(items).map((x, i) => ({ ...x, n: i + 1 }));
+}
+const coldAt = args.indexOf('--cold');
+if (coldAt > 0) {
+  const one = coldAt === 2 ? args[1] : '', chosen = one ? LESSONS.filter(l => l.id === one) : LESSONS;
+  if (!chosen.length) { console.log(`No lesson “${one}”.`); process.exit(1); }
+  const items = alone(chosen, one), SIZE = 40, count = Math.ceil(items.length / SIZE);
+  if (args[coldAt + 1] === '--grade') {
+    const given = answers(args[coldAt + 2]); let unclear = 0, differ = 0, silent = 0;
+    for (const s of items) {
+      const line = given.get(s.n);
+      if (line == null) { silent++; continue; }
+      const [a, ...rest] = doubted(line), why = rest.join(' ').trim(), doubt = /^\s*\?|(^|\s)\?(\s|$)|\?\s/.test(line.trim());
+      const ok = s.k === 'open' || (a !== '' && await s.ok(a));
+      if (!doubt && ok) continue;
+      doubt ? unclear++ : differ++;
+      console.log(`\n${doubt ? 'UNCLEAR' : 'DIFFERS FROM THE KEY'}  question ${s.n} (${s.at}): ${text(s.q.q)}\n  answer: ${a || '–'}${why ? `   missing: ${why}` : ''}${s.key ? `\n  key:    ${s.key}` : ''}`);
+    }
+    console.log(`\n${items.length} questions: ${unclear} unclear, ${differ} with another answer than the key, ${silent} without an answer.`);
+    console.log('Unclear: put what is missing into the question. Another answer: a condition that the question does not state, a habit of the lesson that it does not name, or a wrong key.\nA question in the text may lean on what stands directly above it: look there before you change it.');
+    process.exit(unclear || differ || silent ? 1 : 0);
+  }
+  const k = parseInt(args[coldAt + 1] || '1', 10), part = items.slice((k - 1) * SIZE, k * SIZE);
+  if (!part.length) { console.log(`There are ${count} parts.`); process.exit(1); }
+  console.log(`Cold read, part ${k} of ${count}. You know the subject. You have not read these lessons and you must not: each question stands alone, as a learner meets it weeks later, without the text or its title.
+For each question write one line:
+  12: your answer              when it says what it is about, and every condition that the answer depends on
+  12: ? what is missing        when you would have to guess what it refers to, or two reasonable assumptions give two answers (say which answer under which)
+Do not fill a gap silently: the gap is what you are looking for. Using an idea that a course would teach is fine; needing a sentence, a program or a picture that is not here is not.\n`);
+  part.forEach(s => console.log(`---\nQuestion ${s.n}. ${text(s.q.q)}\n${s.ask}\nAnswer with ${s.how}.\n`));
+  process.exit(0);
+}
+
 /* a case is read like a lesson: the story, then one decision after the other */
 LESSONS.push(...EXAMS.map(x => ({ id: 'exam-' + x.id, title: x.title, short: x.note || '', blocks: x.tasks.flatMap(t => [...(t.story || []), { t: 'ask', tag: 'exam', q: { q: t.q + (t.code ? '\n' + t.code : ''), write: '', solution: typeof t.solution === 'string' ? t.solution : t.solution.map(block).join('\n\n'), points: t.points.map(([p, n]) => `${p} (${n})`), why: '' } }]), quiz: [], cards: [] })));
 LESSONS.push(...CASES.map(c => ({ id: 'case-' + c.id, title: c.title, short: c.short, blocks: [...c.story, ...c.steps.map(q => ({ t: 'ask', q, tag: 'case' }))], quiz: [], cards: [] })));
@@ -106,8 +171,7 @@ For each number answer: BROKEN and the case; UNCLEAR and the two readings; or HO
   said.forEach(([s, at], i) => console.log(`${i + 1}. [${at}] ${text(s).replace(/\s+/g, ' ')}`)); process.exit(0);
 }
 if (args[2] === '--grade') {
-  const given = new Map(fs.readFileSync(args[3], 'utf8').split('\n').map(x => x.match(/^[\s>*#-]*(?:question\s+|q)?(\d+)\s*(?:\*\*)?\s*[:.)]\s*(?:\*\*\s*)?([^]*?)\s*(?:\*\*)?\s*$/i)).filter(Boolean).map(m => [+m[1], m[2]]));
-  if (!given.size) { console.log(`No answer found in ${args[3]}. One line for each question: the number, a colon, the answer, such as “3: B”.`); process.exit(1); }
+  const given = answers(args[3]);
   const tally = {}; let bad = 0, open = 0;
   for (const s of all.flatMap(p => p.qs)) {
     if (s.k === 'open') { const gap = /(^|\s)\?(\s|$)/.test((given.get(s.n) ?? '').trim()) && s.note !== 'challenge'; if (gap) open++; console.log(`\n${gap ? 'NOT TAUGHT?' : 'COMPARE'}  question ${s.n} (${s.note}${s.q.id ? ', ' + s.q.id : ''}): ${text(s.q.q)}\n  answer: ${given.get(s.n) ?? '–'}\n  model:  ${text(s.q.why)}`); continue; }

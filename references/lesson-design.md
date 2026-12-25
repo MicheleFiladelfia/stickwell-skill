@@ -32,21 +32,17 @@ Not every section needs all seven. After 200 words at most, the learner does som
 
 ## 3. The words
 
-- **Short.** Start with the point. One statement per sentence. No announcements, evaluations (“crucial”), stories beside the point. Read once more and cut again: a first draft usually loses a third without losing information.
+[WRITING.md](WRITING.md) says how to write: read it before you write the first lesson. Its rules are defaults, not limits. Read a finished lesson through once more with them.
+
+Whatever the style, a lesson needs:
+
 - **What brevity must not remove:** definitions, the meaning and unit of each symbol, conditions, the basis of a question.
 - **Exact.** The terms of the field, always the same one for the same thing, defined at first use in one sentence, and in the glossary. An analogy may introduce a mechanism, never replace it, and it says where it fails.
 - **For this learner.** Somebody who bakes at home needs to know that warm dough rises faster, not to count moles. One term fewer is worth more than one more definition.
-- **Human.** “You”, active verbs, what you would say to a colleague. No slogans, no enthusiasm on demand.
 - **From the case to the rule**, not the reverse. Numbers instead of adjectives: “6.1 s instead of 0.65 s”.
 - **A rule says when it holds.** “Take the tax off the total” that can be read in two ways is two rules. The condition stands in the same sentence, not three paragraphs later.
 - One quantity has one value. Where sources differ, say so beside the second number, and say what each one measures: gross or net, per day or per year, of whom.
 - **No spoilers.** Headings, goals and short descriptions are visible from the start: they name the question (“Low prevalence”), not the result.
-
-| | |
-|---|---|
-| Wordy | “Load balancing is a crucial concept in parallel computing that plays a key role in achieving optimal performance.” |
-| Too simple | “Some workers finish early and get bored.” |
-| Right | “All threads wait at the barrier for the slowest one: the running time is the maximum of their times, not the mean.” |
 
 ## 4. Worked examples
 
@@ -59,6 +55,10 @@ Not every section needs all seven. After 200 words at most, the learner does som
 ## 5. Questions
 
 **Fairness.** Cover everything below the question. Can somebody who has read only what is above derive the answer? If a formula, a definition or the point that separates two options is missing, add it above, with an example that uses other numbers. The same holds for cards, challenges and model answers. It is the rule broken most often.
+
+**Complete where it is asked.** The lesson is not always beside the question. A quiz question, a card and a challenge come back weeks later, alone, without even the name of the lesson; a question in the text is read on a phone with the paragraph above it scrolled away. So the question itself says what it is about and what its answer depends on.
+
+The difference is between an idea and a place. Ideas are what the learner is meant to keep: name them. Where you wrote something is not one: do not point there. Give the question the program or the drawing (`code`, `fig`), or state the assumption, the convention or the numbers in it. The sharpest test: would another reasonable assumption give another answer? Then the question states which one holds.
 
 | The learner should… | Kind |
 |---|---|
@@ -123,7 +123,7 @@ One or two sentences, no blame, no cheering. A hint asks the question that leads
 
 The review is half of the product.
 
-- Every goal has a question or card that returns, two or three per section, which ask its idea in different ways.
+- Every goal has a question or card that returns, two or three per section, which ask its idea in different ways. Each is read there alone (section 5).
 - **Cards** hold what is worth knowing by heart: when to use what, why something happens. One idea, one possible answer, one to three sentences. “When does X fail?” beats “What is X?”.
 - **Each thing once.** A card, a question in the text and one in the quiz with the same answer are one question asked three times. Another case is not repetition.
 - **Own words** (`write`): three to six points that the learner can recognise in their text: “the group without the disease is much larger”, not “good reasoning”.
