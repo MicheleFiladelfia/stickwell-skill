@@ -109,9 +109,10 @@ export function runLab({ ctx }, id, tell) {
       if (states.length > 1) judge(label, states, 'range');
       run(`with “${label}” at ${old}`, () => { e.value = old; send(e, 'input'); send(e, 'change'); });
     } else if (e.tagName === 'SELECT') {
-      const states = [];
+      const states = [], old = e.value;
       for (const o of e.kids.filter(k => k && k.kids)) { run(`with “${o.textContent}” chosen`, () => { e.value = o.at.value ?? o.textContent; send(e, 'change'); }); states.push(state()); }
       if (states.length > 1) judge(label, states, 'options');
+      if (old != null) run(`with “${label}” at ${old}`, () => { e.value = old; send(e, 'change'); });
     } else if (/\bseg\b/.test(classesOf(e)) && real(e).length > 1 && real(e).every(k => k.tagName === 'BUTTON')) {      // a choice of a few: pressing each one has to change something
       const states = [], first = real(e).find(k => k.at['aria-pressed'] === 'true'); for (const b of real(e)) { run(`with “${b.textContent.trim()}” chosen`, () => b.click()); states.push(state()); } judge(label, states, 'choices'); if (first) run(`with “${first.textContent.trim()}” chosen`, () => first.click());
     } else if (e.tagName === 'BUTTON' && e.on.click && e.disabled !== true && !/\bseg\b/.test(classesOf(e.parentNode || {at: {}, classList: ''}))) run(`after “${(e.textContent || label).trim().slice(0, 30)}”`, () => e.click());
@@ -122,6 +123,7 @@ export function runLab({ ctx }, id, tell) {
     const shown = () => [...made].filter(e => onPage(host, e)), ranges = () => shown().filter(e => e.at.type === 'range'), segs = shown().filter(e => /\bseg\b/.test(classesOf(e)) && real(e).every(k => k.tagName === 'BUTTON'));
     const sweep = where => { const r = ranges(); if (!r.length) tell(where || 'as it opens', spoken(host)); for (const e of r) { const old = e.value, lo = +(e.at.min ?? 0), hi = +(e.at.max ?? 100), step = +e.at.step || 1, n = Math.min(10, Math.floor((hi - lo) / step + 1e-9)), at = [...new Set(Array.from({ length: n + 1 }, (_, i) => +(lo + Math.round(i * (hi - lo) / n / step) * step).toFixed(8)))]; for (const v of [...at, old]) { run('', () => { e.value = String(v); send(e, 'input'); send(e, 'change'); }); if (v !== old) tell(`${where}${where && ', '}${e.at['aria-label'] || 'control'} ${e.at['aria-valuetext'] || v}`, spoken(host)); } } };
     sweep(''); for (const g of segs) { const first = real(g).find(k => k.at['aria-pressed'] === 'true'); for (const b of real(g)) if (b !== first) { run('', () => b.click()); sweep(texts(b)); } if (first) run('', () => first.click()); }
+    for (const e of shown().filter(e => e.tagName === 'SELECT')) { const old = e.value; for (const o of real(e)) { const v = o.at.value ?? o.textContent; if (v !== old) { run('', () => { e.value = v; send(e, 'change'); }); sweep(texts(o)); } } if (old != null) run('', () => { e.value = old; send(e, 'change'); }); }
   }
   /* letters on a phone: the drawing shrinks to about 310 pixels, and its letters with it */
   const tiny = new Set(), letters = (n, w) => { if (!n || !n.kids) return; const box = n.tagName === 'SVG' && +String(n.at.viewBox || '').trim().split(/[\s,]+/)[2]; if (box) w = box; if (w && n.tagName === 'TEXT') { const said = v => typeof v === 'string' || typeof v === 'number' ? String(v) : '', f = pixels(said(n.at['font-size']) || said(n.style.fontSize) || (`${said(n.at.style)};${said(n.style.cssText)}`.match(/font-size:\s*([\d.]+\w*)/) || [])[1]); if (f) tiny.add(f * Math.min(1, 310 / w)); } n.kids.forEach(k => typeof k === 'string' ? smallLetters(k, w).forEach(x => tiny.add(x)) : letters(k, w)); };
