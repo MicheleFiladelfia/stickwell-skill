@@ -1,0 +1,88 @@
+/* Checks every page of a site built on assets/starter in a real browser: width, names, headings, contrast, broken text, simulations.
+   It also answers every question of the lessons, except written code. Open the site and run the text of this file in the page (the JavaScript tool of the browser, or its console). It adds the function
+   pageCheck(), which goes through all the pages and returns a list of problems. The saved progress stays as it was. Then:
+     await pageCheck()      four times: about 1280 and 375 pixels wide, each in the light and the dark theme */
+window.pageCheck = async () => {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), found = new Map(), saved = localStorage.getItem(SITE.key), kept = JSON.stringify(S);
+  const still = document.head.appendChild(document.createElement('style')); still.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';
+  /* the check presses “Next” sooner than a person can: an animated scroll would still be running */
+  const scroller = window.scrollBy; window.scrollBy = o => scroller.call(window, { ...o, behavior: 'instant' });
+  let page = ''; await wait(400); const add = (kind, what) => { const k = kind + ': ' + what; found.set(k, (found.get(k) || new Set()).add(page)); };
+  const name = e => e.tagName.toLowerCase() + (e.id && !/-\d+$/.test(e.id) ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).join('.') : '');
+  const old = console.error; console.error = (...a) => { add('console', a.map(String).join(' ').slice(0, 160)); old(...a); };
+  const onErr = e => add('error', String(e.message || e.reason).slice(0, 160)); addEventListener('error', onErr); addEventListener('unhandledrejection', onErr);
+  /* colours as the browser draws them */
+  const cv = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true }), memo = new Map();
+  const rgba = c => { if (!memo.has(c)) { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; memo.set(c, [d[0], d[1], d[2], d[3] / 255]); } return memo.get(c); };
+  const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+  const ground = e => { const stack = []; for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x); if (s.backgroundImage !== 'none') return null; const c = rgba(s.backgroundColor); if (c[3]) { stack.push(c); if (c[3] > .99) break; } } return stack.reverse().reduce((b, c) => over(c, b), [255, 255, 255, 1]); };
+  const seen = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && !e.closest('[inert],.sr'); };
+  const written = JSON.stringify([LESSONS, GLOSSARY, EXPLAIN, CASES, ROSETTA]);           // a lesson on JavaScript may speak of NaN
+  const look = () => {
+    const wide = document.scrollingElement.scrollWidth - innerWidth;
+    if (wide > 1) { const e = [...document.querySelectorAll('main *')].filter(x => x.getBoundingClientRect().right > innerWidth + 1 && !x.closest('.tbl,.code,.formula,.secnav,.list')).pop(); add('wider than the screen', e ? name(e) : wide + 'px'); }
+    if (innerWidth < 640) document.querySelectorAll('.code').forEach(e => { if (seen(e) && e.scrollWidth > e.clientWidth + 1) add('cut off', name(e)); });
+    const ids = [...document.querySelectorAll('[id]')].map(e => e.id); ids.filter((x, i) => ids.indexOf(x) !== i).forEach(x => add('id used twice', x));
+    for (const a of ['aria-controls', 'aria-labelledby', 'aria-describedby', 'aria-activedescendant']) document.querySelectorAll(`[${a}]`).forEach(e => e.getAttribute(a).split(/\s+/).forEach(i => { if (i && !document.getElementById(i)) add('points at nothing', `${name(e)} ${a}`); }));
+    const hs = [...document.querySelectorAll('main :is(h1,h2,h3,h4)')].filter(seen).map(h => +h.tagName[1]);
+    if (hs.filter(x => x === 1).length !== 1) add('headings', `${hs.filter(x => x === 1).length} h1 on the page`); hs.forEach((x, i) => { if (i && x > hs[i - 1] + 1) add('headings', `h${hs[i - 1]} is followed by h${x}`); });
+    document.querySelectorAll('img:not([alt])').forEach(e => add('picture without alt', e.src.split('/').pop())); document.querySelectorAll('img').forEach(e => { if (e.complete && !e.naturalWidth) add('picture missing', e.src.split('/').pop()); });
+    document.querySelectorAll('a[href],button,input,select,textarea,[role=button],summary').forEach(e => {
+      if (!seen(e)) return; const r = e.getBoundingClientRect();
+      const label = e.getAttribute('aria-label') || (e.getAttribute('aria-labelledby') || '').split(' ').map(i => document.getElementById(i)?.textContent || '').join('') || e.closest('label')?.textContent || [...(e.labels || [])].map(l => l.textContent).join('') || e.textContent;
+      if (!label.trim()) add('without a name', name(e));
+      const inText = getComputedStyle(e).display === 'inline'; if (!inText && (r.width < 24 || r.height < 24) && !e.closest('label')) add('smaller than 24 pixels', `${name(e)} ${Math.round(r.width)}×${Math.round(r.height)}`);
+    });
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+    while ((n = walk.nextNode())) {
+      const e = n.parentElement; if (!n.data.trim() || /^(SCRIPT|STYLE|NOSCRIPT|OPTION|TITLE)$/.test(e.tagName) || !seen(e) || e.closest('dialog:not([open]),:disabled,svg')) continue;
+      if (/^(null|undefined|NaN|false|\[object \w+\])$/.test(n.data.trim()) && !e.closest('code,.code,td,button,select')) add('broken text', `${n.data.trim().slice(0, 20)} in ${name(e)}`);
+      const s = getComputedStyle(e), bg = ground(e); if (!bg) continue; let op = 1; for (let x = e; x; x = x.parentElement) op *= +getComputedStyle(x).opacity;
+      const c = rgba(s.color), f = over([c[0], c[1], c[2], c[3] * op], bg), [a, b] = [lum(f), lum(bg)].sort((x, y) => y - x), ratio = (a + .05) / (b + .05), px = parseFloat(s.fontSize), need = px >= 24 || (px >= 18.66 && +s.fontWeight >= 700) ? 3 : 4.5;
+      if (ratio < need - .02) add('contrast', `${ratio.toFixed(2)} in ${name(e)} “${n.data.trim().slice(0, 24)}”`);
+      if (px < 12.5 && !e.closest('math')) add('small letters', `${px}px in ${name(e)}`);
+    }
+    document.querySelectorAll('main svg text').forEach(e => { const r = e.getBoundingClientRect(), m = e.getScreenCTM(); if (!r.width || !e.textContent.trim() || !m) return; const px = parseFloat(getComputedStyle(e).fontSize) * Math.hypot(m.a, m.b); if (px < 10) add('small letters', `${px.toFixed(1)}px in a drawing: “${e.textContent.trim().slice(0, 24)}”`); });
+    for (const t of document.querySelector('main').innerText.matchAll(/.{0,24}(\bNaN\b|\bundefined\b|\bInfinity\b|\[object \w+\]).{0,24}/g)) if (!written.includes(t[1])) add('broken text', t[0]);
+  };
+  const go = async h => { page = h; location.hash = '#' + h; await wait(320); look(); if (h === 'home') path(); };
+  /* the learning path is the first thing on the home page after the title: every lesson, in order */
+  const path = () => { const m = document.querySelector('main .hero + .path .map'), to = m && [...m.querySelectorAll('a.stop')].map(a => a.hash.slice(1).split('/')[0]); if (!m) return add('learning path', 'not at the top of the home page'); const gone = LESSONS.filter(l => !to.includes(l.id)); if (gone.length) add('learning path', 'without ' + gone.map(l => l.id).join(', ')); };
+  for (const h of ['home', 'review', ...(ROSETTA.length ? ['forms'] : []), 'labs', 'test', ...(EXPLAIN.length ? ['test/explain'] : []), ...CASES.map(c => 'test/cases/' + c.id), 'progress', 'settings', 'glossary', ...LESSONS.map(l => l.id)]) await go(h);
+  /* every question, answered as somebody with a keyboard does: afterwards the focus must be on something, and the next question on the screen */
+  const drawn = () => new Promise(r => { const t = setTimeout(r, 400); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); })); });      // the page moves in the next frame: go on only after it
+  const press = async (b, box) => { b.focus({ preventScroll: true }); b.click(); await wait(20); await drawn(); if (box && document.activeElement === document.body) add('focus lost', `after “${b.textContent.trim().slice(0, 24)}”`); };
+  const answer = async box => {
+    const all = s => [...box.querySelectorAll(s)], num = box.querySelector('.nline input'), check = () => all('.commit button, .row > .btn.primary')[0];
+    if (num) { num.value = '1'; num.dispatchEvent(new Event('input', { bubbles: true })); }
+    else if (box.querySelector('.editor')) return false;                      // written code: try it by hand
+    else if (box.querySelector('.bank')) { for (let k = 0; k < 40 && box.querySelector('.bank .piece'); k++) await press(box.querySelector('.bank .piece')); if (check()) await press(check()); const up = box.querySelector('.built .up'); if (up && !box.classList.contains('done')) await press(up); }      // the second attempt needs another order
+    else if (box.querySelector('.gap')) all('select.gap').forEach(s => { s.value = s.options[1].value; s.dispatchEvent(new Event('change', { bubbles: true })); });
+    else if (box.querySelector('textarea') && !box.querySelector('.ai-form')) { box.querySelector('textarea').value = 'my version, with something in it'; await press(all('.btn')[0], box); all('.rubric input').forEach(x => x.click()); }
+    else if (box.querySelector('.sort')) all('.sort .seg').forEach(s => s.querySelector('button').click());
+    else await press(all('.opt, .spot, .pick .ln')[0], box);
+    if (!box.classList.contains('done') && check()) await press(check(), box);
+    if (!box.classList.contains('done')) add('question', `no answer possible: “${box.querySelector('.q').textContent.slice(0, 40)}”`); look(); return true;
+  };
+  for (const l of LESSONS) {
+    await go(l.id); page = l.id + ', answered'; for (const box of document.querySelectorAll('.ask .qz[role=group]')) await answer(box);
+    const quiz = document.querySelector('section.quiz'); if (quiz) quiz.scrollIntoView();
+    for (let k = 0; quiz && k < l.quiz.length; k++) {
+      const box = quiz.querySelector('.qz'); if (!box || !await answer(box)) break; const nx = quiz.querySelector('.foot .btn.primary'); if (!nx) break; nx.scrollIntoView({ block: 'end' }); await press(nx, quiz); await wait(60);
+      const y = quiz.getBoundingClientRect().top; if (y < -1 || y > innerHeight) add('off the screen', `what follows question ${k + 1} of the quiz`);
+    }
+  }
+  /* every simulation, with every control at its ends and in the middle */
+  for (const id of Object.keys(LABS)) {
+    await go('lab/' + id); const lab = document.getElementById('lab-' + id); if (!lab) continue;
+    for (const r of lab.querySelectorAll('input[type=range]')) { const was = r.value; for (const v of [r.min, r.max, (+r.min + +r.max) / 2]) { r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); await wait(20); look(); } r.value = was; r.dispatchEvent(new Event('input', { bubbles: true })); }
+    for (const b of lab.querySelectorAll('button')) if (b.isConnected && !b.disabled) { b.click(); await wait(60); look(); }
+    for (const s of lab.querySelectorAll('select')) for (const o of s.options) { s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); await wait(20); look(); }
+  }
+  still.remove(); window.scrollBy = scroller; console.error = old; removeEventListener('error', onErr); removeEventListener('unhandledrejection', onErr);
+  const st = JSON.parse(kept); Object.keys(S).forEach(k => { if (!(k in st)) delete S[k]; }); Object.assign(S, st); if (saved == null) localStorage.removeItem(SITE.key); else localStorage.setItem(SITE.key, saved);
+  location.hash = '#home'; await wait(300);
+  return `${innerWidth} pixels, ${getComputedStyle(document.body).colorScheme} ${matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'}. ` + (found.size ? `${found.size} problems. Repair them and run this again:\n` + [...found].map(([k, p]) => `${k}   (${[...p].slice(0, 3).join(', ')}${p.size > 3 ? ', …' : ''})`).join('\n') : 'No problems.');
+};
+'pageCheck is ready'

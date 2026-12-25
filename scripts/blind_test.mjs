@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+/* Can somebody who has only the site answer its questions? The author cannot tell: they know the subject.
+   A reader without your context (a fresh agent, or a person) works through a lesson one question at a time:
+
+     node blind_test.mjs path/to/site                    the lessons and their number of parts
+     node blind_test.mjs path/to/site LESSON 1           the text up to the first question, and the question. Then 2, 3, … to the quiz
+     node blind_test.mjs path/to/site LESSON --grade answers.txt
+
+   The text after a question often holds its answer, so the reader answers each part before opening the next.
+   The last part holds what the review asks later: cards, challenges, explanations, the situation. They have no key: --grade prints the model answers to compare.
+   answers.txt has one line for each question:   3: B     and optionally   3: B ? the reason why it was hard */
+import fs from 'node:fs';
+import path from 'node:path';
+import { load, starterOnly, runCode, lines, kindsOf, tolerance } from './load.mjs';
+
+const args = process.argv.slice(2), root = path.resolve(args[0] || '.'); starterOnly(root);
+const { D } = load(root, (w, t) => console.log(`ERROR    ${w}: ${t}`));
+const { LESSONS, CASES, LABS, EXPLAIN, INERT, plain, RUNNER, madeText } = D;
+/* the same order on every run, so that A means the same thing when the answers are graded */
+const seeded = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
+const tools = key => { const r = seeded(key), pick = a => a[Math.floor(r() * a.length)]; return { int: (a, b) => a + Math.floor(r() * (b - a + 1)), pick, shuffle: a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; } }; };
+const text = s => String(s ?? '').replace(INERT, (_, code, tex) => code != null ? '`' + code + '`' : '$' + tex.replace(/\\hue\{?\d\}?/g, '') + '$').replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, '$1').replace(/\{[#a-z0-9:-]+\|([^}]+)\}/g, '$1').replace(/<[^>]+>/g, ' ');
+const numbered = code => '```\n' + lines(code).map((l, i) => `${String(i + 1).padStart(3)}  ${l}`).join('\n') + '\n```';
+const L = i => String.fromCharCode(65 + i);
+
+function block(b) {
+  const list = v => [].concat(v || []).map(x => typeof x === 'string' ? text(x) : block(x)).join('\n\n');
+  switch (b.t) {
+    case 'h': return '## ' + text(b.text);
+    case 'h3': return '### ' + text(b.text);
+    case 'p': case 'key': return text(b.s);
+    case 'trap': return `${text(b.title)}. ${text(b.s)}`;
+    case 'ul': case 'ol': return b.items.map(i => '- ' + text(i)).join('\n');
+    case 'form': return text(b.f) + (b.note ? '\n' + text(b.note) : '');
+    case 'fig': return `[Figure: ${b.alt}] ${text(b.cap)}`;
+    case 'table': return [b.head, ...b.rows].map(r => r.map(text).join(' | ')).join('\n');
+    case 'code': return numbered(b.src);
+    case 'walk': return [text(b.title), text(b.intro), numbered(b.code), ...b.steps.map(s => `- lines ${s.lines.map(r => [].concat(r).join('–')).join(', ')}: ${text(s.h)}. ${text(s.d)}`)].join('\n');
+    case 'tabs': return b.tabs.map(t => `${t.name}: ${text(t.s)}${t.code ? '\n' + numbered(t.code) : ''}`).join('\n\n');
+    case 'ex': return [`Worked example: ${text(b.title)}`, list(b.given), ...b.steps.map(([h, d], i) => `${i + 1}. ${text(h)}: ${list(d)}`), text(b.end)].filter(Boolean).join('\n');
+    case 'lab': return LABS[b.id] ? `[Simulation, not available here: ${LABS[b.id].title}. ${text(LABS[b.id].blurb)}]` : '';
+    case 'try': return [`To do outside the site: ${text(b.title)}`, text(b.intro), b.cmd || '', ...b.steps.map(([w, t, see]) => `- ${w}. ${text(t)}${see ? ' (The expected result stays closed on the page.)' : ''}`)].join('\n');
+    case 'real': return b.items.map(([n, s]) => `- ${n}: ${text(s)}`).join('\n') + '\n' + text(b.habit);
+    case 'time': case 'flow': case 'tree': case 'bars': case 'lines': return madeText(b).map(text).join('\n');
+    default: return text(b.html);
+  }
+}
+
+/* How a question looks on paper, and how an answer to it is judged */
+function sheet(q0, key) {
+  const r = tools(key), q = q0.vary ? { ...q0, ...q0.vary(r) } : q0, k = kindsOf(q)[0], name = s => s.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const letters = (list, right) => { const o = r.shuffle(list.map((_, i) => i)); return { show: o.map((i, n) => `${L(n)}) ${text(list[i]).replace(/\n/g, '\n   ')}`).join('\n'), key: L(o.indexOf(right)), at: a => o[a.charCodeAt(0) - 65] }; };
+  const code = (q.sound ? '[A sound that a reader cannot hear: answer only if the text is enough]\n' : '') + (q.code && !q.fill ? numbered(q.code) + '\n' : ''), out = { q, k };
+  if (k === 'opts') { const c = letters(q.opts, q.a); Object.assign(out, { ask: code + (q.fig ? `[Figure: ${q.fig.alt}]\n` : '') + c.show, how: 'one letter', key: c.key, ok: a => name(a) === c.key, said: a => (q.no || [])[c.at(name(a))] }); }
+  if (k === 'spots') { const c = letters(q.spots.map(s => s[2]), q.a); Object.assign(out, { ask: `[Figure: ${q.fig.alt}]\nThe learner points at a place. Here, choose its name:\n${c.show}`, how: 'one letter', key: c.key, ok: a => name(a) === c.key }); }
+  if (k === 'num') Object.assign(out, { ask: code, how: `a number${q.unit ? ' in ' + q.unit : ''}`, key: `${+q.num.toFixed(4)} ± ${+tolerance(q).toFixed(4)}`, ok: a => Math.abs(parseFloat(a.replace(/,(?=\d{3})/g, '').replace('−', '-')) - q.num) <= tolerance(q) });
+  if (k === 'text') { const same = s => String(s).trim().replace(/\s+/g, ' ').replace(/[.!]$/, '')[q.exact ? 'toString' : 'toLowerCase'](), all = [q.text, ...(q.also || [])]; Object.assign(out, { ask: code, how: 'a word, a name or a symbol', key: all.join(' or '), ok: a => all.some(x => same(x) === same(a)) }); }
+  if (k === 'lines' && q.all) { const set = a => [...new Set(a.match(/\d+/g) || [])].map(Number).sort((x, y) => x - y).join(' '); Object.assign(out, { ask: code, how: 'the numbers of all the lines that it asks for, such as 2 5', key: set(q.lines.join(' ')), ok: a => set(a) === set(q.lines.join(' ')) }); }
+  else if (k === 'lines') Object.assign(out, { ask: code, how: 'the number of one line', key: q.lines.join(' or '), ok: a => q.lines.includes(parseInt(a, 10)) });
+  if (k === 'order') { const all = [...q.order, ...(q.extra || [])], o = r.shuffle(all.map((_, i) => i)), right = q.order.map((_, i) => L(o.indexOf(i))).join(''); Object.assign(out, { ask: o.map((i, n) => `${L(n)}) ${text(all[i]).replace(/\n/g, '\n   ')}`).join('\n') + (q.extra ? '\nNot every piece belongs.' : ''), how: 'the letters in order, such as CAB', key: right, ok: a => name(a) === right }); }
+  if (k === 'fill') { const cs = q.fill.map(o => letters(o, 0)); Object.assign(out, { ask: numbered(q.code) + '\n' + cs.map((c, i) => `Gap ${'①②③④⑤⑥'[i]}\n${c.show}`).join('\n'), how: 'one letter for each gap, such as BA', key: cs.map(c => c.key).join(''), ok: a => name(a) === cs.map(c => c.key).join('') }); }
+  if (k === 'sort') { const o = r.shuffle(q.items.map((_, i) => i)), right = o.map(i => L(q.items[i][1])).join(''); Object.assign(out, { ask: `Groups: ${q.sort.map((g, i) => `${L(i)}) ${g}`).join('   ')}\n${o.map((i, n) => `${n + 1}. ${text(q.items[i][0])}`).join('\n')}`, how: 'the letter of the group for case 1, 2, 3, …, such as ABBA', key: right, ok: a => name(a) === right }); }
+  if (k === 'make') Object.assign(out, { ask: '```js\n' + q.make + '\n```\nIt has to pass: ' + q.tests.map(([c, v, say]) => say ? text(say) : `${c} gives ${JSON.stringify(v)}`).join('; '), how: 'the whole code on one line', key: q.solution.trim(), ok: a => { const x = runCode(RUNNER, a, q.tests); return !x.error && x.out.every(t => t.ok); } });
+  if (k === 'write') Object.assign(out, { k: 'open', q: { ...q, why: q.solution + '\n' + q.points.map(p => '- ' + p).join('\n') }, ask: q.write ? numbered(q.write) + '\n' : '', how: 'your version, on one line. If the lesson does not give the basis, add “ ? ” and what is missing' });
+  return out;
+}
+/* parts: the text up to a question, then the question. Then the quiz, and what only the review asks */
+function parts(l) {
+  const out = [], n = { q: 0 }; let buf = [`# ${text(l.title)}`, text(l.short), 'After this lesson you can:\n' + (l.goals || []).map(g => '- ' + text(g[0])).join('\n')];
+  const add = (q, note) => { n.q++; return { n: n.q, note, ...sheet(q, `${l.id} ${n.q}`) }; };
+  const free = (note, c) => ({ n: ++n.q, note, k: 'open', q: { q: c.q, why: c.a, id: c.id }, ask: c.lab && LABS[c.lab] ? `[The learner has the simulation ${LABS[c.lab].title}. If you need it, answer “?”]\n` : '', how: 'one or two sentences on one line. If the lesson does not give the basis, add “ ? ” and what is missing' });
+  l.blocks.forEach(b => { if (b.t === 'say') { out.push({ text: buf.join('\n\n'), qs: [free('own words', b)] }); buf = [`(One way to say it: ${text(b.a)})`]; return; } if (b.t !== 'ask') return buf.push(block(b)); const s = add(b.q, b.tag ? 'practice' : 'prediction'); out.push({ text: buf.join('\n\n'), qs: [s] }); buf = [`(The lesson then explains: ${text(s.q.why)})`]; });
+  out.push({ text: buf.join('\n\n'), qs: l.quiz.map(q => add(q, 'quiz')) });
+  const open = [...l.cards.map(c => ['card', c]), ...(l.challenges || []).map(c => ['challenge', c]), ...EXPLAIN.filter(x => x.lesson === l.id).map(x => ['explain', { q: x.q, a: [...x.points.map(p => '- ' + p), x.answer].join('\n') }]), ...(l.situation ? [['situation', l.situation]] : [])];
+  if (!l.quiz.length) out.pop();
+  if (open.length) out.push({ text: '(The review asks these on later days, without the text.)', qs: open.map(([note, c]) => free(note, c)) });
+  return out;
+}
+
+/* a case is read like a lesson: the story, then one decision after the other */
+LESSONS.push(...CASES.map(c => ({ id: 'case-' + c.id, title: c.title, short: c.short, blocks: [...c.story, ...c.steps.map(q => ({ t: 'ask', q, tag: 'case' }))], quiz: [], cards: [] })));
+const lesson = LESSONS.find(l => l.id === args[1]);
+if (!lesson) { LESSONS.forEach(l => { const p = parts(l); console.log(`${l.id}: ${p.length} parts, ${p.flatMap(x => x.qs).length} questions`); }); process.exit(args[1] ? 1 : 0); }
+const all = parts(lesson);
+if (args[2] === '--grade') {
+  const given = new Map(fs.readFileSync(args[3], 'utf8').split('\n').map(x => x.match(/^\s*(\d+)\s*[:.)]\s*([^]*)$/)).filter(Boolean).map(m => [+m[1], m[2]]));
+  const tally = {}; let bad = 0, open = 0;
+  for (const s of all.flatMap(p => p.qs)) {
+    if (s.k === 'open') { const gap = /(^|\s)\?(\s|$)/.test((given.get(s.n) ?? '').trim()) && s.note !== 'challenge'; if (gap) open++; console.log(`\n${gap ? 'NOT TAUGHT?' : 'COMPARE'}  question ${s.n} (${s.note}${s.q.id ? ', ' + s.q.id : ''}): ${text(s.q.q)}\n  answer: ${given.get(s.n) ?? '–'}\n  model:  ${text(s.q.why)}`); continue; }
+    const line = given.get(s.n), [a, why] = line == null ? [null] : s.k === 'make' ? [line] : line.split(/\s+\?\s*|\?\s+|\?$/), t = tally[s.note] ??= [0, 0], ok = a != null && s.ok(a); t[1]++; if (ok) t[0]++;
+    if (ok && why == null) continue;
+    if (!ok && s.note !== 'prediction') bad++;
+    console.log(`\n${ok ? 'RIGHT, WITH A DOUBT' : a == null ? 'NO ANSWER' : 'WRONG'}  question ${s.n} (${s.note}${s.q.id ? ', ' + s.q.id : ''}): ${text(s.q.q)}\n  answer: ${a ?? '–'}${why ? `   doubt: ${why}` : ''}\n  key:    ${s.key}\n  why:    ${text(s.q.why)}`);
+  }
+  console.log('\n' + Object.entries(tally).map(([k, [r, t]]) => `${k}: ${r} of ${t} right`).join(', ') + '.');
+  console.log('A wrong prediction is fine if the question can be reasoned about. A wrong practice or quiz answer means one of three things: the key is wrong, the question can be read in two ways, or the lesson does not teach it.');
+  console.log('A model answer may only say what the lesson teaches: look for the basis of each of its claims.' + (open ? ` The reader found no basis for ${open}.` : ''));
+  process.exit(bad || open ? 1 : 0);
+}
+const k = parseInt(args[2] || '1', 10), p = all[k - 1];
+if (!p) { console.log(`There are ${all.length} parts.`); process.exit(1); }
+console.log(`Part ${k} of ${all.length}. Answer from this text and the parts before it, not from what you know. If you had to guess, could find the answer by comparing the options, or could read a question in two ways, write it after a question mark.\n\n${p.text}\n`);
+p.qs.forEach(s => console.log(`---\nQuestion ${s.n}. ${text(s.q.q)}\n${s.ask}\nAnswer with ${s.how}.\n`));

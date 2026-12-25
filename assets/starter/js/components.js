@@ -1,0 +1,746 @@
+/* Reusable pieces: content blocks, code walkthroughs, tabs, quizzes, traces, charts. */
+'use strict';
+
+/* ---------- content block constructors, used by the lesson files ---------- */
+const H    = (text, id) => ({ t: 'h', text, id });                    // id: short and stable, everything points at it
+const H3   = t => ({ t: 'h3', text: t });
+const P    = s => ({ t: 'p', s });
+const UL   = (...items) => ({ t: 'ul', items });
+const OL   = (...items) => ({ t: 'ol', items });
+const KEYP = s => ({ t: 'key', s });
+const TRAP = (title, s) => ({ t: 'trap', title, s });
+const FORM = (f, note) => ({ t: 'form', f, note });                  // f: '$…$' in LaTeX, or HTML with frac(a, b)
+const FIG  = o => Object.assign({ t: 'fig' }, o);                    // a picture or drawing: { src or svg, alt, cap, credit, w, h }
+const TABLE = (head, rows) => ({ t: 'table', head, rows });
+const CODE = src => ({ t: 'code', src });
+const WALK = o => Object.assign({ t: 'walk' }, o);
+const TABS = tabs => ({ t: 'tabs', tabs });
+const LAB  = (id, opts) => ({ t: 'lab', id, opts });
+const ASK  = q => ({ t: 'ask', q });
+const YOU  = q => ({ t: 'ask', q, tag: 'Your turn' });              // the same kind of problem as the example before it, with other numbers
+const EX   = o => Object.assign({ t: 'ex' }, o);                     // worked example: { title, given, steps: [[label, text or blocks]], end }
+const SAY  = (q, a) => ({ t: 'say', q, a });                         // older sites only: a question of the kind write replaces it
+const TRY  = o => Object.assign({ t: 'try' }, o);                    // something to do outside the site: { title, cmd, files, intro, steps: [[word, text, what you see]] }
+const REAL = (items, habit) => ({ t: 'real', items, habit });         // [[where, what happens there, link, name of the link]], and what to take from it
+const RAW  = html => ({ t: 'raw', html });
+/* ready-made pictures: only the content is written, the page draws them. Which one for which idea: section 4 of starter.md */
+const TIME = (items, cap) => ({ t: 'time', items, cap });            // in order of time: [[when, what happened, one sentence]]
+const FLOW = (steps, o) => Object.assign({ t: 'flow', steps }, o);   // one leads to the next: ['step' or [step, one sentence, word on the arrow after it]], { loop: 'why it begins again', cap }
+const TREE = (root, cap) => ({ t: 'tree', root, cap });              // a whole and its parts, a classification, a decision: [name, note, [parts, each of the same form]]
+const BARS = (rows, o) => Object.assign({ t: 'bars', rows }, o);     // sizes to compare: [[name, number]], { unit, whole: true if they are shares of one thing, mark: the row that matters, cap }
+const LINES = o => Object.assign({ t: 'lines' }, o);                 // a course: { x, y, series: [[name, [[x, y], …] or x => y]], from, to, cap }
+
+const ICON_WARN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5L2.5 20h19L12 3.5zM12 10v4.5M12 17.4v.2"/></svg>';
+
+function renderBlock(b) {
+  switch (b.t) {
+    case 'h':    return el('h2', { id: 's-' + b.id, html: md(b.text) });
+    case 'h3':   return el('h3', { html: md(b.text) });
+    case 'p':    return el('p', { html: md(b.s) });
+    case 'ul': case 'ol': return el(b.t, {}, b.items.map(i => el('li', { html: md(i) })));
+    case 'key':  return el('div', { class: 'key', html: '<p>' + md(b.s) + '</p>' });
+    case 'trap': return el('div', { class: 'trap', html: `<h3>${ICON_WARN}<span>${md(b.title)}</span></h3><p>${md(b.s)}</p>` });
+    case 'form': return sideways(el('div', { class: 'formula', html: (/^\s*\$[^$]+\$\s*$/.test(b.f) ? math(b.f.trim().slice(1, -1), true) : md(b.f)) + (b.note ? `<small>${md(b.note)}</small>` : '') }), 'Formula');
+    case 'fig':  return figEl(b);
+    case 'table': return tableEl(b.head, b.rows);
+    case 'time': case 'flow': case 'tree': case 'bars': case 'lines': return madeEl(b);
+    case 'code': return codeEl(b.src);
+    case 'walk': return walkEl(b);
+    case 'tabs': return tabsEl(b.tabs);
+    case 'lab':  return labEl(b.id, b.opts);
+    case 'ask':  return askEl(b.q, b.tag);
+    case 'ex':   return exEl(b);
+    case 'say':  return sayEl(b);
+    case 'try':  return tryEl(b);
+    case 'raw':  return el('div', { html: b.html });
+    case 'real': return el('div', { class: 'real' }, el('ul', {}, b.items.map(([n, s, url, name]) => el('li', {}, el('h3', {}, n), el('p', {}, el('span', { html: md(s) + ' ' }), url ? el('a', { href: url, target: '_blank', rel: 'noopener' }, name) : null)))), el('p', { class: 'habit' }, el('b', {}, 'Take this with you'), el('span', { html: md(b.habit) })));
+  }
+}
+/* svg: a string that uses the variables of the page (var(--ink), var(--t0), …), so that it follows the theme */
+/* A drawing is never enlarged: its letters would grow beyond those of the page */
+const natural = svg => +(String(svg).match(/viewBox="[-\d.]+[ ,]+[-\d.]+[ ,]+([\d.]+)/) || [])[1] || 0;
+const picture = ({ src, svg, alt, w, h }) => svg ? el('div', { class: 'canvas', role: 'img', 'aria-label': alt, style: w || natural(svg) ? `max-width:${w || natural(svg)}px` : null, html: svg }) : el('img', { src, alt, width: w, height: h, loading: 'lazy', decoding: 'async' });
+const figEl = b => el('figure', { class: 'fig' }, picture(b), b.cap || b.credit ? el('figcaption', {}, el('span', { html: md(b.cap) }), b.credit ? el('small', { html: md(b.credit) }) : null) : null);
+/* What is wider than the screen says so, with a shadow at the edge, and can be reached with the keyboard. A formula first gets a little smaller */
+const sideways = (box, name) => {
+  let seen = 0; const fit = () => {
+    const m = name === 'Formula' && $('math', box); if (m) { m.style.fontSize = ''; const r = box.clientWidth / box.scrollWidth; if (r < 1 && r > .74) m.style.fontSize = r * 1.06 + 'em'; }
+    const wide = box.scrollWidth > box.clientWidth + 1; box.classList.toggle('wide', wide);
+    for (const [k, v] of [['tabindex', '0'], ['role', 'group'], ['aria-label', name + ', scrolls sideways']]) wide ? box.setAttribute(k, v) : box.removeAttribute(k);
+  };
+  new ResizeObserver(() => { if (box.clientWidth !== seen) { seen = box.clientWidth; requestAnimationFrame(fit); } }).observe(box);
+  return box;
+};
+/* A table is there to compare, so it stays a table on every screen: the name of a column stands above it, numbers stand under each other.
+   One that does not fit scrolls sideways, and its first column stays in view */
+const NUMBER = /^[<>≈~≤≥±+−-]?\s?[\d.,\s]*\d\s?([%‰°×]|[^\s\d]\S{0,5})?$/;
+const tableEl = (head, rows) => {
+  const cells = i => rows.map(r => plain(r[i]).trim()), kind = head.map((_, i) => { const c = cells(i); return c.some(x => /\d/.test(x)) && c.every(x => !x || /^[–—-]$/.test(x) || NUMBER.test(x)) ? 'tn' : c.some(x => x.length > 24) ? 'tl' : ''; });
+  const cls = i => kind[i] ? ` class="${kind[i]}"` : '';
+  const box = el('div', { class: 'tbl' + (rows.length > 14 ? ' long' : ''), html: `<table aria-label="${esc(head.map(plain).filter(Boolean).join(', '))}"><thead><tr>${head.map((h, i) => `<th scope="col"${cls(i)}>${md(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => i ? `<td${cls(i)}>${md(c)}</td>` : `<th scope="row"${cls(i)}>${md(c)}</th>`).join('')}</tr>`).join('')}</tbody></table>` });
+  return sideways(box, 'Table');
+};
+
+/* ---------- ready-made pictures: time, flow, tree, bars, lines ----------
+   Lists in the page, so that a screen reader, the search and a phone get the same content as the eye */
+const amount = (v, unit) => /^[€$£¥]$/.test(unit) ? (v < 0 ? '−' : '') + unit + fmt(Math.abs(v)) : fmt(v) + (!unit ? '' : /^[%°]/.test(unit) ? unit : '\u00a0' + unit);
+const madeEl = b => el('figure', { class: 'fig made' }, b.t === 'time' ? timeEl(b) : b.t === 'flow' ? flowEl(b) : b.t === 'tree' ? treeEl(b) : b.t === 'bars' ? barsEl(b) : linesEl(b), b.cap ? el('figcaption', { html: md(b.cap) }) : null);
+/* What stands in them, as text: for the search, the AI and the checks */
+const branch = (n, d = 0) => { const [name, note, kids = []] = [n].flat(1); return ['  '.repeat(d) + '- ' + name + (note ? ': ' + note : ''), ...kids.flatMap(k => branch(k, d + 1))]; };
+const pointsOf = (p, b) => typeof p === 'function' ? Array.from({ length: 121 }, (_, i) => b.from + (b.to - b.from) * i / 120).map(x => [x, p(x)]) : p;
+const madeText = b => [...(b.t === 'time' ? b.items.map(([w, h, s]) => `${w}: ${h}.${s ? ' ' + s : ''}`) : b.t === 'flow' ? [...b.steps.map((x, i) => { const [h, s, to] = [x].flat(); return `${i + 1}. ${h}.${s ? ' ' + s : ''}${to ? ` (${to})` : ''}`; }), b.loop ? 'Then it begins again: ' + b.loop : ''] : b.t === 'tree' ? branch(b.root)
+  : b.t === 'bars' ? b.rows.map(([n, v]) => `${n}: ${amount(v, b.unit)}`) : b.t === 'lines' ? b.series.map(([n, p]) => { const q = pointsOf(p, b), a = q[0], z = q.at(-1); return `${n}: ${b.y} ${fmt(a[1])} at ${b.x} ${fmt(a[0])}, ${fmt(z[1])} at ${fmt(z[0])}`; }) : []), b.cap || ''].filter(Boolean);
+
+/* The moments under each other. When all the dates can be read, a line true to scale above them shows the distances */
+function moment(w) {
+  const t = plain(w).trim(), y = /(?:^|\s)(\d{4})$/.exec(t); if (y && /[a-z]/i.test(t) && !/^(c\.|about|around|circa)/i.test(t)) { const d = Date.parse(t + ' UTC'); return { a: d ? +y[1] + (new Date(d).getUTCMonth() + new Date(d).getUTCDate() / 31) / 12 : +y[1], u: '' }; }
+  const m = /^(?:c\.|about|around|circa)?\s*(\d[\d,.]*)\s*([a-z]*)(?:\s?[–-]\s?(\d[\d,.]*)\s*([a-z]*))?$/i.exec(t); if (!m) return null;
+  const n = (s, u) => +s.replace(/,/g, '') * (/^bce?$/i.test(u) ? -1 : 1), u2 = m[4] || m[2]; return { a: n(m[1], m[2] || u2), z: m[3] ? n(m[3], u2) : null, u: /^(bce?|ad|ce)?$/i.test(u2) ? '' : u2.toLowerCase() };
+}
+function timeEl({ items }) {
+  const at = items.map(i => moment(i[0])), ok = items.length > 2 && at.every(m => m && m.u === at[0]?.u), lo = ok && Math.min(...at.map(m => m.a)), hi = ok && Math.max(...at.map(m => m.z ?? m.a)), X = v => (v - lo) / (hi - lo || 1) * 100;
+  const last = items[at.findIndex(m => m && (m.z ?? m.a) === hi)], end = ok && plain(last[0]).split(/\s?[–-]\s?/).pop(), scale = ok && hi > lo ? el('div', { class: 'span', 'aria-hidden': 'true' }, at.filter((m, i) => !i || m.z != null || X(m.a) - X(at[i - 1].a) > 2.5).map(m => el('i', { style: `left:${X(m.a)}%;` + (m.z != null ? `width:${X(m.z) - X(m.a)}%` : ''), class: m.z != null ? 'long' : '' })), el('span', {}, plain(items[0][0]).split(/\s?[–-]\s?/)[0]), el('span', {}, end)) : null;
+  const w = Math.max(...items.map(i => plain(i[0]).length));
+  return el('div', { class: 'time' + (w > 8 ? ' long-w' : ''), style: `--w:${w}ch` }, scale, el('ol', {}, items.map(([w, h, s]) => el('li', {}, el('span', { class: 'when', html: md(w) }), el('div', {}, el('b', { html: md(h) }), s ? el('p', { html: md(s) }) : null)))));
+}
+function flowEl({ steps, loop }) {
+  const all = steps.map(s => [s].flat()), row = all.length < 5 && all.every(([h, s, to]) => !s && !to && plain(h).length < 19);
+  return el('div', { class: 'flow' + (row ? ' row-w' : '') + (loop ? ' loop-w' : '') }, el('ol', {}, all.map(([h, s, to], i) => el('li', {}, el('div', { class: 'step' }, el('b', { html: md(h) }), s ? el('p', { html: md(s) }) : null), i < all.length - 1 ? el('div', { class: 'to' }, to ? el('span', { html: md(to) }) : null) : null))), loop ? el('p', { class: 'again', html: '<b>Then it begins again.</b> ' + (loop === true ? '' : md(loop)) }) : null);
+}
+function treeEl({ root }) {
+  const node = n => { const [name, note, kids] = [n].flat(1); return [el('div', { class: 'node' }, el('b', { html: md(name) }), note ? el('span', { html: md(note) }) : null), kids && kids.length ? el('ul', {}, kids.map(k => el('li', {}, node(k)))) : null]; };
+  return el('div', { class: 'tree' }, node(root));
+}
+/* bars from one zero line. top: the length of the track, when it has to stay the same from picture to picture */
+function barsEl({ rows, unit, whole, mark, colors, top }) {
+  const max = top ?? (whole ? rows.reduce((a, r) => a + r[1], 0) : Math.max(...rows.map(r => r[1])));
+  return el('ul', { class: 'bars' + (whole ? ' whole' : ''), role: 'list' }, rows.map(([n, v], i) => el('li', { class: mark == null ? '' : i === mark ? 'on' : 'off' }, el('span', { class: 'nm', html: md(n) }), el('i', { 'aria-hidden': 'true' }, el('i', { style: `width:${v / (max || 1) * 100}%` + (colors ? ';background:' + TC(i) : '') })), el('b', {}, amount(v, unit)))));
+}
+function linesEl(b) {
+  const host = el('div'), series = b.series.map(([name, p, ref], i) => ({ name, color: TC(i), pts: pointsOf(p, b), ref })); lineChart(host, () => ({ xl: b.x, yl: b.y, series })); return host;
+}
+
+/* ---------- concept → code walkthrough ---------- */
+function walkEl({ title, intro, code, steps, prose }) {
+  const pre = codeEl(code, title, prose);
+  pre.classList.add('dim');
+  const lines = $$('.ln', pre);
+  const inStep = (s, n) => s.lines.some(r => Array.isArray(r) ? n >= r[0] && n <= r[1] : n === r);
+  const where = s => s.lines.map(r => Array.isArray(r) ? r[0] + '–' + r[1] : r).join(', ');
+  let test = false, cur = 0;
+  const shown = new Set();
+  const list = el('ol', { class: 'steps' });
+  const items = steps.map((s, i) => {
+    const btn = el('button', { type: 'button', 'aria-expanded': 'false', onclick: () => { if (test) shown.add(i); pick(i, true); } });
+    const li = el('li', {}, btn, el('div', { class: 'd', html: '<p>' + md(s.d) + '</p>' }));
+    list.append(li);
+    return li;
+  });
+  function pick(i, scroll) {
+    cur = i;
+    lines.forEach((l, k) => l.classList.toggle('hl', inStep(steps[i], k + 1)));
+    items.forEach((li, k) => {
+      const hidden = test && !shown.has(k);
+      $('button', li).innerHTML = hidden ? `${/^\d+$/.test(where(steps[k])) ? 'Line' : 'Lines'} ${where(steps[k])}: what is this part for?` : md(steps[k].h);
+      li.classList.toggle('on', k === i && !hidden);
+      $('button', li).setAttribute('aria-expanded', k === i && !hidden);
+      if (!hidden) $('button', li).append(el('span', { class: 'sr' }, `, ${/^\d+$/.test(where(steps[k])) ? 'line' : 'lines'} ${where(steps[k])}`));
+    });
+    const first = lines.find(l => l.classList.contains('hl'));
+    if (scroll && first && pre.scrollHeight > pre.clientHeight + 4) pre.scrollTop = first.offsetTop - 40;
+  }
+  lines.forEach((l, k) => l.addEventListener('click', () => {
+    // the most specific step that owns this line
+    const c = steps.map((s, i) => [i, lines.filter((_, n) => inStep(s, n + 1)).length, inStep(s, k + 1)]).filter(x => x[2]).sort((a, b) => a[1] - b[1])[0];
+    if (c) pick(c[0]);
+  }));
+  const tb = el('button', { type: 'button', class: 'btn sm quiet', 'aria-pressed': 'false', onclick: () => {
+    test = !test; shown.clear();
+    tb.textContent = test ? 'Show the explanations' : 'Hide the explanations';
+    tb.setAttribute('aria-pressed', test);
+    pick(test ? cur : 0);
+  } }, 'Hide the explanations');
+  const w = el('section', { class: 'walk', 'aria-label': title },
+    el('header', {}, el('div', { class: 'grow' }, el('h3', { html: md(title) }), intro ? el('p', { html: md(intro) }) : null), tb),
+    el('div', { class: 'cols' }, list, pre));
+  pick(0);
+  return w;
+}
+
+/* ---------- tabs ---------- */
+function tabsEl(tabs) {
+  const id = newId('tab'), panel = el('div', { class: 'panel', role: 'tabpanel', id: id + '-p', tabindex: 0 });
+  const btns = tabs.map((t, i) => el('button', { type: 'button', role: 'tab', id: id + '-' + i, 'aria-controls': id + '-p', onclick: () => show(i) }, t.name));
+  const keys = e => {                                       // arrows move between tabs, Tab goes on to the content
+    const at = btns.indexOf(document.activeElement), to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: btns.length - 1 }[e.key];
+    if (to == null) return; e.preventDefault(); const k = (to + btns.length) % btns.length; show(k); btns[k].focus();
+  };
+  function show(i) {
+    btns.forEach((b, k) => { b.setAttribute('aria-selected', k === i); b.tabIndex = k === i ? 0 : -1; });
+    panel.setAttribute('aria-labelledby', btns[i].id);
+    const t = tabs[i];
+    panel.replaceChildren(t.code
+      ? el('div', { class: 'two' }, el('div', { html: '<p>' + md(t.s) + '</p>' }), codeEl(t.code, t.name))
+      : el('div', { html: '<p>' + md(t.s) + '</p>' }));
+  }
+  show(0);
+  const all = el('div', { class: 'tabs' }, el('div', { class: 'seg', role: 'tablist', onkeydown: keys }, btns), panel);
+  all.onPaper = () => tabs.map(t => el('div', { class: 'paper' }, el('h4', {}, t.name), el('p', { html: md(t.s) }), t.code ? codeEl(t.code, t.name) : null)); return all;
+}
+
+/* ---------- worked example ----------
+   The labels of the steps are the plan, so they are visible from the start. A step opens
+   when you ask for it: that leaves a moment to try it before you read it. */
+const inside = d => [].concat(d).map(x => typeof x === 'string' ? el('p', { html: md(x) }) : renderBlock(x));
+function exEl({ title, given, steps, end }) {
+  let k = 1;
+  const items = steps.map(([h, d]) => el('li', { tabindex: -1 }, el('h4', { html: md(h) }), el('div', { class: 'd' }, inside(d))));
+  const tail = end ? el('p', { class: 'end', html: md(end) }) : null;
+  const next = el('button', { class: 'btn sm', type: 'button', onclick: () => open(k + 1) }, 'Next step');
+  const bar = el('div', { class: 'row' }, next, el('button', { class: 'link-btn', type: 'button', onclick: () => open(steps.length) }, 'Show all'));
+  function open(n) {
+    const from = k; k = n;
+    items.forEach((li, i) => li.classList.toggle('shut', i >= k));
+    if (tail) tail.hidden = k < steps.length;
+    if (k >= steps.length) { bar.remove(); if (n > from) items[from].focus({ preventScroll: true }); }
+    else next.textContent = `Next step (${k + 1} of ${steps.length})`;
+  }
+  open(1);
+  return el('section', { class: 'ex', 'aria-label': 'Worked example: ' + plain(title) },
+    el('div', { class: 'tag' }, 'Worked example'), el('h3', { html: md(title) }), given ? el('div', {}, inside(given)) : null,
+    el('ol', { 'aria-live': 'polite' }, items), tail, bar);
+}
+
+/* ---------- explain it to yourself ---------- */
+/* What was begun survives a reload of the page: a quiz, a case. Until the tab is closed, or the day is over */
+const begun = id => { const k = KEY + ':begun:' + id; return { get: () => { try { const v = JSON.parse(sessionStorage.getItem(k)); return v && v.d === today() ? v : null; } catch (e) { return null; } }, set: v => { try { v ? sessionStorage.setItem(k, JSON.stringify({ d: today(), ...v })) : sessionStorage.removeItem(k); } catch (e) {} } }; };
+/* What the learner writes in a free field stays for this visit, also when they look something up in between */
+const draftOf = (id, t) => { const k = KEY + ':draft:' + id; try { t.value = sessionStorage.getItem(k) || t.value; } catch (e) {} t.addEventListener('input', () => { try { t.value ? sessionStorage.setItem(k, t.value) : sessionStorage.removeItem(k); } catch (e) {} }); t.used = () => { try { sessionStorage.removeItem(k); } catch (e) {} }; return t; };
+function sayEl({ q, a }) {
+  const out = el('div', { class: 'why', hidden: true, role: 'status' });
+  const b = el('button', { class: 'btn sm', type: 'button', onclick: () => { b.remove(); out.hidden = false; out.tabIndex = -1; out.innerHTML = '<b class="h">One way to say it</b>' + md(a); out.focus({ preventScroll: true }); } }, 'Compare');
+  return el('div', { class: 'ask say' }, el('div', { class: 'tag' }, 'Say it in your own words'), el('div', { class: 'qz' }, el('div', { class: 'q', html: md(q) }), el('p', { class: 'small muted' }, 'Aloud or on paper, before you compare.'), el('div', { class: 'row' }, b, aiTools('say', q, a)), out));
+}
+
+/* ---------- something to do outside the site: a program to run, an experiment, a page to fill in ---------- */
+function tryEl({ title, cmd: line, files = [], intro, steps }) {
+  const cmd = line ? codeEl(line, 'Command to run') : null;
+  const copy = line && el('button', { class: 'btn sm quiet', type: 'button', onclick: async () => {
+    try { await navigator.clipboard.writeText(line); copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = 'Copy'; }, 1600); }
+    catch (e) { getSelection().selectAllChildren($('.in', cmd)); copy.textContent = 'Selected'; }
+  } }, 'Copy');
+  return el('section', { class: 'walk try', 'aria-label': title },
+    el('header', {}, el('div', { class: 'grow' }, el('h3', { html: md(title) }), el('p', {}, el('span', { html: md(intro) + ' ' }), files.map(f => el('a', { href: f, class: 'file' }, f)))), copy || null),
+    cmd || '',
+    el('ol', { class: 'do' }, steps.map(([w, t, see]) => el('li', {}, el('p', { html: `<b>${w}.</b> ` + md(t) }), see ? el('details', {}, el('summary', {}, w === 'Make' ? 'How to check your version' : w === 'Predict' ? 'What happens' : 'What you should see'), el('div', {}, inside(see))) : null))));
+}
+
+/* ---------- lab housing ---------- */
+function labEl(id, opts, h = 'h3') {
+  const L = LABS[id];
+  if (!L) return el('p', {}, 'Missing lab: ' + id);
+  if (L.bare) { const d = el('div', { id: 'lab-' + id }); L.mount(d, opts || {}); return d; }
+  const body = el('div', { class: 'body' });
+  const w = el('section', { class: 'lab', id: 'lab-' + id, 'aria-label': L.title },
+    el('header', {}, el('div', { class: 'tag' }, 'Simulation'), el(h, {}, L.title), el('p', { html: md(L.blurb) })), body);
+  const fit = () => $$('.canvas > svg[viewBox]', body).forEach(s => { const n = s.viewBox.baseVal.width; if (n && !s.style.maxWidth) s.style.maxWidth = n + 'px'; });      // the same for drawings of a simulation, each time it draws
+  if (window.MutationObserver) new MutationObserver(fit).observe(body, { childList: true, subtree: true });
+  L.mount(body, opts || {}); fit();
+  return w;
+}
+
+/* ---------- questions ----------
+   { q, opts: [...], a: index, why }                   multiple choice
+   { q, num: value, tol, unit, why }                   type a number
+   { q, text: 'word', also: ['same thing'], why }      type a word, a name, a symbol (exact: true: capitals count)
+   { q, code, lines: [n, ...], why }                   click the right line
+   { q, order: [...], extra: [...], why }              put the lines of a program in order (extra: lines that do not belong; prose: true for sentences)
+   { q, code, fill: [[right, wrong, ...]], why }       choose what goes in the gaps ① ② ③ of the code
+   { q, sort: [groups], items: [[text, group, why]] }  put each case in its group
+   { q, fig: {...}, spots: [[x, y, name]], a, why }    point at the right place of a figure (x and y in percent)
+   { q, make: 'code to start from', tests: [['call(2)', 4]], solution, why }   write JavaScript that passes the tests
+   { q, write: 'text to start from, or empty', solution: 'one good version', points: ['what it has', ...], why }   write something the page cannot judge
+   Optional: sound: 'audio/x.mp3' or (ctx, t) => { … }  something to listen to, from a file or made with Web Audio from the time t on
+   Optional: hint, and no = what to say about one particular wrong answer:
+     opts, spots  ['', 'about answer 1', ...]     lines  { 3: 'about line 3' }     num, text  [[value, 'how people get it']]
+     order, fill  { 'the wrong piece': 'why it does not go there' }
+   vary: r => ({ q, num, ... })  makes the question again each time it is asked, with r.int(a, b), r.pick([...]), r.shuffle([...]) */
+let ids = 0;
+const newId = p => p + '-' + ++ids;
+let sounding = null;
+const quiet = () => { if (sounding) { sounding(); sounding = null; } };
+function soundEl(s) {
+  return el('button', { class: 'btn sm listen', type: 'button', onclick: () => {
+    quiet(); onLeave(quiet);
+    if (typeof s === 'string') { const a = new Audio(s); sounding = () => a.pause(); return a.play().catch(() => {}); }
+    const ctx = new AudioContext(); sounding = () => ctx.close().catch(() => {}); s(ctx, ctx.currentTime + .05);
+  } }, '▶ Listen');
+}
+/* What appears after an answer must be on the screen: the page moves just as far as it takes, and never past the question */
+/* the height that the bars at the top of a small screen take away */
+const covered = () => Math.max(0, ...$$('.topbar,.secnav').map(x => { const r = x.getBoundingClientRect(); return r.height && r.width > innerWidth / 2 && r.top < 80 ? r.bottom : 0; }));
+function reveal(box) {
+  requestAnimationFrame(() => {
+    const card = box.closest('.quiz,.fc,.ask,.toast,.warm') || box; if (!box.isConnected || card.matches('.toast')) return;
+    const bar = covered();
+    const by = Math.min(card.getBoundingClientRect().bottom + 16 - innerHeight, box.getBoundingClientRect().top - bar - 16);
+    if (by > 4) scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  });
+}
+/* The buttons that commit to an answer get the focus, and move onto the screen if they lie below it */
+const toCommit = row => { $('button', row).focus({ preventScroll: true }); row.scrollIntoView({ block: 'nearest' }); };                 // at once: an animated scroll would still run when the answer moves the page
+function questionEl(q0, done, { sure = false } = {}) {
+  const q = q0.vary ? { ...q0, ...q0.vary(RANDOM) } : q0, id = newId('q');
+  const box = el('div', { class: 'qz', role: 'group', 'data-rid': q0.rid || null, 'aria-labelledby': id }, el('div', { class: 'q', id, tabindex: -1, html: md(q.q) }), q.sound ? soundEl(q.sound) : '');
+  const why = el('div', { class: 'why', id: id + '-w', hidden: true, role: 'status', tabindex: -1 });
+  const hint = q.hint ? el('div', { class: 'hint' }, el('button', { class: 'link-btn', type: 'button', onclick: () => hint.replaceChildren(el('p', { role: 'status', html: '<b>Hint.</b> ' + md(q.hint) })) }, 'Give me a hint')) : null;
+  let answered = false;
+  /* said: what is wrong with this particular answer. conf: true or false if the learner said how sure they were.
+     helped: right, but not alone or not all of it: true for a second try, or the words that say so. It returns tomorrow */
+  const finish = (ok, said, conf, helped) => {
+    if (ok && !helped && hint && !$('button', hint)) helped = 'Correct, with the hint';
+    const at = document.activeElement, mine = at === document.body || box.contains(at);   // the button may be gone already
+    answered = true; box.classList.add('done'); if (hint) hint.remove();
+    why.hidden = false;
+    why.className = 'why ' + (ok ? 'ok' : 'no');
+    const head = ok ? helped ? helped === true ? 'Correct, on the second try' : helped : conf === false ? 'Correct, though you were not sure' : 'Correct' : conf ? 'Not quite, and you were sure' : 'Not quite';
+    why.innerHTML = `<b class="h">${head}</b>` + (said && (!ok || helped) ? `<p>${md(said)}</p>` : '') + md(q.why); const more = ok ? null : aiTools('wrong', box); if (more) why.append(more);
+    if (done) done(ok, conf, helped); reveal(box); const now = document.activeElement; if (mine && (now === document.body || box.contains(now))) why.focus({ preventScroll: true }); else if (now.tagName === 'BUTTON') now.setAttribute('aria-describedby', why.id);      // “Next” is read together with the explanation
+  };
+  /* The button that commits to an answer. In a quiz there are two: they also say how sure you are */
+  const commit = (go, ready = true) => {
+    const b = (text, conf, cls) => el('button', { class: 'btn ' + cls, type: 'button', disabled: !ready, onclick: () => go(conf) }, text);
+    const row = sure ? el('div', { class: 'row commit', role: 'group', 'aria-label': 'How sure are you?' }, el('span', { class: 'small muted', 'aria-hidden': 'true' }, 'How sure are you?'), b('I’m sure', true, ''), b('Not sure', false, ''))
+      : el('div', { class: 'row commit' }, b('Check', undefined, 'primary'));
+    row.ready = (on = true) => $$('button', row).forEach(x => { x.disabled = !on; });
+    return row;
+  };
+  /* A choice between buttons, which are given in the order of the answers. shown: the order on the page, for the keys 1 to 9 */
+  const choose = (btns, shown, mark) => {
+    let at = -1; const row = sure ? commit(c => settle(c), false) : null; if (row) row.classList.add('wait');
+    const settle = conf => {
+      btns.forEach((b, i) => { b.disabled = true; if (i === q.a) mark(b, 'ok', '✓'); else if (i === at) mark(b, 'no', '×'); });
+      if (row) row.remove(); finish(at === q.a, (q.no || [])[at], conf);
+    };
+    btns.forEach((b, i) => b.addEventListener('click', () => {
+      if (answered) return; at = i; if (!sure) return settle();
+      btns.forEach((x, j) => x.setAttribute('aria-pressed', String(j === i))); row.ready(); if (row.classList.contains('wait')) row.classList.replace('wait', 'asks'); toCommit(row);
+    }));
+    box.addEventListener('keydown', e => { const b = !e.metaKey && !e.ctrlKey && !e.altKey && /^[1-9]$/.test(e.key) && btns[shown[+e.key - 1]]; if (b && !b.disabled) { e.preventDefault(); b.click(); } });
+    return row;
+  };
+  if (q.lines) {
+    /* one line, or with all: true every line that the question asks for */
+    const pre = codeEl(q.code, q.all ? 'Mark every line that the question asks for' : 'Click the line that answers the question', q.prose), ls = $$('.ln', pre), on = new Set(); pre.classList.add('pick');
+    const row = sure || q.all ? commit(c => settle(c), false) : null;
+    const settle = conf => {
+      if (answered) return; if (row) row.remove();
+      const right = i => q.lines.includes(i + 1), wrong = [...on].filter(i => !right(i)).sort((a, b) => a - b), left = q.all ? q.lines.filter(n => !on.has(n - 1)) : [], ok = !wrong.length && !left.length;
+      const tell = (l, cls, t) => { l.classList.add(cls); l.append(el('span', { class: 'mk' }, t)); };       // never the colour alone
+      wrong.forEach(i => tell(ls[i], 'no', '× your choice')); q.lines.forEach(n => tell(ls[n - 1], 'ok', on.has(n - 1) ? '✓ right' : q.all ? '✓ this one too' : '✓ this one'));
+      pre.classList.remove('pick');
+      ls.forEach(l => { l.removeAttribute('tabindex'); l.removeAttribute('role'); l.removeAttribute('aria-label'); l.removeAttribute('aria-pressed'); l.classList.remove('sel'); });
+      finish(ok, [...(q.all ? [`You found ${q.lines.length - left.length} of ${q.lines.length}${wrong.length ? ` and marked ${wrong.length} too many` : ''}.`] : []), ...wrong.map(i => (q.no || {})[i + 1]), ...left.map(n => (q.missed || {})[n])].filter(Boolean).join(' '), conf);
+    };
+    const choose = i => {
+      if (answered) return; if (q.all) on.has(i) ? on.delete(i) : on.add(i); else { on.clear(); on.add(i); } if (!row) return settle();
+      ls.forEach((l, j) => { l.classList.toggle('sel', on.has(j)); l.setAttribute('aria-pressed', String(on.has(j))); }); row.ready(on.size > 0); if (!q.all) toCommit(row);
+    };
+    ls.forEach((l, i) => {
+      l.tabIndex = i ? -1 : 0; l.setAttribute('role', 'button'); l.setAttribute('aria-label', `Line ${i + 1}: ${l.textContent}`); if (q.all) l.setAttribute('aria-pressed', 'false');
+      l.addEventListener('click', () => choose(i));
+      l.addEventListener('keydown', e => {                  // one stop for Tab, arrows between the lines
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(i); }
+        const to = ls[i + ({ ArrowDown: 1, ArrowUp: -1 }[e.key] || 0)]; if (to && to !== l) { e.preventDefault(); l.tabIndex = -1; to.tabIndex = 0; to.focus(); }
+      });
+    });
+    box.append(pre); if (row) box.append(row);
+  } else if (q.order) orderEl(q, box, finish, commit);
+  else if (q.fill) fillEl(q, box, finish, commit);
+  else if (q.sort) sortEl(q, box, finish, commit);
+  else if (q.make != null) makeEl(q, box, finish);
+  else if (q.write != null) writeEl(q, box, finish);
+  else if (q.text != null) {
+    const same = s => { const t = String(s).normalize('NFC').trim().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').replace(/[.!]$/, ''); return q.exact ? t : t.toLowerCase(); };
+    const inp = el('input', { class: 'inp', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-labelledby': id, placeholder: 'Your answer…' });
+    const words = s => same(s).split(' ').length, longest = Math.max(...[q.text, ...(q.also || [])].map(words)), msg = el('p', { class: 'small msg', role: 'status' }); let told = q.exact;
+    /* “neap tides” for “neap”: whoever writes more than was asked for hears it once, before it counts */
+    const near = (a, b) => { if (a === b || Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0; while (a[i] && a[i] === b[i]) i++; while (j < Math.min(a.length, b.length) - i && a.at(-1 - j) === b.at(-1 - j)) j++; return Math.max(a.length, b.length) - i - j === 1; };      // one letter apart
+    const settle = conf => { if (answered) return; const v = same(inp.value); if (!v) return inp.focus(); if (!told && [q.text, ...(q.also || [])].some(x => near(same(x), v)) && ![q.text, ...(q.also || []), ...(q.no || []).map(x => x[0])].some(x => same(x) === v)) { told = true; msg.textContent = 'Check the spelling once more.'; return inp.focus(); } if (!told && words(v) > longest && !(q.no || []).some(([x]) => same(x) === v)) { told = true; msg.textContent = longest === 1 ? 'One word is enough. Shorten it, or send it as it is.' : `${longest} words are enough. Shorten it, or send it as it is.`; return inp.focus(); } msg.remove(); inp.disabled = true; row.remove(); const ok = [q.text, ...(q.also || [])].some(x => same(x) === v); finish(ok, ok ? '' : [(q.no || []).find(([x]) => same(x) === v)?.[1], `The answer is **${q.text}**.`].filter(Boolean).join(' '), conf); };
+    const row = commit(settle); if (q.code) box.append(codeEl(q.code, '', q.prose));
+    box.append(el('form', { class: 'nline', onsubmit: e => { e.preventDefault(); if (sure && inp.value.trim()) $('button', row)?.focus(); else settle(); } }, inp, row), msg);
+  } else if (q.num != null) {
+    if (q.code) box.append(codeEl(q.code, '', q.prose));
+    const msg = el('p', { class: 'small msg', id: id + '-m', role: 'status' });
+    const inp = el('input', { class: 'inp', type: 'text', inputmode: 'text', autocomplete: 'off', spellcheck: 'false', 'aria-labelledby': id, 'aria-describedby': id + '-m', placeholder: 'Your answer…', oninput: () => { msg.textContent = ''; inp.removeAttribute('aria-invalid'); } });
+    const settle = conf => {
+      const vs = readNumber(inp.value);
+      if (answered) return;
+      if (!vs.length) { inp.setAttribute('aria-invalid', 'true'); msg.textContent = 'Type one number, such as 0.5, 1/2 or 30,000.'; return inp.focus(); }
+      const near = (a, tol) => vs.some(v => Math.abs(v - a) <= tol), exact = q.tol == null ? Number.isInteger(q.num) && !q.unit && !q.calc && !q.vary : !q.tol, ok = near(q.num, exact ? 0 : q.tol ?? Math.max(0.01, Math.abs(q.num) * 0.02));      // a whole number without a unit or a computation is a year, a count, an article
+      inp.disabled = true; row.remove();
+      // two known mistakes can lie close together, so the nearest one speaks
+      const off = a => Math.min(...vs.map(v => Math.abs(v - a)));
+      finish(ok, ((q.no || []).filter(([a]) => near(a, exact ? 0 : Math.max(0.01, Math.abs(a) * 0.01))).sort((x, y) => off(x[0]) - off(y[0]))[0] || [])[1], conf);
+    };
+    const row = commit(settle);
+    box.append(el('form', { class: 'nline', onsubmit: e => { e.preventDefault(); if (sure && readNumber(inp.value).length) $('button', row)?.focus(); else settle(); } }, el('label', { class: 'unit' }, inp, q.unit ? el('span', {}, q.unit) : null), row, msg));
+  } else {
+    const mark = (b, cls, sign) => { b.classList.add(cls); $('.m', b).textContent = sign; b.append(el('span', { class: 'sr' }, cls === 'ok' ? ' (the right answer)' : ' (your answer, not right)')); };
+    if (q.spots) {
+      const names = el('ul', { class: 'spot-key' }), btns = q.spots.map(([x, y, , where], i) => el('button', { type: 'button', class: 'spot', style: `left:${x}%;top:${y}%`, 'aria-label': `Place ${i + 1}${where ? ': ' + where : ''}` }, el('span', { class: 'm' }, String(i + 1))));
+      const row = choose(btns, btns.map((_, i) => i), (b, cls, sign) => { const name = q.spots[btns.indexOf(b)][2]; mark(b, cls, sign); b.setAttribute('aria-label', name + (cls === 'ok' ? ', the right place' : ', your answer, not right')); names[cls === 'ok' ? 'prepend' : 'append'](el('li', { class: cls }, el('span', { class: 'm', 'aria-hidden': 'true' }, sign), name)); });
+      box.append(el('div', { class: 'spots', style: q.fig.svg && natural(q.fig.svg) ? `max-width:${q.fig.w || natural(q.fig.svg)}px` : null }, picture(q.fig), btns), names); if (row) box.append(row);
+    } else {
+      if (q.code) box.append(codeEl(q.code, '', q.prose));
+      if (q.fig) box.append(figEl(q.fig));
+      const shown = q.keep ? q.opts.map((_, i) => i) : shuffle(q.opts.map((_, i) => i));
+      const btns = q.opts.map((o, i) => el('button', { type: 'button', class: 'opt' }, el('span', { class: 'm', 'aria-hidden': 'true' }, String(shown.indexOf(i) + 1)), el('span', { html: md(o) })));
+      const row = choose(btns, shown, mark);
+      box.append(el('div', { class: 'opts' }, shown.map(i => btns[i]))); if (row) box.append(row);
+    }
+  }
+  box.append(...[hint, why].filter(Boolean));
+  return box;
+}
+/* What a typed number can mean: “0,31” and “0.31”, “30,000” and “30 000”, and simple fractions such as “5/16”.
+   “1,500” can be read in two ways, so both are returned and the right one counts. */
+function readNumber(text) {
+  const one = t => {
+    const v = [parseFloat(t.replace(',', '.'))], m = t.match(/^[-+]?\d{1,3}(?:([.,])\d{3}(?!\d))(?:\1\d{3}(?!\d))*/);
+    if (m) v.push(parseFloat(m[0].split(m[1]).join('') + t.slice(m[0].length).replace(',', '.')));
+    return v.filter(x => !isNaN(x));
+  };
+  /* “3 or 9” and “1 2” are two answers, so none */
+  if (/\d[\s\u00a0]+(?!\d{3}(?!\d))\d|\d\s*(or|to|and|[-–—?])\s*\d/i.test(text.replace(/e[-−]\d/gi, ''))) return [];
+  const t = text.replace(/[\s\u00a0'’]/g, '').replace('−', '-'), f = t.match(/^([^/]+)\/([^/]+)$/);
+  return f ? one(f[1]).flatMap(a => one(f[2]).filter(b => b).map(b => a / b)) : one(t);
+}
+/* Put the lines in order: a tap adds a piece at the end, a tap on a placed line takes it back.
+   Two attempts: the first wrong one tells you how far you were right. */
+/* Focus, and scroll only if it lies outside the window */
+const see = x => { x.focus({ preventScroll: true }); x.scrollIntoView({ block: 'nearest' }); };
+function orderEl(q, box, finish, commit) {
+  const all0 = [...q.order, ...(q.extra || [])].map(s => ({ s })); let pieces, built = [], tries = 0, bad = -1;
+  do pieces = shuffle(all0); while (q.order.length > 1 && pieces.filter(p => q.order.includes(p.s)).every((p, k) => p.s === q.order[k]));   // never the answer itself
+  if (q.prose == null) q = { ...q, prose: !all0.some(p => /[;{}=<>]|\w\(|^\s{2,}/m.test(p.s)) };                       // notes, dates and steps are no program
+  const src = s => q.prose ? md(s) : s.split('\n').map(l => `<span class="pl">${hlLine(l) || ' '}</span>`).join('');
+  const bank = el('div', { class: 'bank' }), prog = el('ol', { class: 'built', 'aria-label': q.prose ? 'Your order' : 'Your program' }), msg = el('p', { class: 'small', role: 'status' });
+  const row = commit(conf => {
+    bad = built.findIndex((p, k) => p.s !== q.order[k]); const right = bad < 0 ? built.length : bad;
+    if (bad < 0 && built.length === q.order.length) return end(true, '', conf);
+    const said = bad < 0 ? '' : (q.no || {})[built[bad].s] || '';
+    if (++tries > 1) return end(false, said, conf);
+    msg.innerHTML = said ? md(said) + ' You have one more attempt.' : bad < 0 ? 'Right so far, but something is still missing.' : right ? `The first ${right === 1 ? 'piece is' : right + ' pieces are'} right. Look again at the next one. You have one more attempt.` : 'The first piece is not right yet. You have one more attempt.';
+    draw(); row.ready(false); see($$('li>.piece', prog)[bad] || $('.piece', bank) || $('.piece', prog));      // the same order once more would only use up the attempt
+  }, false);
+  const end = (ok, said, conf) => {
+    if (!ok) all.before(el('p', { class: 'small muted' }, 'Your order'), el('ol', { class: 'mine' }, built.map((p, k) => el('li', { class: p.s === q.order[k] ? 'ok' : 'no' }, el('b', {}, p.s === q.order[k] ? '✓' : '×', el('span', { class: 'sr' }, p.s === q.order[k] ? 'right' : 'not here')), el('span', { html: q.prose ? md(p.s) : src(p.s) })))), el('p', { class: 'small muted' }, 'The right order'));
+    all.replaceWith(q.prose ? el('ol', { 'aria-label': 'The right order' }, q.order.map(s => el('li', { html: md(s) }))) : codeEl(q.order.join('\n'), 'The right order')); finish(ok, said, conf, ok && tries > 0); };
+  const move = f => { f(); bad = -1; msg.textContent = built.length ? `${built.length} placed.` : ''; draw(); const b = $('.piece', bank) || $('button', row); see(b); };
+  function draw() {
+    bank.replaceChildren(...pieces.filter(p => !built.includes(p)).map(p => el('button', { type: 'button', class: 'piece', html: src(p.s), onclick: () => move(() => built.push(p)) })));
+    prog.replaceChildren(...built.map((p, k) => el('li', { class: k === bad ? 'no' : '' }, el('button', { type: 'button', class: 'piece', title: 'Take it back', html: src(p.s), onclick: () => move(() => built.splice(k, 1)) }),
+      k ? el('button', { type: 'button', class: 'up', 'aria-label': 'Move it up', title: 'Move it up', onclick: () => move(() => built.splice(k - 1, 0, built.splice(k, 1)[0])) }, '↑') : null)));
+    row.ready(q.extra ? built.length > 0 : built.length === q.order.length);
+  }
+  const all = el('div', { class: 'parsons' + (q.prose ? ' prose' : '') }, el('p', { class: 'small muted' }, 'Tap the pieces in the right order.' + (q.extra ? ` ${q.extra.length === 1 ? 'One of them does' : 'Some of them do'} not belong.` : '')), bank, el('p', { class: 'small muted' }, (q.prose ? 'Your order' : 'Your program') + ' (tap a piece to take it back)'), prog, msg, row);
+  draw(); box.append(all);
+}
+/* Choose what goes in the gaps of the code */
+function fillEl(q, box, finish, commit) {
+  const MARKS = '①②③④⑤⑥', pre = codeEl(q.code, 'Code with gaps');
+  const sel = q.fill.map((o, k) => el('select', { class: 'gap', 'aria-label': 'Gap ' + (k + 1) }, el('option', { value: '' }, '?'), shuffle(o).map(t => el('option', { value: t }, t))));
+  pre.innerHTML = pre.innerHTML.replace(/[①-⑥]/g, c => `<span class="slot" data-k="${MARKS.indexOf(c)}"></span>`);
+  const again = sel.map(() => []);                        // the same gap in a second place repeats the choice
+  $$('.slot', pre).forEach(s => { const k = +s.dataset.k; if (!pre.contains(sel[k])) return s.replaceWith(sel[k]); const b = el('b', { class: 'gap same' }, '?'); again[k].push(b); s.replaceWith(b); });
+  const row = commit(conf => {
+    let ok = true; row.remove();
+    sel.forEach((s, k) => { const good = s.value === q.fill[k][0]; ok = ok && good; s.disabled = true; s.classList.add(good ? 'ok' : 'no'); if (!good) s.after(el('b', { class: 'gap ok' }, '✓ ' + q.fill[k][0])); again[k].forEach(b => { b.textContent = q.fill[k][0]; }); });
+    finish(ok, sel.map(s => (q.no || {})[s.value]).filter(Boolean).join(' '), conf);
+  }, false);
+  sel.forEach((s, k) => s.addEventListener('change', () => { again[k].forEach(b => { b.textContent = s.value || '?'; }); row.ready(sel.every(x => x.value)); }));
+  box.append(pre, row);
+}
+/* Put each case in its group: the way to learn a distinction that people confuse */
+function sortEl(q, box, finish, commit) {
+  const msg = el('p', { class: 'small msg', role: 'status' });
+  const rows = shuffle(q.items).map(([text, group, why]) => {
+    let at = -1; const id = newId('case');
+    const btns = q.sort.map((g, k) => el('button', { type: 'button', 'aria-pressed': 'false', onclick: () => { at = k; msg.textContent = ''; btns.forEach((b, j) => b.setAttribute('aria-pressed', String(j === k))); } }, g));
+    const li = el('li', {}, el('div', { class: 'tx', id, html: md(text) }), el('div', { class: 'seg', role: 'group', 'aria-labelledby': id }, btns));
+    return { li, open: () => at < 0, settle() { const ok = at === group; li.className = ok ? 'ok' : 'no'; btns.forEach((b, k) => { b.disabled = true; if (k === group) b.classList.add('right'); }); li.append(el('p', { class: 'small', html: `<b>${ok ? 'Right.' : `Answer: ${esc(q.sort[group])}.`}</b> ${md(why)}` })); return ok; } };
+  });
+  const row = commit(conf => {
+    const left = rows.filter(r => r.open());
+    if (left.length) { msg.textContent = left.length === 1 ? 'One case still has no group.' : `${left.length} cases still have no group.`; return $('button', left[0].li).focus(); }
+    const ok = rows.map(r => r.settle()).every(Boolean); row.remove(); finish(ok, '', conf);
+  });
+  box.append(el('ul', { class: 'sort' }, rows.map(r => r.li)), msg, row);
+}
+
+/* Write a piece of JavaScript that passes the tests. It runs in a worker, so a loop that never ends can be stopped.
+   The checker runs the same RUNNER: the tests must fail with the starting code and pass with the solution. */
+/* Writing something that the page cannot run or judge: a query, a clause, a formula, a paragraph.
+   The learner writes, compares with one good version, and ticks what theirs has. A connected AI can check it too.
+   What was written stays in S.own, on the progress page. In the text it comes back into its field, in a quiz it does not */
+function writeEl(q, box, finish) {
+  const prose = q.prose ?? !/[;{}=<>]|\w\(|\n/.test(q.solution), t = el('textarea', { class: 'inp' + (prose ? '' : ' src'), maxlength: 4000, rows: Math.max(4, q.solution.split('\n').length + 1), spellcheck: String(prose), 'aria-label': 'Your version', placeholder: 'Write it here…' }), msg = el('p', { class: 'small msg', role: 'status' }); const key = q.rid || 'w:' + plain(q.q).slice(0, 80); t.value = !q.rid && S.own[key]?.t || q.write || ''; draftOf(key, t);
+  const compare = el('button', { class: 'btn primary', type: 'button', onclick: () => {
+    if (!t.value.trim() || t.value.trim() === q.write.trim()) { msg.textContent = 'Write your version first, even if you are not sure of it.'; return t.focus(); }
+    msg.remove(); row.remove(); t.used(); t.readOnly = true; S.own[key] = { q: q.q, t: t.value.trim().slice(0, 4000), d: today() }; save();
+    const h = el('b', { class: 'h', tabindex: -1 }, 'One good version'), ticks = el('ul', { class: 'rubric' }, q.points.map(p => el('li', {}, el('label', {}, el('input', { type: 'checkbox' }), el('span', { html: md(p) })))));
+    const end = el('button', { class: 'btn primary', type: 'button', onclick: () => { const all = $$('input', ticks), left = q.points.filter((_, i) => !all[i].checked), n = all.length - left.length, most = left.length > 0 && n / all.length >= .6; all.forEach(x => { x.disabled = true; }); end.remove(); finish(!left.length || most, most ? 'Still missing: ' + left.join('; ') : n ? `Yours has ${n} of ${all.length} points.` : '', undefined, most ? `Mostly right: ${n} of ${all.length} points` : undefined); } }, 'Done');
+    box.insertBefore(el('div', { class: 'written' }, h, prose ? el('p', { html: md(q.solution) }) : codeEl(q.solution, 'One good version'), el('p', { class: 'small muted' }, 'Another way can be right too. Tick what yours really has.'), ticks, el('div', { class: 'row' }, end)), $('.why', box)); h.focus({ preventScroll: true });
+  } }, 'Compare'), row = el('div', { class: 'row commit' }, compare, aiTools('write', box, q, t));
+  box.append(t, msg, row);
+}
+const RUNNER = `function run({ code, tests }) {
+  const log = [], show = v => { if (typeof v === 'function') return 'a function'; if (typeof v === 'number' || v === undefined) return String(v); try { return JSON.stringify(v); } catch (e) { return String(v); } };
+  const same = (a, b) => typeof a === 'number' && typeof b === 'number' ? a === b || (a !== a && b !== b) || Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b))
+    : a && b && typeof a === 'object' && typeof b === 'object' ? Array.isArray(a) === Array.isArray(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => same(a[k], b[k])) : a === b;
+  const console = { log: (...a) => { if (log.length < 50) log.push(a.map(x => typeof x === 'string' ? x : show(x)).join(' ')); } };
+  let f; try { f = new Function('console', '$call', '"use strict";' + code + '\\n;return eval($call)'); } catch (e) { return { error: String(e) }; }
+  return { log, out: tests.map(([call, want]) => { try { const got = f(console, call); return { ok: same(got, want), got: show(got) }; } catch (e) { return { ok: false, got: String(e) }; } }) };
+}`;
+function runTests(code, tests, then) {
+  let w, url, t; const end = r => { clearTimeout(t); if (w) w.terminate(); URL.revokeObjectURL(url); then(r); };
+  try {
+    url = URL.createObjectURL(new Blob([RUNNER + ';onmessage = e => postMessage(run(e.data))'], { type: 'text/javascript' })); w = new Worker(url);
+    w.onmessage = e => end(e.data); w.onerror = e => end({ error: e.message || 'This browser does not run the tests here.' });
+    t = setTimeout(() => end({ error: 'It ran for 3 seconds without an end. Look for a loop that never stops.' }), 3000); w.postMessage({ code, tests });
+  } catch (e) { end({ error: String(e) }); }
+}
+function makeEl(q, box, finish) {
+  const value = v => typeof v === 'number' || v === undefined ? String(v) : JSON.stringify(v), start = q.make.replace(/^\n+|\s+$/g, '');
+  const ed = el('textarea', { class: 'code editor', 'aria-label': 'Your code', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', wrap: 'off', rows: Math.max(6, start.split('\n').length + 2) }); ed.value = start;
+  const rows = q.tests.map(([call, want, say]) => el('li', {}, el('span', { class: 'm', 'aria-hidden': 'true' }), say ? el('span', { html: md(say) }) : el('span', {}, el('code', {}, call), ' should give ', el('code', {}, value(want))), el('span', { class: 'got small' })));
+  const msg = el('p', { class: 'small msg', role: 'status' }), log = el('pre', { class: 'out', hidden: true, 'aria-label': 'What your code printed' });
+  const stop = ok => { ed.used(); ed.disabled = true; bar.remove(); finish(ok); box.append(el('details', { open: !ok }, el('summary', {}, 'One solution'), codeEl(q.solution, 'One solution'))); };
+  const go = () => {
+    run.disabled = true; msg.textContent = 'Running…';
+    runTests(ed.value, q.tests, r => {
+      run.disabled = false; if (document.activeElement === document.body) run.focus({ preventScroll: true }); give.hidden = false; log.hidden = !(r.log || []).length; log.textContent = (r.log || []).join('\n');
+      if (r.error) { msg.textContent = r.error; rows.forEach(li => { li.className = ''; $('.m', li).textContent = ''; $('.got', li).textContent = ''; }); return; }
+      r.out.forEach((o, k) => { rows[k].className = o.ok ? 'ok' : 'no'; $('.m', rows[k]).textContent = o.ok ? '✓' : '×'; $('.got', rows[k]).textContent = o.ok || q.tests[k][2] ? '' : `It gives ${o.got}.`; });
+      const n = r.out.filter(o => o.ok).length; msg.textContent = `${n} of ${r.out.length} tests pass.`; if (n === r.out.length) stop(true);
+    });
+  };
+  const run = el('button', { class: 'btn primary', type: 'button', onclick: go }, 'Run the tests'), give = el('button', { class: 'link-btn', type: 'button', hidden: true, onclick: () => stop(false) }, 'Show a solution');
+  const bar = el('div', { class: 'row' }, run, el('button', { class: 'btn quiet', type: 'button', onclick: () => { ed.value = start; ed.used(); ed.focus(); } }, 'Start again'), give);
+  ed.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    if (e.metaKey || e.ctrlKey) { e.preventDefault(); return go(); }
+    const line = ed.value.slice(0, ed.selectionStart).split('\n').pop(), pad = line.match(/^\s*/)[0] + (/[{([]\s*$/.test(line) ? '  ' : ''); if (pad) { e.preventDefault(); ed.setRangeText('\n' + pad, ed.selectionStart, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input')); }
+  });
+  draftOf('m:' + (q.rid || '') + plain(q.q).slice(0, 80), ed);
+  box.append(ed, el('ul', { class: 'tests' }, rows), msg, log, bar);
+}
+const askEl = (q, tag = q.make != null || q.write != null || q.order || q.fill || q.lines ? 'Your turn' : 'Predict before you read on') => el('div', { class: 'ask' }, el('div', { class: 'tag' }, tag), questionEl(q));
+
+/* A run of questions, one at a time, with a second pass on the ones you missed.
+   The focus moves to each new question, so that keyboard and screen reader users do not start from the top of the page */
+function quizEl(items, { onDone, onCleared, onAnswer, doneLabel, summary, id } = {}) {
+  const root = el('section', { class: 'quiz', 'aria-label': 'Quiz' }); let shown = false;
+  const show = (sel, body) => { root.replaceChildren(...body); if (shown) { scrollTo({ top: scrollY, behavior: 'instant' }); $(sel, root).focus({ preventScroll: true }); const y = root.getBoundingClientRect().top; if (y < covered() || y > innerHeight * .7) root.scrollIntoView(); } shown = true; };   // a long question can end far below its start
+  const run = (list, round) => {
+    let i = 0, right = 0; const missed = [], log = [], kept = id && list === items ? begun('quiz:' + id) : null;
+    ((kept && kept.get() || {}).log || []).slice(0, list.length).forEach(([ok, sure], k) => { log.push({ q: list[k], ok, sure }); if (ok) right++; else missed.push(list[k]); i++; });
+    const bar = () => el('div', { class: 'bar-p', role: 'progressbar', 'aria-label': 'Quiz', 'aria-valuemin': 0, 'aria-valuemax': list.length, 'aria-valuenow': i }, list.map((_, k) => el('i', { class: k < log.length ? log[k].ok ? 'ok' : 'no' : k === i ? 'now' : '' })));
+    const step = () => {
+      const foot = el('div', { class: 'foot' });
+      const body = el('div', { class: 'in-q' });
+      if (i >= list.length) {
+        const pct = Math.round(right / list.length * 100);
+        if (kept) kept.set(null); if (round === 0 && onDone) onDone(pct, log); if (round && !missed.length && onCleared) onCleared();
+        const sc = el('div', { class: 'score' },
+          el('div', { class: 'big', tabindex: -1 }, `${right} / ${list.length}`),
+          el('p', { style: 'margin:0;max-width:60ch' }, pct === 100 ? 'Every answer right.' : pct >= 70 ? 'Solid. Go once more over the ones you missed.' : 'Worth another look at the lesson, then try the missed ones again.'));
+        if (summary) sc.append(summary(log));
+        sc.append(el('div', { class: 'row' },
+          missed.length ? el('button', { class: 'btn primary', type: 'button', onclick: () => run(missed, round + 1) }, `Retry ${missed.length} missed`) : null,
+          el('button', { class: 'btn', type: 'button', onclick: () => run(shuffle(items), 0) }, doneLabel || 'Start over')));
+        body.append(sc);
+        show('.big', [bar(), body]);
+        return;
+      }
+      const q = list[i], tally = el('span', {}, `${right} right so far`);
+      body.append(el('div', { class: 'meta' }, el('span', {}, `Question ${i + 1} of ${list.length}`), tally));                 // not where it comes from: recognising that is part of the exercise
+      body.append(questionEl(q, (ok, sure, helped) => {
+        if (q.from) $('.meta', body).append(el('span', {}, 'From ' + q.from));
+        log.push({ q, ok, sure }); if (kept) kept.set({ log: log.map(x => [x.ok, x.sure]) }); if (ok) right++; else missed.push(q); tally.textContent = `${right} right so far`; root.firstChild.replaceWith(bar());
+        const note = onAnswer && onAnswer(q, ok, sure, helped); if (note) foot.append(el('span', { class: 'small muted', style: 'order:2' }, note));
+        const nx = el('button', { class: 'btn primary', type: 'button', onclick: () => { i++; step(); } }, i + 1 < list.length ? 'Next question' : 'See result');
+        foot.append(nx); nx.focus({ preventScroll: true });
+      }, { sure: S.set.sure }), foot);
+      show('.q', [bar(), body]);
+    };
+    step();
+  };
+  run(items, 0);
+  return root;
+}
+
+/* ---------- scripted trace of a program, or of two actors side by side (leave out b for one) ----------
+   a, b: {name, code}; frames: [{a:line, b:line, state:{k:v}, s:'caption', bad, good}] */
+function traceEl({ a, b = null, frames }) {
+  let i = 0;
+  const mk = (x, c) => {
+    const pre = codeEl(x.code, x.name); pre.classList.add('dim');
+    return { root: el('div', {}, el('div', { class: 'actor', style: `--c:${TC(c)}` }, el('i'), x.name), pre), lines: $$('.ln', pre) };
+  };
+  const A = mk(a, 0), B = b && mk(b, 1);
+  const cap = el('p', { class: 'caption', role: 'status' });
+  const st = el('div', { class: 'state' });
+  const dots = el('div', { class: 'dots', 'aria-hidden': 'true' });
+  const prev = el('button', { class: 'btn quiet', type: 'button', onclick: () => { i--; draw(); } }, 'Back');
+  const next = el('button', { class: 'btn primary', type: 'button', onclick: () => { i = i + 1 >= frames.length ? 0 : i + 1; draw(); } }, 'Next step');
+  function draw() {
+    const f = frames[i], p = i ? frames[i - 1] : f;
+    const mark = (L, v) => L.lines.forEach((l, k) => l.classList.toggle('hl', [].concat(v || []).includes(k + 1)));
+    mark(A, f.a); if (B) mark(B, f.b);
+    st.replaceChildren(...Object.entries(f.state || {}).map(([k, v]) => el('div', { class: (p.state || {})[k] !== v ? 'ch' : '' }, k, el('b', {}, String(v)))));
+    cap.innerHTML = md(f.s);
+    cap.className = 'caption' + (f.bad ? ' verdict bad' : f.good ? ' verdict good' : '');
+    dots.replaceChildren(...frames.map((_, k) => el('i', { class: k <= i ? 'on' : '' })));
+    prev.disabled = i === 0;
+    next.textContent = i + 1 >= frames.length ? 'Replay' : 'Next step';
+  }
+  draw();
+  return el('div', {}, el('div', { class: 'trace-code', style: `--w:${Math.max(...[a, b].filter(Boolean).flatMap(x => x.code.split('\n').map(l => l.length)))}` }, A.root, B && B.root), st, cap, el('div', { class: 'row' }, prev, next, dots));
+}
+
+/* ---------- animation, step by step ----------
+   playEl(n, i => { draw step i, from 0 to n - 1; return 'what is happening now'; }, { label: 'Year', show: i => 1789 + i, ms: 900 })
+   Play, pause, back, forward and a slider. For a smooth movement use many steps and a small ms.
+   It never starts by itself. Whoever asked the system for less motion gets the steps without “Play”. */
+function playEl(n, draw, { label = 'Step', show = i => `${i + 1} of ${n}`, ms = 900, start = 0 } = {}) {
+  let i = start, timer = 0; const says = el('p', { class: 'caption', role: 'status' }), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const stop = () => { clearInterval(timer); timer = 0; play.textContent = i >= n - 1 ? 'Play again' : 'Play'; says.setAttribute('aria-live', 'polite'); };
+  const go = to => { i = clamp(to, 0, n - 1); const [t, more = ''] = [draw(i)].flat(), had = document.activeElement; if (typeof t === 'string') says.innerHTML = `<span class="sr">${esc(label)} ${esc(String(show(i)))}${more ? ', ' + esc(more) : ''}. </span>` + md(t); bar.setValue(i); back.disabled = i === 0; next.disabled = i === n - 1; if (!timer) play.textContent = i >= n - 1 ? 'Play again' : 'Play'; if (had && had.disabled && (had === next || had === back)) (had === next ? back : next).focus(); };
+  const hand = to => { if (timer) stop(); go(to); };
+  const bar = sliderEl(label, { min: 0, max: n - 1, value: i, show, set: hand });
+  const back = el('button', { class: 'btn quiet', type: 'button', onclick: () => hand(i - 1) }, 'Back'), next = el('button', { class: 'btn quiet', type: 'button', onclick: () => hand(i + 1) }, 'Next step');
+  const play = el('button', { class: 'btn primary', type: 'button', onclick: () => {
+    if (timer) return stop();
+    if (i >= n - 1) go(0);
+    says.setAttribute('aria-live', 'off'); play.textContent = 'Pause'; timer = setInterval(() => { go(i + 1); if (i >= n - 1) stop(); }, ms);      // a screen reader is not read every step
+  } }, 'Play');
+  onLeave(() => clearInterval(timer)); go(i);
+  return el('div', { class: 'play' }, says, el('div', { class: 'ctl' }, bar), el('div', { class: 'row' }, back, calm ? null : play, next));
+}
+
+/* ---------- simulations that only need to be filled in, in js/labs.js ----------
+   LABS.predators = STEPS({ title, lesson, blurb, label: 'Year', unit, bars: ['Hares', 'Foxes'], frames: [['1900', [30, 4], 'what happens now'], …] })       values that change
+   LABS.water = STEPS({ title, lesson, blurb, flow: ['Sea', 'Cloud', 'Rain'], loop: true, frames: [['1', 0, 'what happens here'], …] })                     a place that moves on: the number of the step, or several */
+const STEPS = ({ title, lesson, blurb, label = 'Step', unit, bars, flow, loop, frames, ms = 1600 }) => ({ title, lesson, blurb, mount(host) {
+  const top = bars && Math.max(...frames.flatMap(f => f[1])), made = bars ? barsEl({ rows: bars.map((n, i) => [n, frames[0][1][i]]), unit, colors: bars.length > 1, top }) : flowEl({ steps: flow, loop }), li = $$(':scope > li, :scope > ol > li', made);
+  host.append(made, playEl(frames.length, i => {
+    const [, now, say] = frames[i];
+    if (bars) li.forEach((x, k) => { $('i i', x).style.width = now[k] / (top || 1) * 100 + '%'; $('b', x).textContent = amount(now[k], unit); }); else li.forEach((x, k) => { const on = [now].flat().includes(k); x.classList.toggle('on', on); on ? x.setAttribute('aria-current', 'step') : x.removeAttribute('aria-current'); });
+    return [say, bars ? bars.map((n, k) => plain(n) + ' ' + amount(now[k], unit)).join(', ') : [now].flat().map(k => plain([flow[k]].flat()[0])).join(', ')];
+  }, { label, show: i => frames[i][0], ms }));
+} });
+/* LABS.loan = SLIDERS({ title, lesson, blurb, inputs: { rate: ['Interest rate', 0, 10, 3, .1, '%'], years: ['Term', 5, 40, 20, 1, 'years'] },      name, least, most, at the start, step, unit
+     results: [['Monthly payment', v => pay(v.rate, v.years), '€', 0]], plot: 'years', say: v => 'what this state means' })                          plot: the input along which the first result is drawn. limit: [2.6, 'needed'] draws a line that must be reached or not passed */
+const SLIDERS = ({ title, lesson, blurb, inputs, results, plot, limit, say }) => ({ title, lesson, blurb, mount(host) {
+  const v = Object.fromEntries(Object.entries(inputs).map(([k, x]) => [k, x[3]])), first = { ...v }, out = el('div', { role: 'status' }), pic = el('div', { style: 'margin-bottom:.9rem' }), [name, f, unit] = results[0], P = plot && inputs[plot];
+  const curve = w => Array.from({ length: 101 }, (_, i) => P[1] + (P[2] - P[1]) * i / 100).map(x => [x, f({ ...w, [plot]: x })]), moved = () => Object.keys(v).some(k => k !== plot && v[k] !== first[k]), of = (n, u) => n + (u ? ', ' + u : '');
+  const paint = plot && lineChart(pic, () => { const now = curve(v), old = moved() ? curve(first) : null; return { xl: of(P[0], P[5]), yl: of(name, unit), ymax: Math.max(0, ...now.concat(old || []).map(p => p[1]), limit ? limit[0] : 0) * 1.1, series: [{ name: old ? 'now' : limit ? name : '', color: TC(0), pts: now }, ...(old ? [{ name: 'at the start', color: 'var(--ink3)', pts: old, ref: true }] : []), ...(limit ? [{ name: limit[1], color: 'var(--t1)', pts: [[P[1], limit[0]], [P[2], limit[0]]], ref: true }] : [])], mark: [v[plot], f(v), TC(0)] }; });
+  const draw = () => { if (paint) paint(); out.replaceChildren(kpis(results.map(([n, g, u, d = 2]) => [amount(+g(v).toFixed(d), u), n])), say ? el('div', { class: 'verdict', html: md(say(v)) }) : ''); };
+  host.append(el('div', { class: 'ctl' }, Object.entries(inputs).map(([k, [n, min, max, value, step = 1, u]]) => sliderEl(n, { min, max, step, value, show: x => amount(x, u), set: x => { v[k] = x; draw(); } }))), pic, out); draw();
+} });
+
+/* segmented control: returns the element; calls set(value) on change */
+function segEl(options, value, set, label) {
+  const btns = options.map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === value), onclick: () => { btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(v))); set(v); }, 'data-v': v }, t));
+  return el('div', { class: 'seg', role: 'group', 'aria-label': label || '' }, btns);
+}
+/* labelled slider */
+function sliderEl(label, { min, max, step = 1, value, show = x => x, set }) {
+  const out = el('output', { 'aria-live': 'off' }, String(show(value)));             // the slider itself says its value
+  const inp = el('input', { type: 'range', min, max, step, value, 'aria-label': label });
+  const draw = () => { const t = String(show(+inp.value)); out.textContent = t; inp.setAttribute('aria-valuetext', t); inp.style.setProperty('--p', (inp.value - min) / (max - min || 1)); };
+  inp.addEventListener('input', () => { draw(); set(+inp.value); });
+  const f = el('label', { class: 'fld grow' }, el('span', { class: 'lb' }, label, out), inp);
+  f.setValue = v => { inp.value = v; draw(); }; draw();
+  return f;
+}
+function selectEl(label, options, value, set) {
+  const s = el('select', {}, options.map(([v, t]) => el('option', { value: v, selected: v === value }, t)));
+  s.addEventListener('change', () => set(s.value));
+  const f = el('label', { class: 'fld' }, label, s);
+  f.setValue = v => { s.value = v; };
+  return f;
+}
+const kpis = pairs => el('div', { class: 'kpis' }, pairs.map(([v, l]) => el('div', {}, el('b', {}, v), l)));
+
+/* ---------- line chart with crosshair ----------
+   series: [{name, color, pts:[[x,y]...], ref}]  */
+const line = c => `color-mix(in oklab,${c} 76%,var(--ink))`;          // thin lines need more contrast than areas
+/* a line in words: where it begins, turns and ends. Without a turn, a few points on the way */
+const turns = p => { const t = p.filter((x, i) => !i || i === p.length - 1 || (x[1] - p[i - 1][1]) * (p[i + 1][1] - x[1]) < 0); return t.length > 2 && t.length < 14 ? t : p.length < 9 ? p : [0, .25, .5, .75, 1].map(f => p[Math.round(f * (p.length - 1))]); };
+function lineChart(host, get) {
+  const wrap = el('div', { class: 'rel', tabindex: 0, role: 'group', 'aria-label': 'Chart: the arrow keys read its values' }), leg = el('div', { class: 'legend' }), tip = el('div', { class: 'tip', role: 'status', hidden: true });
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'chart'); svg.setAttribute('role', 'img');
+  wrap.append(svg, tip); host.append(leg, wrap);
+  let G = null;
+  const nice = m => { const p = 10 ** Math.floor(Math.log10(m || 1)); const r = m / p; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * p; };
+  function draw() {
+    const { series, xl, yl, ymax, label, mark } = get();
+    const W = Math.max(280, wrap.clientWidth), Hh = Math.min(340, Math.max(230, W * .46));
+    const m = { l: 48, r: 14, t: 14, b: 42 };
+    const xs = series.flatMap(s => s.pts.map(p => p[0])), x0 = Math.min(...xs), x1 = Math.max(...xs);
+    const top = ymax || Math.max(0, ...series.filter(s => !s.ref).flatMap(s => s.pts.map(p => p[1]))) * 1.1;      // when everything lies below zero, the zero line is the top
+    const low = Math.min(0, ...series.flatMap(s => s.pts.map(p => p[1]))) * 1.1, fx = /\b(year|date)s?\b/i.test(xl) && !/\b(after|since|from|of)\b/i.test(xl) ? v => String(+v.toFixed(2)) : fmt; const st = nice((top - low) / 4), X = v => m.l + (v - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = v => Hh - m.b - (v - low) / (top - low || 1) * (Hh - m.t - m.b);
+    let h = '';
+    for (let k = Math.ceil(low / st), v = k * st || 0; v <= top + 1e-9; v = ++k * st) h += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 8}" y="${Y(v) + 4.5}" text-anchor="end">${fmt(v)}</text>`;
+    const xst = nice((x1 - x0) / (W < 480 ? 5 : 6));
+    for (let v = Math.ceil(x0 / xst) * xst; v <= x1; v += xst) h += `<text x="${X(v)}" y="${Hh - m.b + 19}" text-anchor="middle">${fx(v)}</text>`;
+    h += `<line class="axis" x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}"/><text x="${(m.l + W - m.r) / 2}" y="${Hh - 4}" text-anchor="middle">${esc(xl)}</text>`;
+    h += `<defs><clipPath id="cp${draw.id}"><rect x="${m.l}" y="${m.t - 6}" width="${W - m.l - m.r + 6}" height="${Hh - m.t - m.b + 8}"/></clipPath></defs><g clip-path="url(#cp${draw.id})">`;
+    for (const s of series) h += `<path d="${s.pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${line(s.color)}" stroke-width="${s.ref ? 1.5 : 2.4}" stroke-linejoin="round" ${s.ref ? 'stroke-dasharray="6 4"' : ''}/>`;
+    h += '</g>';
+    if (mark && mark[1] <= top) h += `<circle cx="${X(mark[0])}" cy="${Y(mark[1])}" r="6" fill="${mark[2]}" stroke="var(--panel)" stroke-width="2"/>`;
+    h += `<line class="axis cross" y1="${m.t}" y2="${Hh - m.b}" visibility="hidden"/>`;
+    svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`); svg.setAttribute('aria-label', [label || yl, ...series.map(s => `${s.name || yl}: ${turns(s.pts).map(p => `${fmt(p[1])} at ${fx(p[0])}`).join(', ')}`)].join('. ')); svg.innerHTML = h;
+    leg.innerHTML = `<span style="color:var(--ink);font-weight:600">${esc(yl || label || '')}</span>` + (series.length < 2 ? [] : series).map(s => `<span><i style="background:${line(s.color)}"></i>${esc(s.name)}</span>`).join('');
+    G = { series, x0, x1, m, W, X, fx };
+  }
+  draw.id = Math.random().toString(36).slice(2, 8);
+  /* the values under the mouse, under a finger, or with the arrow keys */
+  let at = -1; const near = (v, pts = G.series[0].pts) => pts.reduce((a, p, i) => Math.abs(p[0] - v) < Math.abs(pts[a][0] - v) ? i : a, 0);
+  const point = e => { const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * G.W / r.width; read(near(clamp(G.x0 + (px - G.m.l) / (G.W - G.m.l - G.m.r) * (G.x1 - G.x0), G.x0, G.x1))); };
+  const read = i => {
+    if (!G) return; const pts = G.series[0].pts, r = svg.getBoundingClientRect(); at = clamp(i, 0, pts.length - 1); const base = pts[at][0];
+    const c = $('.cross', svg); c.setAttribute('visibility', 'visible'); c.setAttribute('x1', G.X(base)); c.setAttribute('x2', G.X(base));
+    tip.hidden = false;
+    tip.replaceChildren(el('div', {}, `${get().xl}: ${G.fx(base)}`), ...G.series.map(s => { const p = s.pts.length === 2 && s.ref ? s.pts[0] : s.pts.find(p => p[0] === base); return p ? el('div', {}, el('b', {}, fmt(p[1])), ' ' + (s.name || '')) : ''; }));
+    const left = G.X(base) / G.W * r.width;
+    tip.style.top = '8px'; tip.style.left = clamp(left > r.width * .6 ? left - tip.offsetWidth - 12 : left + 12, 0, Math.max(0, r.width - tip.offsetWidth)) + 'px';
+  };
+  const hide = () => { tip.hidden = true; const c = $('.cross', svg); c && c.setAttribute('visibility', 'hidden'); };
+  svg.addEventListener('pointerdown', point); svg.addEventListener('pointermove', point); svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hide(); });
+  wrap.addEventListener('blur', hide); wrap.addEventListener('keydown', e => { const n = G ? G.series[0].pts.length : 0, big = e.shiftKey ? Math.max(1, Math.round(n / 12)) : 1, to = { ArrowRight: at + big, ArrowLeft: at < 0 ? 0 : at - big, Home: 0, End: n - 1, Escape: -1 }[e.key]; if (to == null) return; e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') hide(); else read(to); });
+  let seen = 0;
+  const ro = new ResizeObserver(() => { if (wrap.clientWidth !== seen) { seen = wrap.clientWidth; requestAnimationFrame(draw); } }); ro.observe(wrap); onLeave(() => ro.disconnect());
+  return draw;
+}
+
+/* bars: one row per worker, segments in time order. segs: [{s,e,label,color,ov,tip}] */
+function ganttEl(rows, T, colorOf = TC, names) {
+  const g = el('div', { class: 'gantt' });
+  rows.forEach((segs, i) => {
+    g.append(el('span', { class: 'chip', style: `--c:${colorOf(i)}` }, names ? names[i] : String(i + 1)));
+    const bar = el('div', { class: 'bar' });
+    for (const x of segs) {
+      const w = (x.e - x.s) / T * 100;
+      const n = el('i', { class: x.ov ? 'ov' : '', title: x.tip || '', role: 'img', 'aria-label': [x.label, x.tip || `${fmt(x.s)} to ${fmt(x.e)}`].filter(Boolean).join(', '), style: `left:${x.s / T * 100}%;width:${w}%;background:${x.color || colorOf(i)}` });
+      if (x.label && w > 5) n.append(el('span', {}, x.label));
+      bar.append(n);
+    }
+    g.append(bar);
+  });
+  return g;
+}

@@ -1,0 +1,62 @@
+# Plan: <subject>
+
+<!-- Keep this file outside the published folder. Fill in 1 to 4 before the first lesson, one block of 5 per lesson, and update 6 at the end of each session. Delete what you do not need. -->
+
+## 1. Brief
+
+- **Learner:** who, what they know already, how they will use it
+- **At the end they can:** one sentence
+- **Size and pace:** N lessons of about M minutes
+- **Published or private:**
+- **Complete, or only what they do not know:**
+- **Test before the path:** no, or its date. Known: … Shaky: … New: … Left out because of it: …
+- **Decided by the user:** …  **Assumed by me:** …
+- **Path approved by the user:** date, and what they changed. Nothing is built before this
+
+## 2. Sources
+
+| Source | What it is good for | Weak points, outdated, missing |
+|---|---|---|
+
+### Claims to verify
+
+Collect them here while you read. Once a lesson exists, they move into its `claims`.
+
+| Claim or number | Where it is | Compared with (source, page or address that you opened) | Result: confirmed, wrong, not confirmed |
+|---|---|---|---|
+
+## 3. Path
+
+| # | id | Lesson | Goals (can-do) | Needs | Simulation or animation, or why none | Real applications (who, where, source) | State |
+|---|---|---|---|---|---|---|---|
+| 1 | | | | | | | planned / written / checked / tested by a reader |
+
+**The thread:** lesson 1 leaves open: … → lesson 2 answers it and leaves open: … → …
+
+**Cases:** after lesson …, needs lessons …, set in … (no lesson has been there). At the end: …
+
+**Ideas that return in many lessons:** …
+
+## 4. Conventions, the same in every lesson
+
+- **Terms:** the one name we use for each thing, and the names we avoid
+- **Symbols and units:**
+- **Colours:** what each `--tN` stands for in the simulations
+- **Running examples:** the cases that come back, with their numbers
+- **Look:** hue, headline face, corners, and why they suit the subject
+
+## 5. Lesson notes
+
+### 1. <title>
+
+- **Goals:**
+- **What a beginner believes instead:** one line each, with the wrong answer it leads to
+- **New terms:** at most seven, each with the goal that needs it
+- **The case that needs every goal:**
+- **Questions:** goal → kind → numbers (never those of the example)
+- **After the simulation the learner has seen that:** …
+
+## 6. Log
+
+| Date | Done | Open questions, unconfirmed, next |
+|---|---|---|

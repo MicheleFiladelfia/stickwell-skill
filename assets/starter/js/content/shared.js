@@ -1,0 +1,23 @@
+/* What belongs to more than one lesson. Leave a list empty and its page disappears. */
+'use strict';
+
+/* Glossary. In a text, [[prevalence]] or [[prevalence|the shown words]] opens the definition. */
+GLOSSARY.push(
+  { term: 'Prevalence', lesson: 'base-rates', def: 'The share of people with the condition in the population you test, before any result. Also called base rate or prior.', aliases: ['base rate'] },
+  { term: 'Sensitivity', lesson: 'base-rates', def: 'P(positive | condition). In machine learning: recall.', aliases: ['recall'] },
+  { term: 'False positive rate', lesson: 'base-rates', def: 'P(positive | no condition), which is 1 − specificity.', aliases: [] },
+  { term: 'Positive predictive value', lesson: 'base-rates', def: 'P(condition | positive). In machine learning: precision.', aliases: ['ppv', 'precision'] }
+);
+
+/* Cases: a situation, then decisions that build on each other. They should need ideas from several lessons.
+   { id, title, short, story: [blocks], steps: [questions, as in a quiz, each with at: [lesson, section], what it needs], wrap, ideas: [[lesson, section]] }
+   When the lessons in ideas are done, the case is the next step on the home page. */
+CASES.push();
+
+/* One idea in several forms, side by side (languages, notations, schools of thought).
+   { id, name, idea, forms: [{ name, code: 'source text' or [blocks], note, lesson, sec }] } */
+ROSETTA.push();
+
+/* The few ideas that return in many lessons, for the home page. Write them last.
+   { name, s: 'one or two sentences', at: [[lesson, section, 'what it looks like there']] } */
+const IDEAS = [];

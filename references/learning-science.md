@@ -1,0 +1,190 @@
+# What the research says, and what to do with it
+
+Read this when you design a site, or before you add or drop a feature “because it helps learning”.
+
+Each entry: finding, rule (**Do**), limits. Most studies concern school and university students, and many measure retention after days or weeks. The rules for a website are inferences from them. Effect sizes (g, d: difference in standard deviations) come from different comparisons: do not add them up or rank features by them.
+
+Contents
+1. Recall beats rereading
+2. Spread it out
+3. Mix what can be confused
+4. Ask before you tell
+5. Show worked examples, then take the help away
+6. Let them explain
+7. Feedback that explains
+8. Predict, then experiment
+9. Spare the working memory
+10. From the concrete case to the rule
+11. For programming
+12. Learning feels different from what it is
+13. What not to build
+14. Where the evidence disagrees
+15. Sources, and how they were checked
+
+## 1. Recall beats rereading
+
+Taking a test on something strengthens it more than reading it again. After five minutes rereading looked better; after two days and after a week the tested group remembered much more, although the rereaders felt more confident [1]. A meta-analysis found practice tests better than restudying and than every other comparison [2]. The benefit is larger when the answer is produced than when it is recognised [3], and it extends to questions that need inference [4].
+
+**Do.** Put questions inside the text, at the end of each lesson, and in the review. Mix the kinds: type a number, order the steps, click the line, sort cases, write a function, say it aloud. Multiple choice is fine for decisions and misconceptions, but should not be the only kind.
+
+**Limits.** Transfer to new problems is smaller (d = 0.40) and weakest for material that was never asked about; after correction for publication bias the estimates often fall to zero, except where the practice was elaborated, went well the first time, or asked for a similar answer [5]. So ask about every goal, and ask the same idea in different clothes: answering application questions with *different* examples helped transfer more than repeating the same one, in four experiments [43]. In the review, calculations come back with other numbers.
+
+## 2. Spread it out
+
+Of ten common study techniques, only two were rated highly useful across ages, materials and tests: practice testing and distributed practice. Rereading and highlighting were rated low [6]. The best pause grows with the time you want to remember: about 20 to 40% of the delay for a test in a week, about 5 to 10% for a year [7]. For concepts, a practical prescription is three correct recalls at first, then three relearning sessions far apart [8].
+
+**Do.** What was studied comes back the next day, then after longer and longer pauses. Missed items come back soon. Set a daily limit, so that a break does not produce a pile of 200 items.
+
+**Limits.** No schedule is “the optimal one”. Expanding intervals are a reasonable default because they suit a learner who wants to remember for an unknown time.
+
+## 3. Mix what can be confused
+
+Mixing kinds of problems makes the learner choose the method, which a block of equal exercises never asks for. In 54 classes, mixed mathematics homework led to 61% against 38% on a surprise test a month later [9]. Over 59 studies the effect is moderate (g = 0.42), smaller for mathematics (0.34), and **negative** for lists of words (−0.39). It is stronger when the categories resemble each other [10].
+
+**Do.** Inside a section, stay on one idea until the first success. Then mix: in the review, in the final quiz, in the cases. Put things next to each other that people confuse.
+
+**Limits.** Mixing unrelated topics is no goal in itself. Do not mix on the first encounter.
+
+## 4. Ask before you tell
+
+A guess before the explanation helps, even when it is wrong, if the right answer follows [11, 12]. The gain is mostly for what the question was about (g = 0.54); there is practically none for the rest of the text [13]. Errors made with confidence are the ones that get corrected best [14], which is one more reason to ask how sure somebody is.
+
+**Do.** Before a surprising result, ask for a prediction, and answer it at once. Ask about the point that matters most, because that is the one that will profit.
+
+**Fairness rule.** The learner needs something to reason from: a definition, a formula with every symbol named, a similar case. A question that can only be guessed teaches that the site is unfair. Write the question, then read only what stands above it: does the answer follow?
+
+**Longer struggles.** Working on a whole problem before the instruction can beat the usual order (g = 0.36), more so when the attempts are then compared with the solution; but the usual order was better for younger children and for general skills [15]. Use it for a case at the start of a lesson, not for definitions.
+
+## 5. Show worked examples, then take the help away
+
+Beginners learn more from studying a solved problem than from solving one without help: they can look at the structure instead of searching for a way through. In mathematics g = 0.48 [16]. The help must fade: learners with little knowledge do better with much support (d = 0.51), those with more knowledge do worse with it (d = −0.43) [17]. Removing steps one after the other works well [18].
+
+**Do.** Worked example → the same problem with other numbers (“Your turn”) → a different problem in the quiz → a case in which nobody says which method to use. Let steps open one at a time, with their titles visible, so that the learner can try each one. Always offer “show all”, for those who already know it.
+
+**Limits.** Correct examples alone did better than examples with errors [16]. Show wrong solutions later, as something to diagnose, not as the first example.
+
+## 6. Let them explain
+
+Prompting learners to explain something to themselves helps (g = 0.55) [19].
+
+**Do.** After the main idea of a lesson, ask for an explanation “to a friend”, then show one good answer and the points it touches, to tick. Ask why and when, not what.
+
+**Limits.** Do not put these prompts inside the steps of a worked example: see section 14.
+
+## 7. Feedback that explains
+
+In computer-based lessons an explanation had an effect of 0.49, showing the right answer 0.32, and “right / wrong” alone 0.05 [20]. In general the effect of feedback depends on how much information it carries [21]. Multiple-choice questions can plant the wrong option in memory; feedback reduces this [22].
+
+**Do.** Every question has a reason why the right answer is right. Every wrong option, and every typical wrong number, has its own text: what this person probably thought, and what to look at. Give it at once.
+
+**Limits.** Three good options are as useful as four or five [23]. A weak distractor is worse than none.
+
+## 8. Predict, then experiment
+
+Students who only watched a physics demonstration understood the idea no better than those who had not seen it. Those who first predicted the outcome understood it significantly better [24]. Free discovery without help loses against explanation (d = −0.38), while guided discovery with feedback, examples and prompts wins (d = 0.30) [25]. Without support, learners struggle to form hypotheses, change several things at once and read the results in the light of what they expected. Assignments and questions help clearly, information at the moment it is needed too [26]. Simulations are powerful for complex skills (g = 0.85), but 126 of these 145 studies come from medical education [27].
+
+Moving pictures teach somewhat more than still ones: d = 0.37 in one meta-analysis, clearly so when the movement shows the thing to be learned and most of all for movements of the hand [45], g = 0.23 in a later and larger one [46].
+
+**Do.** One question per simulation. The question comes first, the controls are few, and a sentence below says what the current state means. It must not open in the state that answers the question above it. Animate what really moves or changes, step by step, with pause and repeat.
+
+**Limits.** These are averages over many subjects, and none of them says that every lesson needs a simulation. That the learner should control the pace is a decision taken here for the sake of accessibility and of prediction: in [46] animations that ran by themselves did well too.
+
+## 9. Spare the working memory
+
+New material passes through a working memory that holds very little [28]. Searching, recalling a symbol from three screens ago or matching a legend with a picture uses up that capacity.
+
+**Do.**
+- Put the explanation next to what it explains: labels in the drawing, notes beside the lines of code (g = 0.63 for integrated layouts [29]).
+- Cut the material into pieces that the learner opens at their own speed [30].
+- Leave out what is interesting and beside the point: jokes, decorative pictures, anecdotes. They cost learning [31].
+- Name every symbol where it is used, with its unit. One idea per section. One colour per thing, everywhere.
+
+## 10. From the concrete case to the rule
+
+Begin with a concrete case and move towards the general form step by step, so that the symbols have something to stand for [32].
+
+**Do.** “A program runs for 100 seconds, 20 of them cannot be split” comes before S(p) = 1 / (f + (1 − f)/p). Then come back from the rule to a new case.
+
+**Limits.** This comes from a review that recommends it, not from a test of the whole sequence. Give at least two examples that look different and work the same (a decision taken here).
+
+## 11. For programming
+
+- **Predict, run, investigate, modify, make**: read and predict a program before writing one. In a study with 493 pupils the groups that worked like this did better than the control group [33].
+- **Ordering the lines** of a program (Parsons problems) took significantly less time than writing it or repairing it, with no significant difference in what was learned a week later [34].
+- **Titles for groups of steps** (“split the work”, “merge the results”) helped learners solve new problems in one study [35], in another they brought no gain [36]: cheap to add, not something to rely on.
+
+The same sequence works outside programming: predict the result of an experiment, do it, ask why, change one thing, design your own.
+
+## 12. Learning feels different from what it is
+
+Physics students in active classes learned more and believed they had learned less than those in a polished lecture: the authors’ explanation is that effort feels like failure [37]. While the answer is in view, people overestimate what they will remember [38]. In an online course, more exercises went with about six times the learning of as much more reading or watching (both measured in standard deviations); this is a correlation, adjusted by the authors but not an experiment [39]. Over 225 studies in science and engineering, active learning raised exam results by 0.47 standard deviations [40].
+
+Overconfidence costs learning: students who judged their own answers less accurately had kept less two days later [44].
+
+**Do.** Let the learner say how sure they are before the answer appears, and show later how often “sure” was right. A guess that happened to be right returns the next day, because it was not knowledge. Tell learners, once and briefly, that the effort is the point. Never measure the site by “I liked it” or “it was clear” alone: ask what they can still do tomorrow. Estimate memory from answers and days, never from pages opened.
+
+## 13. What not to build
+
+- **Learning styles** (“choose visual or auditory”). The review found no adequate evidence that matching the format to a preferred style helps [41]. Offer several representations to everybody, because they show different sides of the idea.
+- **Points, badges and streaks as the engine.** The average effects of gamification are positive but small, and those on motivation and behaviour are less stable in the rigorous studies [42]. A lost streak also gives people a reason to stop. Show what is remembered and what is due; do not punish an absence.
+- **Long text with one quiz at the end.** It measures what is still in short-term memory.
+- **Movement that shows nothing**: effects, decoration, a video in place of a task. See section 8.
+
+## 14. Where the evidence disagrees
+
+**Self-explanation and worked examples.** Both help, but the meta-analysis on examples in mathematics found a *smaller* effect when prompts to explain were added [16], while a careful pair of experiments that combined fading steps with prompts found medium to large gains [18]. Decision taken here: the example stays clean, and “say it in your own words” is a separate step after it.
+
+**Explain first or problem first.** Section 4 (guess first) and section 5 (example first) do not contradict each other when the sizes differ. A short prediction takes ten seconds and has a basis in the text. A full problem with no method overloads a beginner.
+
+**Immediate or delayed feedback.** Delay sometimes helps memory, but on a site for self-study a learner who leaves with a wrong idea may not return. Decision: at once.
+
+## 15. Sources, and how they were checked
+
+Each finding above was compared again on 24 December 2026 with the abstract, or with the paper where it was open. † the abstract could not be opened: the finding was compared with an account of it by the authors, their university or another paper. Except for single passages, the papers were not read in full, and nobody has judged their quality. The rules (**Do**) are conclusions drawn here, not findings. When a claim matters for somebody else, open the paper.
+
+1. Roediger & Karpicke (2006). Test-enhanced learning. *Psychological Science* 17(3). doi:10.1111/j.1467-9280.2006.01693.x
+2. Adesope, Trevisan & Sundararajan (2017). Rethinking the use of tests. *Review of Educational Research* 87(3). doi:10.3102/0034654316689306
+3. Rowland (2014). The effect of testing versus restudy on retention. *Psychological Bulletin* 140(6). doi:10.1037/a0037559
+4. Karpicke & Blunt (2011). Retrieval practice produces more learning than elaborative studying with concept mapping. *Science* 331. doi:10.1126/science.1199327
+5. Pan & Rickard (2018). Transfer of test-enhanced learning. *Psychological Bulletin* 144(7). doi:10.1037/bul0000151
+6. Dunlosky, Rawson, Marsh, Nathan & Willingham (2013). Improving students’ learning with effective learning techniques. *Psychological Science in the Public Interest* 14(1). doi:10.1177/1529100612453266
+7. Cepeda, Vul, Rohrer, Wixted & Pashler (2008). Spacing effects in learning: a temporal ridgeline of optimal retention. *Psychological Science* 19(11). doi:10.1111/j.1467-9280.2008.02209.x (review of 317 earlier experiments: Cepeda et al. 2006, doi:10.1037/0033-2909.132.3.354)
+8. † Rawson & Dunlosky (2011). Optimizing schedules of retrieval practice for durable and efficient learning. *Journal of Experimental Psychology: General* 140(3). doi:10.1037/a0023956
+9. Rohrer, Dedrick, Hartwig & Cheung (2020). A randomized controlled trial of interleaved mathematics practice. *Journal of Educational Psychology* 112(1). doi:10.1037/edu0000367
+10. Brunmair & Richter (2019). Similarity matters. *Psychological Bulletin* 145(11). doi:10.1037/bul0000209
+11. Pan & Carpenter (2023). Prequestioning and pretesting effects. *Educational Psychology Review* 35. doi:10.1007/s10648-023-09814-5
+12. Kornell, Hays & Bjork (2009). Unsuccessful retrieval attempts enhance subsequent learning. *JEP: Learning, Memory, and Cognition* 35(4). doi:10.1037/a0015729
+13. St. Hilaire, Chan & Ahn (2023). Guessing as a learning intervention. *Psychonomic Bulletin & Review* 31. doi:10.3758/s13423-023-02353-8
+14. † Butterfield & Metcalfe (2001). Errors committed with high confidence are hypercorrected. *JEP: Learning, Memory, and Cognition* 27(6). doi:10.1037/0278-7393.27.6.1491
+15. Sinha & Kapur (2021). When problem solving followed by instruction works. *Review of Educational Research* 91(5). doi:10.3102/00346543211019105
+16. Barbieri, Miller-Cotto, Clerjuste & Chawla (2023). A meta-analysis of the worked examples effect on mathematics performance. *Educational Psychology Review* 35. doi:10.1007/s10648-023-09745-1
+17. Tetzlaff, Simonsmeier, Peters & Brod (2025). A cornerstone of adaptivity: a meta-analysis of the expertise reversal effect. *Learning and Instruction* 98. doi:10.1016/j.learninstruc.2025.102142
+18. Atkinson, Renkl & Merrill (2003). Transitioning from studying examples to solving problems. *Journal of Educational Psychology* 95(4). doi:10.1037/0022-0663.95.4.774
+19. Bisra, Liu, Nesbit, Salimi & Winne (2018). Inducing self-explanation: a meta-analysis. *Educational Psychology Review* 30. doi:10.1007/s10648-018-9434-x
+20. Van der Kleij, Feskens & Eggen (2015). Effects of feedback in a computer-based learning environment. *Review of Educational Research* 85(4). doi:10.3102/0034654314564881
+21. Wisniewski, Zierer & Hattie (2020). The power of feedback revisited. *Frontiers in Psychology* 10. doi:10.3389/fpsyg.2019.03087
+22. Butler & Roediger (2008). Feedback enhances the positive effects and reduces the negative effects of multiple-choice testing. *Memory & Cognition* 36(3). doi:10.3758/MC.36.3.604
+23. † Rodriguez (2005). Three options are optimal for multiple-choice items. *Educational Measurement: Issues and Practice* 24(2). doi:10.1111/j.1745-3992.2005.00006.x (about measuring, not about learning)
+24. Crouch, Fagen, Callan & Mazur (2004). Classroom demonstrations: learning tools or entertainment? *American Journal of Physics* 72(6). doi:10.1119/1.1707018
+25. Alfieri, Brooks, Aldrich & Tenenbaum (2011). Does discovery-based instruction enhance learning? *Journal of Educational Psychology* 103(1). doi:10.1037/a0021017
+26. De Jong & Van Joolingen (1998). Scientific discovery learning with computer simulations of conceptual domains. *Review of Educational Research* 68(2). doi:10.3102/00346543068002179
+27. Chernikova et al. (2020). Simulation-based learning in higher education: a meta-analysis. *Review of Educational Research* 90(4). doi:10.3102/0034654320933544
+28. Sweller, Van Merriënboer & Paas (2019). Cognitive architecture and instructional design: 20 years later. *Educational Psychology Review* 31. doi:10.1007/s10648-019-09465-5
+29. Schroeder & Cenkci (2018). Spatial contiguity and spatial split-attention effects in multimedia learning environments. *Educational Psychology Review* 30. doi:10.1007/s10648-018-9435-9
+30. Rey et al. (2019). A meta-analysis of the segmenting effect. *Educational Psychology Review* 31. doi:10.1007/s10648-018-9456-4
+31. † Sundararajan & Adesope (2020). Keep it coherent: a meta-analysis of the seductive details effect. *Educational Psychology Review* 32. doi:10.1007/s10648-020-09522-4
+32. Fyfe, McNeil, Son & Goldstone (2014). Concreteness fading in mathematics and science instruction. *Educational Psychology Review* 26. doi:10.1007/s10648-014-9249-3
+33. Sentance, Waite & Kallia (2019). Teaching computer programming with PRIMM. *Computer Science Education* 29(2–3). doi:10.1080/08993408.2019.1608781
+34. † Ericson, Margulieux & Rick (2017). Solving Parsons problems versus fixing and writing code. *Koli Calling*. doi:10.1145/3141880.3141895
+35. Margulieux & Catrambone (2016). Improving problem solving with subgoal labels in expository text and worked examples. *Learning and Instruction* 42. doi:10.1016/j.learninstruc.2015.12.002
+36. Morrison, Margulieux & Guzdial (2015). Subgoals, context, and worked examples in learning computing problem solving. *ICER*. doi:10.1145/2787622.2787733
+37. † Deslauriers, McCarty, Miller, Callaghan & Kestin (2019). Measuring actual learning versus feeling of learning. *PNAS* 116(39). doi:10.1073/pnas.1821936116
+38. Koriat & Bjork (2005). Illusions of competence in monitoring one’s knowledge during study. *JEP: Learning, Memory, and Cognition* 31(2). doi:10.1037/0278-7393.31.2.187
+39. † Koedinger, Kim, Jia, McLaughlin & Bier (2015). Learning is not a spectator sport. *Learning @ Scale*. doi:10.1145/2724660.2724681
+40. Freeman et al. (2014). Active learning increases student performance in science, engineering, and mathematics. *PNAS* 111(23). doi:10.1073/pnas.1319030111
+41. Pashler, McDaniel, Rohrer & Bjork (2008). Learning styles: concepts and evidence. *Psychological Science in the Public Interest* 9(3). doi:10.1111/j.1539-6053.2009.01038.x
+42. Sailer & Homner (2020). The gamification of learning: a meta-analysis. *Educational Psychology Review* 32. doi:10.1007/s10648-019-09498-w
+43. Butler, Black-Maier, Raley & Marsh (2017). Retrieving and applying knowledge to different examples promotes transfer of learning. *Journal of Experimental Psychology: Applied* 23(4). doi:10.1037/xap0000142
+44. Dunlosky & Rawson (2012). Overconfidence produces underachievement. *Learning and Instruction* 22(4). doi:10.1016/j.learninstruc.2011.08.003
+45. Höffler & Leutner (2007). Instructional animation versus static pictures: a meta-analysis. *Learning and Instruction* 17(6). doi:10.1016/j.learninstruc.2007.09.013
+46. Berney & Bétrancourt (2016). Does animation enhance learning? A meta-analysis. *Computers & Education* 101. doi:10.1016/j.compedu.2016.06.005
