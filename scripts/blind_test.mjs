@@ -16,7 +16,7 @@ import { runExercise, normalizeLang } from '../assets/starter/local/code.mjs';
 
 const args = process.argv.slice(2), root = path.resolve(args[0] || '.'); starterOnly(root);
 const { D } = load(root, (w, t) => console.log(`ERROR    ${w}: ${t}`));
-const { SITE, LESSONS, CASES, LABS, EXPLAIN, INERT, plain, RUNNER, madeText } = D;
+const { SITE, LESSONS, CASES, EXAMS, LABS, EXPLAIN, INERT, plain, RUNNER, madeText } = D;
 /* the same order on every run, so that A means the same thing when the answers are graded */
 const seeded = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
 const tools = key => { const r = seeded(key), pick = a => a[Math.floor(r() * a.length)]; return { int: (a, b) => a + Math.floor(r() * (b - a + 1)), pick, shuffle: a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; } }; };
@@ -83,6 +83,7 @@ function parts(l) {
 }
 
 /* a case is read like a lesson: the story, then one decision after the other */
+LESSONS.push(...EXAMS.map(x => ({ id: 'exam-' + x.id, title: x.title, short: x.note || '', blocks: x.tasks.flatMap(t => [...(t.story || []), { t: 'ask', tag: 'exam', q: { q: t.q + (t.code ? '\n' + t.code : ''), write: '', solution: typeof t.solution === 'string' ? t.solution : t.solution.map(block).join('\n\n'), points: t.points.map(([p, n]) => `${p} (${n})`), why: '' } }]), quiz: [], cards: [] })));
 LESSONS.push(...CASES.map(c => ({ id: 'case-' + c.id, title: c.title, short: c.short, blocks: [...c.story, ...c.steps.map(q => ({ t: 'ask', q, tag: 'case' }))], quiz: [], cards: [] })));
 const lesson = LESSONS.find(l => l.id === args[1]);
 if (!lesson) { LESSONS.forEach(l => { const p = parts(l); console.log(`${l.id}: ${p.length} parts, ${p.flatMap(x => x.qs).length} questions`); }); process.exit(args[1] ? 1 : 0); }

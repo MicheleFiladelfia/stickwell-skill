@@ -10,6 +10,7 @@
 - **Published or private:**
 - **Complete, or only what they do not know:**
 - **Test before the path:** no, or its date. Known: … Shaky: … New: … Left out because of it: …
+- **Exam (if there is one):** date, minutes, points, kinds of task, what is allowed, what the teacher said counts or does not
 - **Coding exercises (if applicable):** no, or yes (<language>, desktop-only small snippets)
 - **Decided by the user:** …  **Assumed by me:** …
 - **Path approved by the user:** date, and what they changed. Nothing is built before this
@@ -18,6 +19,13 @@
 
 | Source | What it is good for | Weak points, outdated, missing |
 |---|---|---|
+
+### Map of the sources
+
+Every chapter or group of pages. Nothing is left out without a reason.
+
+| Pages or part | What is there | Lesson, section, or why it is left out | Looked at as a picture, unreadable |
+|---|---|---|---|
 
 ### Claims to verify
 
@@ -59,7 +67,7 @@ Collect them here while you read. Once a lesson exists, they move into its `clai
 
 ## 6. Verification matrix
 
-| Lesson | check_content (err/warn) | blind_test | second fact-check | labs visual check | page_check (1280/375, L/D) |
+| Lesson | check_content (err/warn) | blind_test | second fact-check | pictures looked at | browser_check |
 |---|---|---|---|---|---|
 | 1. | | | | | |
 

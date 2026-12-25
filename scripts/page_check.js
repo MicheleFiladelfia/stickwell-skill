@@ -38,7 +38,7 @@ window.pageCheck = async () => {
     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
     while ((n = walk.nextNode())) {
       const e = n.parentElement; if (!n.data.trim() || /^(SCRIPT|STYLE|NOSCRIPT|OPTION|TITLE)$/.test(e.tagName) || !seen(e) || e.closest('dialog:not([open]),:disabled,svg')) continue;
-      if (/^(null|undefined|NaN|false|\[object \w+\])$/.test(n.data.trim()) && !e.closest('code,.code,td,button,select')) add('broken text', `${n.data.trim().slice(0, 20)} in ${name(e)}`);
+      if (/^(null|undefined|NaN|false|\[object \w+\])$/.test(n.data.trim()) && !e.closest('code,.code,td,button,select') && !written.includes('*' + n.data.trim() + '*')) add('broken text', `${n.data.trim().slice(0, 20)} in ${name(e)}`);
       const s = getComputedStyle(e), bg = ground(e); if (!bg) continue; let op = 1; for (let x = e; x; x = x.parentElement) op *= +getComputedStyle(x).opacity;
       const c = rgba(s.color), f = over([c[0], c[1], c[2], c[3] * op], bg), [a, b] = [lum(f), lum(bg)].sort((x, y) => y - x), ratio = (a + .05) / (b + .05), px = parseFloat(s.fontSize), need = px >= 24 || (px >= 18.66 && +s.fontWeight >= 700) ? 3 : 4.5;
       if (ratio < need - .02) add('contrast', `${ratio.toFixed(2)} in ${name(e)} “${n.data.trim().slice(0, 24)}”`);
@@ -47,10 +47,12 @@ window.pageCheck = async () => {
     document.querySelectorAll('main svg text').forEach(e => { const r = e.getBoundingClientRect(), m = e.getScreenCTM(); if (!r.width || !e.textContent.trim() || !m) return; const px = parseFloat(getComputedStyle(e).fontSize) * Math.hypot(m.a, m.b); if (px < 10) add('small letters', `${px.toFixed(1)}px in a drawing: “${e.textContent.trim().slice(0, 24)}”`); });
     for (const t of document.querySelector('main').innerText.matchAll(/.{0,24}(\bNaN\b|\bundefined\b|\bInfinity\b|\[object \w+\]).{0,24}/g)) if (!written.includes(t[1])) add('broken text', t[0]);
   };
+  /* one cause often gives fifty lines: five of each kind are enough to find it */
+  const shorten = list => { const n = {}, kind = x => x.split(':')[0]; list.forEach(x => { n[kind(x)] = (n[kind(x)] || 0) + 1; }); const seen = {}; return list.flatMap(x => { const k = kind(x), i = seen[k] = (seen[k] || 0) + 1; return i < 6 ? [x] : i === 6 ? [`${k}: … and ${n[k] - 5} more`] : []; }); };
   const go = async h => { page = h; location.hash = '#' + h; await wait(320); look(); if (h === 'home') path(); };
   /* the learning path is the first thing on the home page after the title: every lesson, in order */
   const path = () => { const m = document.querySelector('main .hero + .path .map'), to = m && [...m.querySelectorAll('a.stop')].map(a => a.hash.slice(1).split('/')[0]); if (!m) return add('learning path', 'not at the top of the home page'); const gone = LESSONS.filter(l => !to.includes(l.id)); if (gone.length) add('learning path', 'without ' + gone.map(l => l.id).join(', ')); };
-  for (const h of ['home', 'review', ...(ROSETTA.length ? ['forms'] : []), 'test', ...(EXPLAIN.length ? ['test/explain'] : []), ...CASES.map(c => 'test/cases/' + c.id), 'progress', 'settings', 'glossary', ...LESSONS.map(l => l.id)]) await go(h);
+  for (const h of ['home', 'review', ...(ROSETTA.length ? ['forms'] : []), 'test', ...(EXPLAIN.length ? ['test/explain'] : []), ...CASES.map(c => 'test/cases/' + c.id), ...(typeof EXAMS === 'undefined' ? [] : EXAMS.map(x => 'test/exam/' + x.id)), 'progress', 'settings', 'glossary', ...LESSONS.map(l => l.id)]) await go(h);
   /* every question, answered as somebody with a keyboard does: afterwards the focus must be on something, and the next question on the screen */
   const drawn = () => new Promise(r => { const t = setTimeout(r, 400); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); })); });      // the page moves in the next frame: go on only after it
   const press = async (b, box) => { b.focus({ preventScroll: true }); b.click(); await wait(20); await drawn(); if (box && document.activeElement === document.body) add('focus lost', `after “${b.textContent.trim().slice(0, 24)}”`); };
@@ -85,6 +87,6 @@ window.pageCheck = async () => {
   still.remove(); window.scrollBy = scroller; console.error = old; removeEventListener('error', onErr); removeEventListener('unhandledrejection', onErr);
   const st = JSON.parse(kept); Object.keys(S).forEach(k => { if (!(k in st)) delete S[k]; }); Object.assign(S, st); if (saved == null) localStorage.removeItem(SITE.key); else localStorage.setItem(SITE.key, saved);
   location.hash = '#home'; await wait(300);
-  return `${innerWidth} pixels, ${getComputedStyle(document.body).colorScheme} ${matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'}. ` + (found.size ? `${found.size} problems. Repair them and run this again:\n` + [...found].map(([k, p]) => `${k}   (${[...p].slice(0, 3).join(', ')}${p.size > 3 ? ', …' : ''})`).join('\n') : 'No problems.');
+  return `${innerWidth} pixels, ${getComputedStyle(document.body).colorScheme} ${matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'}. ` + (found.size ? `${found.size} problems. Repair them and run this again:\n` + shorten([...found].map(([k, p]) => `${k}   (${[...p].slice(0, 3).join(', ')}${p.size > 3 ? ', …' : ''})`)).join('\n') : 'No problems.');
 };
 'pageCheck is ready'

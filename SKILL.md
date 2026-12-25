@@ -21,7 +21,7 @@ Turn a subject into a website after which somebody can do something they could n
 | [references/phone.md](references/phone.md) | the user wants the site on a phone, as an app, or online |
 | `assets/starter/` | the engine and one example lesson, to copy |
 | `assets/course-plan.md` | the plan to fill in before writing |
-| `scripts/` | `check_content.mjs`, `blind_test.mjs`, `check_theme.mjs`, `page_check.js`: section 7. `update_site.mjs`, `make_icons.mjs`: section 6 |
+| `scripts/` | `check_content.mjs`, `browser_check.mjs`, `blind_test.mjs`, `check_theme.mjs`: section 7. `update_site.mjs`, `make_icons.mjs`: section 6 |
 
 **Language.** The site is in English, interface and lessons, whatever the language of the sources. Talk with the user in theirs. Only an explicit request for a site in another language changes this.
 
@@ -33,6 +33,7 @@ Turn a subject into a website after which somebody can do something they could n
 
 - **Who learns, and what do they know already?**
 - **What should they be able to do at the end, and with what?** The program, the documents, the instrument they will really use. The first lesson sets it up, the last one ends on a task with their own material (`TRY`), which the page cannot judge and the final case does not replace. Do not assume an exam: exam talk is out of place for somebody who is curious.
+- **For an exam** (they say so, or the sources are a course with past papers): its date, its form, past papers, what the teacher said counts. Leave out what the sources already answer.
 - **How much:** one lesson or the whole subject? What must be in, what can stay out, how deep?
 - **The complete site, or only what they do not know yet?** Assume the complete one. In the same line offer a short test here in the chat, about ten questions, optional: it shows where to be brief in a complete site, and what to leave out of the other. Assume no.
 - **Private or published?** Assume private, and ask only if the request points to other people.
@@ -51,9 +52,11 @@ If the user wants no questions, or nobody can answer, assume a curious adult who
 
 ## 2. Read the sources
 
-Read all of them before outlining, conditions and exceptions included. With a long source (a book, a large codebase) go chapter by chapter and write into the plan as you go: what is not written down is lost by the time you write lesson nine. Without sources, find reliable ones first, on the web.
+Read all of them before outlining, conditions and exceptions included, and look at the pages with drawings, scans or tables as pictures: the extracted text loses them. With a long source (a book, a large codebase) go chapter by chapter and write into the plan as you go: what is not written down is lost by the time you write lesson nine. Without sources, find reliable ones first, on the web.
 
-Keep the notes in the plan, outside the published folder: concepts and their prerequisites, claims and numbers with their location, what the source assumes, omits or gets wrong.
+Keep the notes in the plan, outside the published folder: concepts and their prerequisites, claims and numbers with their location, what the source assumes, omits or gets wrong. The plan also has the **map of the sources**: every chapter or group of pages, with the lesson that uses it, or the reason why none does, and the pages that you could not read. Nothing gets lost unseen, and the user hears what is missing.
+
+**With an exam**, past papers and the words of the teacher decide what gets more room and which kinds of question the quizzes ask. They do not decide what is true, and what the paper never asked still gets a short section if a later idea needs it. Write new tasks of the same kind, never the old ones with other names, and one practice exam (`EXAMS`, [starter.md](references/starter.md), section 7) with the same length, points and rules.
 
 **Every claim is checked, none is assumed.** A claim is any statement about the world that could be false: a date, a number, a cause, a name, a law, what a study found, what a program does, a “real life” example. Also those in the sources, and above all those you “know”. A rule (“always”, “never”, “as soon as”) is a claim too, also one that you derived: try extreme values, and every example of the lesson and of its sources, and look for a counterexample. So is what a task at home is said to show. The learner cannot spot an error, and the site will make them remember it.
 
@@ -154,18 +157,19 @@ If the user likes the look of an existing site, improve the teaching and leave t
 
 ## 7. Check
 
-After every lesson. The scripts and `page_check.js` read only sites made with the starter: check any other site by hand, with the passes below. `<skill>` is the folder of this file. Without Node or a browser, do the passes and say what was not run.
+After every lesson. The scripts read only sites made with the starter: check any other site by hand, with the passes below. `<skill>` is the folder of this file. Without Node or a browser, do the passes and say what was not run.
 
 ```
 node <skill>/scripts/check_content.mjs <site> --strict    broken or missing parts, numbers, claims, simulation controls that show nothing, wordiness
-node <skill>/scripts/check_content.mjs <site> --links     opens the address of every source
+node <skill>/scripts/check_content.mjs <site> --links     opens every source and looks there for the quoted words and the numbers
 node <skill>/scripts/blind_test.mjs <site> <lesson> 1     a reader who has only the text: section 10 of lesson-design.md
 node <skill>/scripts/check_theme.mjs <site>               contrast, after a change of the look
+node <skill>/scripts/browser_check.mjs <site> --shots <folder>    every page in the browser installed here, at two sizes and in both themes, the review a week later, and pictures
 ```
 
 `--strict` fails on warnings too. A warning that stays for a good reason goes into `accepted-warnings.txt` beside the site, one per line, `part of the warning  # reason`; without a reason the line does not count.
 
-and `page_check.js` in the browser, for every page: width, headings, names, contrast, broken text, simulations at their limits ([starter.md](references/starter.md), section 11).
+If a sandbox stops the browser or the network, ask for the permission to run that command outside it. Without a browser of any kind: [starter.md](references/starter.md), section 11.
 
 The tools cannot judge the teaching. Do these passes one at a time:
 
@@ -173,8 +177,7 @@ The tools cannot judge the teaching. Do these passes one at a time:
 2. **Truth**: run the programs. Read the lesson sentence by sentence: is each statement about the world in `claims`, and does the page behind it say this, with this number and this condition? The checker finds only those that look like facts. Options, feedback, cards and the texts of simulations count too, and so does what the simulations show at both ends of each control. Then a second reader: the same fresh agent, after the blind test, for **every lesson** (not only Lesson 1). Give them the lesson and this task: list every statement and every rule, also those in no claim, open each source and quote its sentence, look for a counterexample and for an independent account of each real case. Correct what they find and write it into `second`. Without one, say that nobody else has checked the facts.
 3. **Wrong options**: is each one tempting for a reason, and does its feedback address that reason?
 4. **Brevity**: which sentence can go? Which term was watered down?
-5. **Browser**: look at screenshots at desktop size and 375 pixels, light and dark. Do one lesson by keyboard.
-6. **A week later**: move the saved dates back and see what the review asks (starter.md, section 11).
+5. **Pictures**: look at every picture that `browser_check.mjs` saved, the phone first. Can you read each label? Does the drawing alone show the idea, without the sentence below it? The script sees neither.
 
 **What the checks and readers find, you repair, without asking.** Before you hand over:
 
@@ -194,6 +197,12 @@ At most six lines, in this order:
 3. one thing to do now: “Study the first lesson, then tell me which question you got wrong although you had understood the text.” Usually its basis was missing.
 
 If it fits this user, one more line: an AI can explain and ask questions inside the site, connected under Settings, with their Claude, Google or ChatGPT plan or with an API key, and it may cost money; an exam date goes there too. It can also become an app on the phone, once it is online: offer it, and publish nothing without a yes ([phone.md](references/phone.md)). Where the content is, how to add a lesson, which lessons have no simulation: only when asked.
+
+## 9. When the user comes back
+
+- **With a report from the site** (“Make this site better” on the progress page makes it) or a complaint in their own words. Take every note in turn: open the lesson and its source, decide whether the site is wrong, unclear, or right. Correct the first two, the same mistake in other places too, and keep all ids. A question missed several times by somebody who studied the section usually lacks its basis: do its blind test again. Then one line for each note: what was wrong, or why it stays.
+- **For the next lesson, or a new part.** Ask for the report if there is progress. Goals with mistakes that the new lesson builds on get a warm-up question and one more example there. What was remembered on a later day is used without explaining it again.
+- **After an exam.** Ask what came up and what did not, and note it in the plan for whoever studies this next.
 
 ## Typical failures
 

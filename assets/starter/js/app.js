@@ -115,7 +115,7 @@ function pageLesson(l, sec) {
   const note = (q, ok, sure, helped) => { const t = quizNote(q, ok, sure, helped), it = ITEM.get(q.rid); return ok || !it ? t : [t + ' ', here(it.sec, 'Reread “' + it.secName + '”')]; };
   body.append(renderBlock(H('Quiz', 'check-yourself')), quizEl(l.quiz.map(q => ({ ...q, rid: `q:${l.id}:${q.id}` })), { id: l.id, onAnswer: note, onDone: p => { ran = true; S.quiz[l.id] = Math.max(p, S.quiz[l.id] || 0); tookQuiz = p; if (S.learn[l.id] === 0) delete S.learn[l.id]; plant(); drawDone(); save(); refreshCounts(); }, onCleared: () => { cleared = true; plant(); } }), doneBox, onward,
     !(l.more || []).length ? '' : el('div', { class: 'sources' }, el('h3', {}, 'To go deeper'), el('ul', {}, l.more.map(([t, u, s]) => el('li', {}, el('a', { href: u, target: '_blank', rel: 'noopener' }, t), el('span', { html: md(s) }))))),
-    sourcesOf(l));
+    sourcesOf(l), noteEl(s => ({ id: `n:${l.id}:${s}`, q: `The section “${plain(secName(l, s))}”`, l: l.id, s }), 'Something wrong or unclear in this lesson?', headings(l).map(h => [h.id, plain(h.text)])));
   const hs = $$(':scope > h2', body);
   const nav = el('nav', { class: 'secnav', 'aria-label': 'Sections of this lesson' }, el('div', {}, hs.map((h, j) => here(h.id, h.textContent, null, ' ', el('small', {}, `${sectionMins(l)[j]} min`)))));
   nav.addEventListener('focusin', e => { const b = nav.firstChild; if (b.scrollWidth > b.clientWidth) b.scrollLeft += e.target.getBoundingClientRect().left - b.getBoundingClientRect().left - 24; });
@@ -235,7 +235,7 @@ function pageReview(arg, id) {
       bot.replaceChildren(...['Missed', 'Hard', 'Good', 'Easy'].map((n, g) => el('button', { class: 'btn grade', type: 'button', onclick: () => { const c = settle(g); if (!c.rest) return next(); mid.append(restNote(it)); bot.replaceChildren(el('button', { class: 'btn primary', type: 'button', onclick: next }, 'Next')); $('button', bot).focus({ preventScroll: true }); } }, n, el('small', {}, g ? inDays(returns(it.id, plan(st, g).due) - today()) : soon))));
       $$('button', bot)[judged ?? 2].focus({ preventScroll: true });
     };
-    const show = () => { mid.append(el('div', { class: 'aa' }, answerEl(it), source())); grades(); };
+    const show = () => { mid.append(el('div', { class: 'aa' }, answerEl(it), source(), noteEl(() => ({ id: it.id, q: it.q, l: it.lesson.id, s: it.sec.slice(2) }), 'Something wrong with this card?'))); grades(); };
     let hint = 'Say the answer aloud first.' + (matchMedia('(any-hover:hover)').matches ? ' Keys: Space shows the answer, 1 to 4 grade it.' : '');
     if (it.kind === 'quiz') {
       hint = 'The answer decides when the question comes back.';
@@ -282,7 +282,7 @@ const studiedToggle = onchange => {
   return { wrap: el('label', { class: 'chk' }, inp, 'Only lessons I’ve done'), set(v) { studiedOnly = v; inp.checked = v; } };
 };
 function pageTest(tab, id) {
-  const area = el('div'), tabs = [['quiz', 'Mixed quiz'], EXPLAIN.length && ['explain', 'Explain it yourself'], CASES.length && ['cases', 'Cases']].filter(Boolean); const views = { quiz: mixedQuiz, explain: explainIt, cases: caseStudies }; if (!tabs.some(t => t[0] === tab)) tab = 'quiz';
+  const area = el('div'), tabs = [['quiz', 'Mixed quiz'], EXPLAIN.length && ['explain', 'Explain it yourself'], CASES.length && ['cases', 'Cases'], EXAMS.length && ['exam', EXAMS.length > 1 ? 'Practice exams' : 'Practice exam']].filter(Boolean); const views = { quiz: mixedQuiz, explain: explainIt, cases: caseStudies, exam: practiceExam }; if (!tabs.some(t => t[0] === tab)) tab = 'quiz';
   const show = t => { if (parkQuiz) parkQuiz(); history.replaceState(null, '', '#test/' + t); area.replaceChildren(); views[t](area); };
   main.replaceChildren(el('div', { class: 'page' }, el('h1', { class: 'pgt' }, 'Test yourself'), el('p', { class: 'pgl' }, 'Find out what you really understand. Recognising which idea applies is part of the exercise.'),
     el('div', { style: 'margin-bottom:28px' }, segEl(tabs, tab, show, 'Kind of practice')), area));
@@ -328,6 +328,36 @@ function caseStudies(area, id) {
     box.append(el('div', { class: 'ask' }, el('div', { class: 'tag' }, `Step ${k + 1} of ${c.steps.length}`), questionEl(c.steps[k].make != null ? { ...c.steps[k], mid: `c:${c.id}:${k}` } : c.steps[k], ok => { const at = c.steps[k].at; if (ok) right++; else if (at && lessonById(at[0])) flag(lessonById(at[0]), at[1]); countDay(); save(); mem.set({ k: k + 1, right }); const b = el('button', { class: 'btn primary', type: 'button', onclick: () => { b.remove(); step(k + 1); const x = [...$$('.q', box)].pop(); x.tabIndex = -1; x.focus({ preventScroll: true }); x.scrollIntoView({ block: 'nearest' }); } }, k + 1 < c.steps.length ? 'Go on' : 'What to take from it'); foot.append(b); b.focus({ preventScroll: true }); }), foot));
   };
   if (was) box.append(el('p', { class: 'muted' }, `You had answered ${was.k} of ${c.steps.length} steps, ${was.right} right.`)); CASE_OPEN.set(id, box); area.replaceChildren(box); step(was ? was.k : 0);
+}
+/* An exam as it will be: all tasks at once, a clock, no help and no answers until it is handed in. Then the learner gives the points, one by one, with the solution beside
+   their own text. What lost more than half of its points comes back in the review tomorrow */
+function practiceExam(area, id) {
+  const x = EXAMS.find(e => e.id === id) || (EXAMS.length === 1 ? EXAMS[0] : null), all = e => e.tasks.reduce((a, t) => a + t.pts, 0), best = e => S.exams[e.id] != null ? el('b', {}, ` Best result: ${S.exams[e.id]}%.`) : null;
+  if (!x) return area.replaceChildren(el('dl', { class: 'gl' }, EXAMS.map(e => el('div', {}, el('dt', {}, link('#test/exam/' + e.id, e.title)), el('dd', {}, `${plural(e.tasks.length, 'task')}, ${all(e)} points, ${e.mins} minutes.`, best(e))))));
+  const mem = begun('exam:' + x.id), box = el('div', { class: 'lesson paper-ex' }), top = all(x), head = t => el('h2', { tabindex: -1 }, t), show = (...k) => { box.replaceChildren(...k); const h = $('h2', box); if (h && box.isConnected) { h.focus({ preventScroll: true }); if (box.getBoundingClientRect().top < covered()) box.scrollIntoView(); } };
+  const missing = [...new Set(x.tasks.flatMap(t => t.at.map(a => a[0])))].filter(l => !S.done[l]).map(lessonById);
+  const intro = () => show(head(x.title), el('p', {}, `${plural(x.tasks.length, 'task')}, ${top} points, ${x.mins} minutes.`, best(x)), x.note ? el('p', { html: md(x.note) }) : '', el('p', {}, 'Work as on the day: in one sitting, without the lessons. You see the solutions after you hand in, and give yourself the points.'),
+    missing.length ? el('p', { class: 'small muted' }, 'It also asks about lessons you have not finished: ', missing.flatMap((l, i) => [i ? ', ' : '', link('#' + l.id, l.title)]), '. It tells you more once they are done.') : '', el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'button', onclick: () => { mem.set({ at: Date.now() }); sit(); } }, 'Start the exam')));
+  const task = (t, i, ...more) => el('section', { class: 'task' }, el('h3', {}, `Task ${i + 1}`, el('span', { class: 'mins' }, plural(t.pts, 'point'))), (t.story || []).map(renderBlock), el('div', { class: 'q', html: md(t.q) }), t.code ? codeEl(t.code, '', t.prose) : '', ...more);
+  const field = (t, i) => draftOf(`x:${x.id}:${i}`, el('textarea', { class: 'inp', rows: t.rows || 6, maxlength: 8000, 'aria-label': `Your answer to task ${i + 1}`, placeholder: 'Write here, or on paper.' }));
+  const sit = () => {
+    const end = mem.get().at + x.mins * 6e4, clock = el('b', {}), tick = () => { const m = Math.ceil((end - Date.now()) / 6e4); clock.textContent = m > 0 ? `${plural(m, 'minute')} left` : 'The time is up. Hand in what you have.'; };
+    tick(); const every = setInterval(tick, 5000), stop = () => clearInterval(every); onLeave(stop); const fields = x.tasks.map(field);
+    show(head(x.title), el('p', { class: 'clock' }, clock), ...x.tasks.map((t, i) => task(t, i, fields[i])), el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'button', onclick: () => { stop(); mem.set({ at: mem.get()?.at || Date.now(), over: Math.max(0, Math.round((Date.now() - end) / 6e4)), done: true }); mark(fields); } }, 'Hand in'), el('button', { class: 'btn quiet', type: 'button', onclick: () => { stop(); mem.set(null); intro(); } }, 'Stop without a result')));
+  };
+  const mark = fields => {
+    const over = mem.get()?.over || 0, sum = el('b', { role: 'status' }), got = x.tasks.map(() => 0), draw = () => { sum.textContent = `${got.reduce((a, b) => a + b, 0)} of ${top} points`; };
+    const parts = x.tasks.map((t, i) => { const f = fields[i]; f.readOnly = true; f.hidden = !f.value.trim(); const card = task(t, i, f, el('div', { class: 'written' }, el('b', { class: 'h' }, 'One good solution'), typeof t.solution === 'string' ? el('p', { html: md(t.solution) }) : el('div', {}, t.solution.map(renderBlock)), el('p', { class: 'small muted' }, 'Give yourself the points that somebody strict would give.'),
+      el('ul', { class: 'rubric' }, t.points.map(([say, n]) => el('li', {}, el('label', {}, el('input', { type: 'checkbox', onchange: e => { got[i] += e.target.checked ? n : -n; draw(); } }), el('span', { html: md(say) + ` <b>${n}</b>` })))))), noteEl(() => ({ id: `x:${x.id}:${i}`, q: t.q, a: f.value, l: t.at[0][0], s: t.at[0][1] }), 'Something wrong with this task?')); const ai = f.value.trim() && typeof t.solution === 'string' && aiTools('write', card, { q: t.q, solution: t.solution, points: t.points.map(p => p[0]) }, f); if (ai) f.after(ai); return card; });
+    const finish = el('button', { class: 'btn primary', type: 'button', onclick: () => {
+      const pct = Math.round(got.reduce((a, b) => a + b, 0) / top * 100), low = x.tasks.filter((t, i) => got[i] < t.pts / 2), secs = [...new Map(low.flatMap(t => t.at).map(a => [a.join('/'), a])).values()];
+      S.exams[x.id] = Math.max(pct, S.exams[x.id] || 0); countDay(); secs.forEach(([l, s]) => flag(lessonById(l), s)); save(); mem.set(null); fields.forEach(f => f.used());
+      show(head(`${pct}%`), el('p', {}, `${got.reduce((a, b) => a + b, 0)} of ${top} points${over ? `, with ${plural(over, 'minute')} more than allowed` : ', in time'}.`), secs.length ? el('p', {}, 'Read these again. Their questions come back tomorrow: ', secs.flatMap(([l, s], i) => [i ? ', ' : '', el('a', { class: 'to', href: `#${l}/s-${s}` }, plain(secName(lessonById(l), s)))]), '.') : el('p', {}, 'No task lost more than half of its points.'),
+        el('div', { class: 'row' }, link('#home', 'Home', 'btn primary'), el('button', { class: 'btn quiet', type: 'button', onclick: intro }, 'Take it again')));
+    } }, 'Finish');
+    draw(); show(head('Your points'), el('p', {}, 'Compare each answer with the solution, and tick only what yours has.'), ...parts, el('p', { class: 'clock' }, sum), el('div', { class: 'row' }, finish));
+  };
+  area.replaceChildren(box); const m = mem.get(); if (!m) intro(); else if (m.done) mark(x.tasks.map(field)); else sit();
 }
 function lanePills(set, onchange) {
   return el('div', { class: 'filters', role: 'group', 'aria-label': 'Topics' }, LANE_IDS.map(k => el('button', { class: 'pill', type: 'button', 'aria-pressed': String(set.has(k)), onclick: e => { set.has(k) ? set.size > 1 && set.delete(k) : set.add(k); e.currentTarget.setAttribute('aria-pressed', String(set.has(k))); onchange && onchange(); } }, LANES[k].name)));
@@ -447,6 +477,7 @@ function buildIndex() {
     ...LESSONS.flatMap(l => { let sec = ''; return l.blocks.flatMap(b => { if (b.t === 'h') sec = 's-' + b.id; return b.t === 'ex' ? [{ t: plain(b.title), s: 'Worked example in ' + plain(l.title), h: `#${l.id}/${sec}` }] : []; }); }),
     ...programs().map(p => ({ t: p.title, s: `To do yourself, in ${p.lesson.title}`, h: p.h, k: (p.files || []).join(' ') })),
     ...CASES.map(c => ({ t: c.title, s: 'Case. ' + plain(c.short), h: '#test/cases/' + c.id })),
+    ...EXAMS.map(e => ({ t: e.title, s: 'Practice exam', h: '#test/exam/' + e.id })),
     ...Object.entries(LABS).map(([id, v]) => ({ t: v.title, s: 'Simulation', h: '#lab/' + id })),
     ...ROSETTA.map(r => ({ t: r.name, s: FORMS, h: '#forms/' + r.id })),
     ...GLOSSARY.map(g => ({ t: g.term, s: plain(g.def), h: '#glossary/' + encodeURIComponent(g.term), k: g.aliases.join(' ') }))];

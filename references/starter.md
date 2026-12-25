@@ -74,7 +74,7 @@ addLesson({
 });
 ```
 
-**Claims.** One line for each statement that could be false, with the section in which it stands. A book needs no address, but its page. A number in a claim also stands in the lesson. A statement that nobody could confirm: `['statement', 'section', '', '', 'where you looked']`, and the text of the section says “not confirmed” beside it, or the checker refuses. `claims: []` is for a lesson in which everything is defined, derived or computed. The learner can open the list at the end of the lesson, so name no private material in it when the site is public. The checker cannot judge whether a source says what you wrote.
+**Claims.** One line for each statement that could be false, with the section in which it stands. A book needs no address, but its page. A number in a claim also stands in the lesson. A statement that nobody could confirm: `['statement', 'section', '', '', 'where you looked']`, and the text of the section says “not confirmed” beside it, or the checker refuses. The fifth place quotes the words that carry the claim, in “…”, copied from the page that you opened: `--links` looks for them there, and without a quote for the numbers. `claims: []` is for a lesson in which everything is defined, derived or computed. The learner can open the list at the end of the lesson, so name no private material in it when the site is public. The checker cannot judge whether a source says what you wrote.
 
 `sec` is the section that explains the answer: a mistake links there. Progress is saved under the ids of sections, questions and cards.
 
@@ -158,6 +158,13 @@ A new block needs a constructor, a case in `renderBlock`, its style, and, if the
 
 The comments in `js/content/shared.js` give the formats of `GLOSSARY` (`{ term, lesson, def, aliases: [] }`), `CASES`, `ROSETTA` (one idea in several forms) and `IDEAS`. An empty list removes its page from the menu. Populate `GLOSSARY` with **every** technical term, keyword, acronym, law, or named method used across the course (not just the top few), with `aliases` for plurals, abbreviations, and synonyms and `[[term]]` at first use; the Glossary page sorts entries alphabetically with a live count.
 
+**Practice exams** (`EXAMS`), only for somebody who has an exam: all tasks at once, a clock, no answers until it is handed in. Then the learner gives the points with the solution beside their own text, and the sections of the tasks that lost more than half of them come back the next day. Take form, time, points and rules from the past paper, and let `points` say what earns them, as the teacher grades. Every task is new: other numbers, another situation.
+
+```js
+EXAMS.push({ id: 'mock', title: 'Practice exam', mins: 90, note: 'No books. A calculator is allowed.', tasks: [
+  { q: 'Find all keys of R(A, B, C) with A → B and B → C, and show the closures.', pts: 6, points: [['computes the closure of A', 3], ['says why no other key exists', 3]], solution: '…', at: [['keys', 'closure']] } ] });   // also story: [blocks], code. at: what to read again
+```
+
 **Cases** are the milestones of the course: when all lessons named in `ideas` are done, the case becomes the next step on the home page, before the next lesson. `at: ['lesson', 'section']` on a step says what it needs: a mistake there brings that section back tomorrow. A case below 60% is offered once more after three days.
 
 When everything is done, the home page shows every goal with what the answers say about it. Write `CASES` and `IDEAS` last, when you know what really returns.
@@ -188,7 +195,11 @@ LABS.loan = SLIDERS({ title, lesson, blurb,
 
 Helpers for your own: `el(tag, attributes, …children)`, `sliderEl(label, { min, max, step, value, set, show: x => x + ' %' })`, `selectEl(label, [[value, text], …], value, set)`, `segEl([[value, text], …], value, set, label)` (choice of a few), `kpis([[number, label], …])`, `lineChart(host, () => ({ series, xl, yl, ymax, label, mark }))`, `ganttEl` (bars over time) and `traceEl` (one program or two actors, step by step, with their state, such as a call stack), `playEl(n, i => { draw step i; return 'what happens now'; }, { label, show, ms })` (any animation, with play, pause, steps and slider): formats above their code in `components.js`, `fmt`, `clamp`, `shuffle`, `TC(i)` (colour of thing number i). Class `verdict`, with `good`, `bad` or `warn`, holds the sentence that says what the state means. `onLeave(f)` stops timers when the page changes.
 
-Keep the model separate from the drawing: a pure function from parameters to numbers can be tested with Node. Use the built-in `.split` class (`el('div', { class: 'split' }, visual, panel)`) for side-by-side desktop layouts that stack cleanly on mobile, and do not hardcode narrow `max-width` caps (like `480px`) on simulation SVGs or canvases.
+`verdict` and other texts of your own go through `md()`: `el('div', { class: 'verdict', role: 'status', html: md('**Balanced.** …') })`. Set with `textContent`, the asterisks stay visible.
+
+**Letters on a phone.** The drawing shrinks to about 330 pixels, and its letters with it: `font-size="14"` in a `viewBox` 800 wide is 6 pixels there. So draw for the phone, with a `viewBox` about 360 wide and letters of 12 to 14, and put two such drawings, or a drawing and its numbers, into `.split`: beside each other on a computer, under each other on a phone. The checker computes the size.
+
+Keep the model separate from the drawing: a pure function from parameters to numbers can be tested with Node. `el('div', { class: 'split' }, visual, panel)` makes the two columns.
 
 ## 9. The review
 
@@ -218,7 +229,13 @@ These are defaults: change them in `memory.js` and `remind.js`.
 
 ## 11. Testing
 
-Serve the folder and open it in a browser that you can control. Some embedded previews show an empty page for `file://`, because they do not load the other files.
+```
+node <skill>/scripts/browser_check.mjs <site> --shots <folder>
+```
+
+It needs Node 22 and a Chrome, Chromium, Edge or Brave on this computer, nothing else. It runs `page_check.js` on every page at 1280 and 375 pixels, light and dark, then moves the dates back by a week and says what the review asks, and it saves pictures. Exit code 2 means that no browser started: then do the rest of this section by hand. Otherwise only “By hand” is left.
+
+**Without it**, serve the folder and open it in a browser that you can control. Some embedded previews show an empty page for `file://`, because they do not load the other files.
 
 ```
 python3 -m http.server 8000 --bind 127.0.0.1 --directory <folder>
@@ -243,6 +260,8 @@ Do this in a test browser: it changes the progress that is stored there.
 **The first lesson as a reader.** `blind_test.mjs`, described in [lesson-design.md](lesson-design.md), section 10.
 
 ## 12. After the release
+
+Below each explanation, on each card and at the end of each lesson the learner can note a problem. The progress page turns the notes into one report, together with the goals and questions that went wrong, to paste into a chat: section 9 of [SKILL.md](../SKILL.md) says what to do with it.
 
 - Never change `SITE.key`, and never give an old id to a new question: people would lose their progress, or get credit for something they never answered.
 - Rewording, moving and adding is safe. Learners who have already finished a lesson receive its new items automatically.

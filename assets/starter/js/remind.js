@@ -161,7 +161,8 @@ function examPanel() {
   const x = examDay(); if (!x) return null;
   const n = x - today(), r = lastRound(), open = LESSONS.filter(l => !S.done[l.id]).length, p = planState(), on = r.from <= today();
   const say = n === 0 ? 'Your exam is today. Good luck.' : [`Your exam is ${inDays(n)}.`, open ? `${plural(open, 'lesson')} still open.` : '', studied().length ? on ? 'The last round is on: everything comes once more before the day.' : `The last round of the review starts ${inDays(r.from - today())}.` : ''].filter(Boolean).join(' ');
-  return el('div', { class: 'exam' }, el('p', {}, say, ' ', link('#settings/exam', p ? 'See the plan' : 'Change')),
+  const mock = !open && n && EXAMS.find(e => S.exams[e.id] == null);
+  return el('div', { class: 'exam' }, el('p', {}, say, ' ', link('#settings/exam', p ? 'See the plan' : 'Change')), mock ? el('p', {}, link('#test/exam/' + mock.id, `Take the practice exam: ${plural(mock.mins, 'minute')}`), '. Early enough to repair what it shows.') : null,
     p && p.today.length ? el('ul', { class: 'plan' }, p.today.map(planRow)) : null,
     p && p.late.length ? el('p', {}, `Behind the plan: ${p.late.map(w => plain(planned(w))).join('; ')}. Do that first, or `, link('#settings/exam', 'make the plan again'), '.') : null);
 }
@@ -178,6 +179,16 @@ function ownTexts() {
   return el('section', { class: 'section', id: 'own' }, el('h2', {}, 'What you have written'), el('p', { class: 'lead' }, 'Your own versions from the lessons, the newest of each.'),
     el('dl', { class: 'gl' }, list.map(w => el('div', {}, el('dt', {}, plain(w.q)), el('dd', {}, el('p', { class: 'own' }, w.t))))),
     el('button', { class: 'btn', type: 'button', onclick: () => download(KEY + '-my-texts.txt', 'text/plain', list.map(w => plain(w.q) + '\n\n' + w.t).join('\n\n----\n\n') + '\n') }, 'Save them in a file'));
+}
+/* What the learner noted, and the report made from it */
+function notesPart() {
+  const list = () => Object.entries(S.notes).sort((a, b) => b[1].d - a[1].d); if (!list().length && !Object.values(S.cards).some(c => c.n)) return '';
+  const box = el('section', { class: 'section', id: 'notes' }), msg = el('p', { class: 'small', role: 'status' });
+  const copy = async () => { const t = siteReport(); try { await navigator.clipboard.writeText(t); msg.textContent = 'Copied. Paste it where the site was made, for example in the chat with your AI.'; } catch (e) { msg.textContent = 'The browser does not allow copying here. Copy the text yourself.'; const a = $('textarea', box) || el('textarea', { class: 'inp', rows: 10, readonly: true, 'aria-label': 'The report' }); a.value = t; msg.after(a); a.focus(); a.select(); } };
+  const draw = () => box.replaceChildren(el('h2', {}, 'Make this site better'), el('p', { class: 'lead' }, 'One report with your notes, and with the goals and questions that give you trouble. Whoever made the site, or the AI that did, can correct the lessons with it and shape the next one.'),
+    list().length ? el('dl', { class: 'gl' }, list().map(([id, w]) => el('div', {}, el('dt', {}, w.k), el('dd', {}, el('p', {}, lessonById(w.l) ? link(`#${w.l}${w.s ? '/s-' + w.s : ''}`, w.q) : w.q), w.t ? el('p', { class: 'own' }, w.t) : null, el('button', { class: 'link-btn small', type: 'button', onclick: () => { delete S.notes[id]; save(); draw(); $('.btn', box).focus({ preventScroll: true }); } }, 'Remove'))))) : el('p', { class: 'small muted' }, 'You have noted no problem. Below the explanation of each answer there is a link for it.'),
+    el('div', { class: 'row' }, el('button', { class: 'btn', type: 'button', onclick: copy }, 'Copy the report')), msg);
+  draw(); return box;
 }
 function pageProgress(part) {
   const now = today(), st = studied(), T = S.set;
@@ -206,6 +217,7 @@ function pageProgress(part) {
     st.length && LESSONS.some(l => S.learn[l.id]) ? el('section', { class: 'section', id: 'goals' }, el('h2', {}, 'What you can do'), el('p', { class: 'lead' }, 'A goal counts once you remember it on a later day.'), goalsNow()) : '',
     ownTexts(),
     sure || '',
+    notesPart(),
     !st.length && !nd ? '' : el('section', { class: 'section two-up' }, el('div', {}, el('h2', {}, 'Coming back'), el('p', { class: 'lead' }, `Each right answer makes the pause longer. ${plural(st.length, 'question')} in the review.${cnt[0] > T.daily ? ` You get ${T.daily} a day, so today’s bar is spread over the next days.` : ''}`), ahead),
       el('div', {}, el('h2', {}, 'Days you studied'), el('p', { class: 'lead' }, `${nd} of the last 28. Several short days teach more than one long one.`), el('div', { class: 'days', role: 'img', 'aria-label': `${nd} days with answers in the last four weeks` }, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => el('span', {}, d)), cells))),
     el('section', { class: 'section', id: 'data' }, el('h2', {}, 'Your data'), el('p', { class: 'lead' }, `Every answer is saved at once, in this browser. Clearing the browser data deletes it, so keep a copy now and then.${S.saved ? ` Last copy: ${ago(S.saved)}.` : ''}`),

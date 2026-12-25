@@ -103,7 +103,7 @@ The starter follows the [Web Interface Guidelines](https://github.com/vercel-lab
 - A block keeps its purpose on every screen. What exists to compare, to order, to relate or to show a trend still does it on a phone at a glance: the things to compare stay side by side or under each other on one edge, names and units stay in view and are said once. Breaking such a block into a list of cards loses the one thing it was for.
 - In this order: let the words wrap, take less space, set it a little smaller, and at last let it scroll sideways, with its names fixed and a shadow at the edge that shows there is more (`sideways()` does it for tables and formulas).
 - A control and what it changes fit on the screen together.
-- On desktop, prose stays at `--txt` (around 70 characters) for reading comfort, while simulations, walkthroughs, tables, diagrams, and code expand to `--wide`/`--wide-card`. Do not hardcode narrow caps such as `max-width: 480px` on desktop SVGs: use a wide `viewBox` (about 720–840) or a side-by-side `.split` layout so visual labs use the horizontal space.
+- On desktop, prose stays at `--txt` (around 70 characters) for reading comfort, while simulations, walkthroughs, tables, diagrams, and code expand to `--wide`/`--wide-card`. Fill that width with two parts beside each other (`.split`), not with one wide drawing: a `viewBox` 800 wide leaves letters of 5 pixels on a phone.
 
 **Behaviour**
 - Everything works with the keyboard. After an action the focus goes to what appeared. What is hidden is `inert` or `hidden`.
@@ -118,4 +118,4 @@ The starter follows the [Web Interface Guidelines](https://github.com/vercel-lab
 **Speed and privacy**
 - No framework, no fonts or scripts from other servers. Pictures with `w` and `h`, as WebP or AVIF, no wider than 1600 pixels.
 
-Then run `page_check.js` ([starter.md](starter.md), section 11), and look at the screenshots yourself: it measures contrast and size, not beauty.
+Then run `browser_check.mjs` ([starter.md](starter.md), section 11), and look at the pictures yourself: it measures contrast and size, not beauty.

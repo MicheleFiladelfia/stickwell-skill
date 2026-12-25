@@ -440,6 +440,14 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .why.ok b.h{color:var(--good)}
 .why.no b.h{color:var(--bad)}
 .why p{margin:0 0 .5em}
+.paper-ex .task{margin:2rem 0;padding-top:1.25rem;border-top:1px solid var(--rule)}
+.paper-ex .task h3{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin-top:0}
+.paper-ex textarea{width:100%;margin-top:.8rem}
+.paper-ex .clock{position:sticky;top:0;z-index:2;margin:0;padding:.7rem 0;background:var(--bg);border-bottom:1px solid var(--rule)}
+.note{margin-top:.6rem;display:grid;gap:.6rem;justify-items:start;max-width:34rem}
+.note .link-btn{color:var(--ink2);font-weight:400}
+.note textarea{width:100%}
+.note p{margin:0}
 .say .why{background:var(--wash);margin-top:0}
 
 .parsons p{margin:0 0 .5rem}
@@ -879,6 +887,7 @@ body:has(.toast,.nudge) .ai-fab{display:none}
   .due{display:grid;place-items:center;min-width:44px;height:44px;text-decoration:none}
   .due .badge{margin:0}
   .secnav{top:53px;transition:translate .2s}
+  .paper-ex .clock{top:53px}
   .side{translate:-102% 0;transition:translate .28s var(--out),visibility .28s;width:min(20rem,86vw);visibility:hidden;padding-left:max(1rem,env(safe-area-inset-left,0px));view-transition-name:none}
   .nav-open .side{translate:0;visibility:visible;transition:translate .28s var(--out)}
   .nav-open .scrim{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:25}

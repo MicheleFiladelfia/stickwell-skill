@@ -287,6 +287,24 @@ function reveal(box) {
     if (by > 4) scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   });
 }
+/* A mistake of the site that nobody reports is learned by heart. A note stays in S.notes until it is taken away on the progress page, where all of them make one report.
+   about(): { id, q, a, l, s } what it is about, asked for when it is saved. secs: the sections to choose from, for a note on a whole lesson */
+const NOTE_KINDS = ['The answer looks wrong', 'More than one answer is right', 'The lesson does not explain it', 'I do not understand the question', 'Something else'], NOTE_TEXT = ['A fact looks wrong', 'I do not understand it', 'An explanation is missing', 'Something does not work', 'Something else'];
+function noteEl(about, text = 'Something wrong with this question?', secs) {
+  const box = el('div', { class: 'note' }), shut = focus => { box.replaceChildren(ask); if (focus) ask.focus({ preventScroll: true }); };
+  const ask = el('button', { class: 'link-btn small', type: 'button', onclick: () => {
+    const kinds = secs ? NOTE_TEXT : NOTE_KINDS, kind = selectEl('What is wrong?', kinds.map(k => [k, k]), kinds[0], () => {}), where = secs && selectEl('Where?', secs, secs[0][0], () => {}), t = el('textarea', { class: 'inp', rows: 2, maxlength: 1000, 'aria-label': 'In your words', placeholder: 'In your words, if you like.' });
+    box.replaceChildren(where || '', kind, t, el('div', { class: 'row' }, el('button', { class: 'btn sm', type: 'button', onclick: () => {
+      const o = about(where && $('select', where).value); S.notes[o.id] = { q: plain(o.q).slice(0, 600), k: $('select', kind).value, t: t.value.trim(), a: plain(o.a || '').slice(0, 400), l: o.l || '', s: o.s || '', d: today() }; save();
+      box.replaceChildren(el('p', { class: 'small', role: 'status', tabindex: -1 }, 'Noted. ', el('a', { href: '#progress/notes' }, 'Your notes'), ' become one report for whoever makes this site.')); $('p', box).focus({ preventScroll: true });
+    } }, 'Save the note'), el('button', { class: 'btn sm quiet', type: 'button', onclick: () => shut(true) }, 'Cancel'))); $('select', box).focus({ preventScroll: true });
+  } }, text);
+  shut(); return box;
+}
+/* What somebody answered, read from the page: it often shows what the question did to them */
+const answerIn = box => { const c = $('.opt.no,.spot.no', box) || $('.opt.ok,.spot.ok', box); return c ? [...c.childNodes].filter(x => x.nodeType !== 1 || !x.matches('.m,.sr')).map(x => x.textContent).join('').trim() : $$('.nline input,textarea', box).filter(x => !x.closest('.note')).map(x => x.value).join(' '); };
+/* Lesson and section around a question that stands in the text */
+const placeOf = box => { let x = box.closest('.lesson > *'); while (x && x.tagName !== 'H2') x = x.previousElementSibling; return { l: hashParts()[0], s: x ? x.id.slice(2) : '' }; };
 /* The buttons that commit to an answer get the focus, and move onto the screen if they lie below it */
 const toCommit = row => { $('button', row).focus({ preventScroll: true }); row.scrollIntoView({ block: 'nearest' }); };                 // at once: an animated scroll would still run when the answer moves the page
 function questionEl(q0, done, { sure = false } = {}) {
@@ -306,6 +324,7 @@ function questionEl(q0, done, { sure = false } = {}) {
     const head = ok ? helped ? helped === true ? 'Correct, on the second try' : helped : conf === false ? 'Correct, though you were not sure' : 'Correct' : conf ? 'Not quite, and you were sure' : 'Not quite';
     why.innerHTML = `<b class="h">${head}</b>` + (said && (!ok || helped) ? `<p>${md(said)}</p>` : '') + md(q.why); const more = ok ? null : aiTools('wrong', box); if (more) why.append(more);
     if (done) done(ok, conf, helped); reveal(box); const now = document.activeElement; if (mine && (now === document.body || box.contains(now))) why.focus({ preventScroll: true }); else if (now.tagName === 'BUTTON') now.setAttribute('aria-describedby', why.id);      // “Next” is read together with the explanation
+    why.after(noteEl(() => { const it = q0.rid && ITEM.get(q0.rid); return { id: q0.rid || 't:' + plain(q.q).slice(0, 80), q: q.q, a: answerIn(box), ...(it ? { l: it.lesson.id, s: it.sec.slice(2) } : placeOf(box)) }; }));
   };
   /* The button that commits to an answer. In a quiz there are two: they also say how sure you are */
   const commit = (go, ready = true) => {

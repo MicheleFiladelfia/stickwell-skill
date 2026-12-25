@@ -16,6 +16,10 @@ GLOSSARY.push(
    When the lessons in ideas are done, the case is the next step on the home page. */
 CASES.push();
 
+/* Practice exams, only for somebody who has an exam: the same kind of tasks, points and time, with new tasks. All of it at once, no answers until it is handed in.
+   { id, title, mins, note, tasks: [{ q, pts, story: [blocks], code, points: [['what earns them', 3], …], solution: 'text' or [blocks], at: [[lesson, section]] }] } */
+EXAMS.push();
+
 /* One idea in several forms, side by side (languages, notations, schools of thought).
    { id, name, idea, forms: [{ name, code: 'source text' or [blocks], note, lesson, sec }] } */
 ROSETTA.push();

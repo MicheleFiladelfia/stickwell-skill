@@ -308,6 +308,16 @@ function planState() {
   return { rows, today: rows.filter(r => r.d === now), late: [...new Set(rows.filter(r => r.d < now && !r.done).map(r => r.w))] };
 }
 
+/* ---------- the report ----------
+   For whoever makes the site, a person or an AI: what the learner noted, and where the answers show trouble. It corrects lessons, and shapes the next one */
+function siteReport() {
+  const at = (l, s) => { const x = lessonById(l); return x ? `lesson ${l}${s ? `, section ${s} (${plain(secName(x, s))})` : ''}` : 'a case or a mixed page'; };
+  const notes = Object.entries(S.notes).map(([id, n], i) => [`${i + 1}. ${n.k}. In ${at(n.l, n.s)}${/^[nt]:/.test(id) ? '' : `, id ${id}`}`, `   About: ${n.q}`, n.a && `   My answer: ${n.a}`, n.t && `   My words: ${n.t.replace(/\n+/g, ' ')}`].filter(Boolean).join('\n'));
+  const done = LESSONS.filter(l => S.learn[l.id]), goals = s => done.flatMap(l => l.goals.filter(([, ...x]) => goalState(l, x) === s).map(([g]) => `- ${l.id}: ${plain(g)}`)), part = (t, a) => a.length ? `${t}\n${a.join('\n')}` : '';
+  const hard = studied().map(i => [i, S.cards[i.id]]).filter(([, c]) => c.miss > 1 || c.miss && !c.ivl).sort((a, b) => b[1].miss - a[1].miss).slice(0, 12).map(([i, c]) => `- ${i.id}: wrong ${c.miss} of ${c.n} times. ${typeof i.q === 'string' ? plain(i.q).slice(0, 140) : `A question on “${plain(i.secName)}”`}`);
+  return [`Report from the site “${NAME}” (${KEY}), ${stamp()}. It comes from a learner. Check each note against the sources: the learner can be mistaken too.`, part('NOTES', notes), part('LESSONS STUDIED', done.map(l => `- ${l.id}${S.quiz[l.id] != null ? `: best quiz result ${S.quiz[l.id]}%` : ''}`)), part('GOALS WITH MISTAKES', goals('miss')), part('GOALS REMEMBERED ON A LATER DAY', goals('holds')), part('QUESTIONS MISSED REPEATEDLY', hard), S.sure.y[1] >= 10 ? `SURE OF THE ANSWER: right ${S.sure.y[0]} of ${S.sure.y[1]} times.` : ''].filter(Boolean).join('\n\n');
+}
+
 /* ---------- a copy of the progress in a file ---------- */
 const pad = n => String(n).padStart(2, '0');
 const stamp = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -332,8 +342,9 @@ function mergeProgress(o, which = () => false) {
   const join = (k, f, good) => Object.entries(o[k] || {}).forEach(([id, v]) => { if (good(id) && num(v)) S[k][id] = S[k][id] == null ? v : f(S[k][id], v); });
   const isLesson = id => !!lessonById(id);
   join('done', Math.min, isLesson); join('learn', Math.max, isLesson); join('seen', Math.max, isLesson); join('quiz', Math.max, isLesson);
-  join('explain', Math.max, id => EXPLAIN.some(x => x.id === id)); join('days', Math.max, id => /^\d+$/.test(id)); join('cases', Math.max, id => CASES.some(x => x.id === id)); join('tried', Math.max, id => CASES.some(x => x.id === id));
+  join('explain', Math.max, id => EXPLAIN.some(x => x.id === id)); join('days', Math.max, id => /^\d+$/.test(id)); join('cases', Math.max, id => CASES.some(x => x.id === id)); join('exams', Math.max, id => EXAMS.some(x => x.id === id)); join('tried', Math.max, id => CASES.some(x => x.id === id));
   for (const [id, w] of Object.entries(o.own || {})) if (w && typeof w.t === 'string' && typeof w.q === 'string' && num(w.d) && !(S.own[id] && S.own[id].d >= w.d)) S.own[id] = { q: w.q, t: w.t.slice(0, 4000), d: w.d };
+  for (const [id, w] of Object.entries(o.notes || {})) if (w && ['q', 'k', 't', 'a', 'l', 's'].every(k => typeof w[k] === 'string') && num(w.d) && !(S.notes[id] && S.notes[id].d >= w.d)) S.notes[id] = { q: w.q.slice(0, 600), k: w.k.slice(0, 60), t: w.t.slice(0, 1000), a: w.a.slice(0, 400), l: w.l, s: w.s, d: w.d };
   join('weak', Math.max, k => { const l = lessonById(k.split('/')[0]); return !!l && headings(l).some(h => k === l.id + '/' + h.id); });
   for (const [id, r] of Object.entries(o.read || {})) if (isLesson(id) && Array.isArray(r)) S.read[id] = [...new Set([...(S.read[id] || []), ...r.filter(x => typeof x === 'string' && /^s-[a-z0-9-]*$/.test(x))])];
   for (const [id, x] of Object.entries(o.pos || {})) if (isLesson(id) && S.pos[id] == null && /^s-[a-z0-9-]*$/.test(x)) S.pos[id] = x;

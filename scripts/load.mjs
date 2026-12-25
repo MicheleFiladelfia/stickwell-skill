@@ -9,7 +9,7 @@ const ENGINE = /^js\/(look|memory|remind|ai-prompt|ai|settings|app)\.js$/;
 /* The files that are the same in every site. outdated() names those that differ from the starter of this skill */
 export const ENGINE_FILES = ['css/style.css', ...['look', 'core', 'components', 'memory', 'remind', 'ai-prompt', 'ai', 'settings', 'app'].map(f => `js/${f}.js`), 'local/ai.mjs', 'local/code.mjs', 'Open.command', 'Open.bat', 'sw.js'];
 export const outdated = root => ENGINE_FILES.filter(f => { const ours = fileURLToPath(new URL('../assets/starter/' + f, import.meta.url)), it = path.join(root, f); return !fs.existsSync(it) || !fs.readFileSync(it).equals(fs.readFileSync(ours)); });
-export const NAMES = 'SITE, LESSONS, LABS, GLOSSARY, ROSETTA, EXPLAIN, CASES, IDEAS, TEX, INERT, plain, RANDOM, RUNNER, madeText, pointsOf, moment';
+export const NAMES = 'SITE, LESSONS, LABS, GLOSSARY, ROSETTA, EXPLAIN, CASES, IDEAS, TEX, INERT, plain, RANDOM, RUNNER, madeText, pointsOf, moment, EXAMS: typeof EXAMS === "undefined" ? [] : EXAMS';
 
 /* The scripts read only sites made with the starter: say so, instead of failing somewhere inside */
 export function starterOnly(root) {
@@ -108,10 +108,18 @@ export function runLab({ ctx }, id) {
       if (states.length > 1) judge(label, states, 'options');
     } else if (e.tagName === 'BUTTON' && e.on.click && e.disabled !== true) run(`after “${(e.textContent || label).trim().slice(0, 30)}”`, () => e.click());
   }
+  /* letters on a phone: the drawing shrinks to about 330 pixels, and its letters with it */
+  const tiny = new Set(), letters = (n, w) => { if (!n || !n.kids) return; const box = n.tagName === 'SVG' && +String(n.at.viewBox || '').trim().split(/[\s,]+/)[2]; if (box) w = box; if (w && n.tagName === 'TEXT') { const f = parseFloat(n.at['font-size'] ?? n.style.fontSize ?? (String(n.at.style || '').match(/font-size:\s*([\d.]+)/) || [])[1]); if (f) tiny.add(f * Math.min(1, 330 / w)); } n.kids.forEach(k => typeof k === 'string' ? smallLetters(k, w).forEach(x => tiny.add(x)) : letters(k, w)); };
+  letters(host, 0); const least = Math.min(Infinity, ...tiny); if (least < 10) warns.add(`letters of about ${least.toFixed(1)} pixels on a phone: make the drawing narrower (viewBox about 360 wide, parts under each other) or the letters larger. 11 pixels or more: font-size = viewBox width / 30`);
   for (const [k, [o, v]] of Object.entries(was)) if (v === undefined) delete o[k]; else o[k] = v;
   return { errors: [...bad].slice(0, 5), warnings: [...warns].slice(0, 5) };
 }
 
+/* The size that the letters of a drawing in a string have on a phone, for each size it uses */
+export function smallLetters(svg, w = 0) {
+  const box = +(String(svg).match(/viewBox="[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)/) || [])[1] || w; if (!box) return [];
+  return [...String(svg).matchAll(/<(?:text|tspan|g)\b[^>]*?font-size\s*[=:]\s*["']?\s*([\d.]+)/g)].map(m => +m[1] * Math.min(1, 330 / box));
+}
 /* Runs an exercise in which the learner writes code, as the page does it, with a limit of 3 seconds */
 export function runCode(RUNNER, code, tests, setup) {
   try { return vm.runInNewContext(`(${RUNNER})(input)`, { input: { code, tests, setup } }, { timeout: 3000 }); } catch (e) { return { error: String(e.message || e) }; }

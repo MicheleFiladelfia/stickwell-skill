@@ -6,11 +6,11 @@
    of the simulations on a page that is only imitated: page_check.js does it in a real one.
    It cannot tell whether a question is fair or a text is clear: blind_test.mjs and a reading pass do that.
    Nor can it tell whether a claim is true. It wants each one listed with its source (claims), points at statements that look like facts
-   and are not listed, and with --links opens every address: node check_content.mjs path/to/site --links */
+   and are not listed, and with --links opens every address and looks for the quoted words and the numbers: node check_content.mjs path/to/site --links */
 import fs from 'node:fs';
 import path from 'node:path';
 import { iconsFit } from './make_icons.mjs';
-import { load, starterOnly, outdated, runCode, runLab, lines, KINDS, kindsOf, tolerance } from './load.mjs';
+import { load, starterOnly, outdated, runCode, runLab, lines, KINDS, kindsOf, tolerance, smallLetters } from './load.mjs';
 import { runExercise, normalizeLang } from '../assets/starter/local/code.mjs';
 
 const args = process.argv.slice(2), root = path.resolve(args.find(a => !a.startsWith('--')) || '.');
@@ -22,7 +22,7 @@ starterOnly(root);
 let site;
 try { site = load(root, err); }
 catch (e) { errors.forEach(x => console.log('ERROR    ' + x)); console.log('Stopped: the content does not load. ' + e.message); process.exit(1); }
-const { html, files, D } = site, { SITE, LESSONS, LABS, GLOSSARY, ROSETTA, EXPLAIN, CASES, IDEAS, TEX, INERT, plain, RANDOM, RUNNER, madeText, pointsOf, moment } = D;
+const { html, files, D } = site, { SITE, LESSONS, LABS, GLOSSARY, ROSETTA, EXPLAIN, CASES, EXAMS, IDEAS, TEX, INERT, plain, RANDOM, RUNNER, madeText, pointsOf, moment } = D;
 for (const f of fs.readdirSync(path.join(root, 'js/content'))) if (f.endsWith('.js') && !files.includes('js/content/' + f)) warn('index.html', `does not load js/content/${f}`);
 
 /* ---------- helpers ---------- */
@@ -89,7 +89,7 @@ function figure(w, f) {
   if (!f.alt) err(w, 'the figure has no alt: say in words what it shows, for people who cannot see it');
   if (f.src && /^https?:/.test(f.src)) warn(w, 'the picture is on another server: copy it into the site'); else if (f.src && !has(f.src)) err(w, `the picture ${f.src} does not exist`);
   if (f.src && !(f.w && f.h)) warn(w, 'the picture has no w and h: the text jumps when it loads');
-  if (f.svg) { if (!/viewBox=/.test(f.svg)) err(w, 'the drawing has no viewBox, so it does not scale'); if (/(fill|stroke)\s*[=:]\s*["']?\s*(#[\da-f]{3,8}|black|white)\b/i.test(f.svg)) warn(w, 'the drawing has fixed colours, which vanish in the dark theme: use var(--ink), var(--rule), var(--t0) and so on'); }
+  if (f.svg) { const px = Math.min(Infinity, ...smallLetters(f.svg)); if (px < 10) warn(w, `letters of about ${px.toFixed(1)} pixels on a phone: 11 or more, which is font-size = viewBox width / 30`); if (!/viewBox=/.test(f.svg)) err(w, 'the drawing has no viewBox, so it does not scale'); if (/(fill|stroke)\s*[=:]\s*["']?\s*(#[\da-f]{3,8}|black|white)\b/i.test(f.svg)) warn(w, 'the drawing has fixed colours, which vanish in the dark theme: use var(--ink), var(--rule), var(--t0) and so on'); }
 }
 
 /* ---------- questions ---------- */
@@ -236,9 +236,13 @@ function claimsOf(l, w) {
     if (!from) { if (!DOUBT.test(text(sec))) err(at, 'has no source, and its section does not tell the learner. Search again, on the web too. What stays without a source is left out, or the text says beside it that it is not confirmed'); return; }
     if (NO_SOURCE.test(from)) err(at, `“${from}” is not a source: name a page, a paper, a book, a law or a dataset that you have opened`);
     if (url ? !/^https?:\/\//.test(url) && !has(url) : !/\d/.test(from)) err(at, url ? 'the address does not work' : 'needs an address, or the page or paragraph of the book');
+    if (/^https?:\/\/[^/]+\/?$/.test(url || '')) warn(at, `${url} is the front page of a site: give the page that says it`);
     if (url && !c[4]) warn(at, 'say in a few words what the source says about it (fifth place): whoever cannot has not opened it');
     const lost = numbersIn(plain(s).replace(/\b[A-Z][A-Za-z]*-?\d+\S*/g, ' ').replace(/\b\d{1,2}(?= (January|February|March|April|May|June|July|August|September|October|November|December)\b)|\b(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}\b/g, ' ')).filter(x => (x > 12 || x % 1) && !nums.some(y => Math.abs(x - y) <= 1e-9 * Math.abs(x))); if (lost.length) warn(at, `${lost.join(', ')} is not in the lesson: which number was checked?`);
   });
+  /* one encyclopedia page behind most of the lesson: its errors become the errors of the lesson */
+  { const web = list.map(c => c[3]).filter(u => /^https?:/.test(u || '')), ency = web.filter(u => /\bwikipedia\.org|britannica\.com|investopedia\.com/.test(u)), n = {}; web.forEach(u => { const k = u.split('#')[0]; n[k] = (n[k] || 0) + 1; }); const [top, k] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] || ['', 0];
+    if (web.length > 3 && ency.length > web.length / 2) warn(w, `${ency.length} of ${web.length} claims rest on an encyclopedia: open the works that it cites, and name those`); else if (web.length > 3 && k > web.length / 2) warn(w, `${k} of ${web.length} claims rest on one page, ${top}: find an independent source for what the lesson rests on`); }
   /* statements that look like facts and that no claim covers */
   const known = list.map(c => ({ sec: c[1], st: stems(c[0]), y: String(c[0]).match(/\b\d{3,4}\b/g) || [] })), missing = []; let sec = null;
   const look = (v, sec) => { for (const s of [v].flat(9).filter(x => typeof x === 'string').flatMap(sentences)) {
@@ -377,6 +381,9 @@ unique('explain', EXPLAIN.map(x => x.id));
 EXPLAIN.forEach(x => { const w = `explain ${x.id}`; hasSec(w, x.lesson, x.sec); if ((x.points || []).length < 2 || !x.answer) err(w, 'needs points (3 to 6) and an answer'); texts(w, x); wordy(w, [x.q, x.points, x.answer].flat()); });
 unique('cases', CASES.map(c => c.id));
 CASES.forEach(c => { const w = `case ${c.id}`; if (!c.wrap) err(w, 'needs wrap: what to take from it'); c.steps.forEach((q, i) => question(`${w}, step ${i + 1}`, q)); c.ideas.forEach(([l, s]) => hasSec(w, l, s)); if (new Set(c.ideas.map(i => i[0])).size < 2 && LESSONS.length > 1) warn(w, 'uses a single lesson: a case should make the learner choose between ideas'); texts(w, [c.story, c.steps, c.wrap, c.short]); c.story.forEach(b => wordy(w, words(b))); wordy(w, [c.short, c.wrap]); });
+unique('exams', EXAMS.map(x => x.id));
+EXAMS.forEach(x => { const w = `exam ${x.id}`; if (!x.title || !(x.mins > 0) || !(x.tasks || []).length) return err(w, 'needs title, mins and tasks');
+  x.tasks.forEach((t, i) => { const at = `${w}, task ${i + 1}`; if (!t.q || !(t.pts > 0) || !t.solution) err(at, 'needs q, pts and a solution'); const sum = (t.points || []).reduce((a, p) => a + p[1], 0); if (!(t.points || []).length) err(at, "needs points: [['what earns them', 3], …]"); else if (sum !== t.pts) err(at, `points add up to ${sum}, pts says ${t.pts}`); if (!(t.at || []).length) err(at, 'needs at: [[lesson, section]], where the learner reads again'); else t.at.forEach(a => Array.isArray(a) ? hasSec(at, ...a) : err(at, 'at is a list of pairs: [[lesson, section]]')); texts(at, [t.q, t.story, t.points, t.solution]); wordy(at, t.q); repeats(at, { q: t.q, code: t.code }, LESSONS.flatMap(l => l.blocks)); }); });
 unique('forms', ROSETTA.map(r => r.id));
 ROSETTA.forEach(r => r.forms.forEach(f => hasSec(`forms ${r.id}, ${f.name}`, f.lesson, f.sec)));
 IDEAS.forEach(i => i.at.forEach(([l, s]) => hasSec(`idea “${i.name}”`, l, s)));
@@ -391,11 +398,22 @@ CASES.forEach(c => { if (!c.steps.some(q => q.at)) warn(`case ${c.id}`, 'no step
 /* years in the shared texts: a real case, a term with its origin */
 { const y = [...new Set([GLOSSARY.map(g => g.def), CASES.map(c => [shownText(c.story), c.wrap])].flat(9).filter(Boolean).flatMap(yearsIn))].filter(y => !listed.has(y)); if (y.length) warn('shared.js', `${y.join(', ')}: is this a real date? Then list it in the claims of the lesson it belongs to`); }
 
-/* does every address still answer? A link written from memory often does not */
+/* Does every address still answer, and does the page say it? The words quoted “…” in the fifth place of a claim have to stand on the page,
+   and so do the years and larger numbers of the claim. A source made up afterwards, or a number remembered wrongly, seldom passes */
 if (args.includes('--links')) {
-  const urls = [...new Set(LESSONS.flatMap(l => [...(l.claims || []).map(c => c[3]), ...(l.more || []).map(m => m[1]), ...l.blocks.filter(b => b.t === 'real').flatMap(b => b.items.map(i => i[2]))]).filter(u => /^https?:/.test(u || '')))], where = u => LESSONS.filter(l => JSON.stringify([l.claims, l.more, l.blocks.filter(b => b.t === 'real')]).includes(u)).map(l => l.id).join(', '); let ok = 0; const unsure = [];
-  await Promise.all(urls.map(async u => { try { const r = await fetch(u, { redirect: 'follow', signal: AbortSignal.timeout(20000), headers: { 'user-agent': 'Mozilla/5.0 (link check)' } }); if (r.status === 404 || r.status === 410) err(where(u), `${u} does not exist (${r.status})`); else if (r.ok) ok++; else unsure.push(`${u} (${r.status})`); } catch (e) { unsure.push(`${u} (${e.cause?.code || e.name})`); } }));
-  console.log(`Links: ${ok} of ${urls.length} answer.${unsure.length ? ` ${ok ? 'Open these yourself, they refuse scripts or cannot be reached' : 'This computer reaches none of them from Node, which says nothing about the addresses. Behind a proxy set NODE_USE_ENV_PROXY=1, or open them yourself'}: ${unsure.join('; ')}` : ''}\nThat a page exists does not mean that it says what the lesson says.\n`);
+  const claims = LESSONS.flatMap(l => (l.claims || []).map(c => ({ l: l.id, s: c[0], u: c[3], said: String(c[4] || '') }))), urls = [...new Set([...claims.map(c => c.u), ...LESSONS.flatMap(l => [...(l.more || []).map(m => m[1]), ...l.blocks.filter(b => b.t === 'real').flatMap(b => b.items.map(i => i[2]))])].filter(u => /^https?:/.test(u || '')))], where = u => LESSONS.filter(l => JSON.stringify([l.claims, l.more, l.blocks.filter(b => b.t === 'real')]).includes(u)).map(l => l.id).join(', '); let ok = 0, read = 0; const unsure = [], shut = new Set(), pages = new Map();
+  const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '-', mdash: '-', minus: '-', rsquo: "'", lsquo: "'", ldquo: '"', rdquo: '"', hellip: '…' };
+  const flat = t => t.normalize('NFKC').replace(/[‐‑‒–—−]/g, '-').replace(/[‘’]/g, "'").replace(/[“”«»]/g, '"').replace(/\s+/g, ' ').toLowerCase(), pageText = h => flat(h.replace(/<(script|style|noscript)\b[^]*?<\/\1>/gi, ' ').replace(/<\/?(?:a|b|i|em|strong|span|sup|sub|abbr|mark|u|small|font|cite|q)\b[^>]*>/gi, '').replace(/<[^>]+>/g, ' ').replace(/&#(x?)([\da-f]+);/gi, (_, x, n) => { try { return String.fromCodePoint(parseInt(n, x ? 16 : 10)); } catch (e) { return ' '; } }).replace(/&([a-z]+);/gi, (m, n) => ENT[n.toLowerCase()] ?? ' '));
+  await Promise.all(urls.map(async u => { try { const r = await fetch(u, { redirect: 'follow', signal: AbortSignal.timeout(20000), headers: { 'user-agent': 'Mozilla/5.0 (link check)' } }); if (r.status === 404 || r.status === 410) err(where(u), `${u} does not exist (${r.status})`); else if (r.ok) { ok++; if (/html|text|xml/.test(r.headers.get('content-type') || '')) pages.set(u, pageText(await r.text())); } else unsure.push(`${u} (${r.status})`); } catch (e) { unsure.push(`${u} (${e.cause?.code || e.name})`); } }));
+  for (const c of claims.filter(c => /^https?:/.test(c.u || ''))) {
+    const t = pages.get(c.u), at = `${c.l}, claim “${short(c.s, 50)}”`; if (!t || t.length < 1500) { shut.add(c.u); continue; } read++;      // a page of a few words builds itself in the browser, or asks for a login
+    const quotes = [...c.said.matchAll(/[“"]([^“”"]{8,})[”"]/g)].map(m => m[1]), lost = quotes.filter(q => flat(q).split(/\s*(?:…|\.\.\.|\[[^\]]*\])\s*/).map(x => x.replace(/^[\s.,;:]+|[\s.,;:]+$/g, '')).some(x => x && !t.includes(x)));
+    if (lost.length) warn(at, `the page does not contain the words “${lost[0].slice(0, 80)}”: open ${c.u} again and copy the sentence, or correct the claim`);
+    const nums = numbersIn(t), gone = lost.length || quotes.length ? [] : numbersIn(plain(c.s).replace(/\b[A-Z][A-Za-z]*-?\d+\S*/g, ' ')).filter(x => (x > 12 || x % 1) && !nums.some(y => Math.abs(x - y) <= 1e-9 * Math.abs(x)));
+    if (gone.length) warn(at, `${gone.join(', ')} is not on the page ${c.u}. If you worked it out, quote what the page says, in “…”, in the fifth place. If not, the claim or its source is wrong`);
+    else if (!quotes.length) warn(at, 'quote the words of the source that carry it, in “…”, in the fifth place: then this check can compare them with the page');
+  }
+  console.log(`Links: ${ok} of ${urls.length} answer.${unsure.length ? ` ${ok ? 'Open these yourself, they refuse scripts or cannot be reached' : 'This computer reaches none of them from Node, which says nothing about the addresses. Behind a proxy set NODE_USE_ENV_PROXY=1, or open them yourself'}: ${unsure.join('; ')}` : ''}\nClaims compared with the text of their page: ${read} of ${claims.length}.${shut.size ? ` Not readable by a script (PDF, login, page built in the browser), so open them yourself: ${[...shut].join('; ')}` : ''}\nThat the words stand on the page does not mean that the lesson draws the right conclusion from them.\n`);
 }
 
 if (codeChecks.length) {

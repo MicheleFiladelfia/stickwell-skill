@@ -14,6 +14,7 @@ const GLOSSARY = [];
 const ROSETTA = [];
 const EXPLAIN = [];
 const CASES = [];
+const EXAMS = [];
 
 /* Colours --t0 … --t7 come from css/style.css */
 const LANES = Object.fromEntries(Object.entries(SITE.lanes).map(([k, v], i) => { const [name, c = i % 8] = [].concat(v); return [k, { name, color: `var(--t${c})`, on: `var(--on${c})` }]; }));
@@ -32,8 +33,10 @@ const emptyState = () => ({
   read: {}, pos: {},                      // sections read, section where you stopped
   quiz: {}, explain: {}, cards: {},       // best quiz result, points covered, one entry per item (see memory.js)
   weak: {}, cases: {}, tried: {},         // sections that were not understood (see memory.js), best result and last day of each case
+  exams: {},                              // practice exams: best result in percent
   days: {},                               // answers given on each day
   own: {},                                // what the learner wrote: { q, t, d } question, text, day
+  notes: {},                              // problems that the learner noted: { q, k, t, a, l, s, d } question, kind, words, their answer, lesson, section, day
   regroup: 0,                             // day on which the review was put in order after a break
   rev: { d: 0, n: 0 },                    // how much of the portion of day d is done
   sure: { y: [0, 0], n: [0, 0] },         // answers given when sure (y) and not sure (n): [right, all]
