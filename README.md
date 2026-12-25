@@ -5,62 +5,24 @@ A Claude skill that builds interactive websites that teach a topic so that peopl
 Give it a subject, or your own notes, slides, papers or code. It plans a course, writes the lessons with questions and simulations, checks them in a browser, and leaves you a folder that opens with a double click.
 
 <p align="center">
-  <img src="docs/images/satellite.gif" width="560" alt="A simulation in which a cannon 400 km above the Earth fires at rising speeds. The first two balls hit the ground, the third goes round in a circle, the fourth in a long ellipse.">
+  <img src="docs/images/tour.gif" width="860" alt="A recording of four sites in use. A cannon fires a satellite into orbit, a question is answered wrong and explained, a king moves to a winning square on a chess board, a worked example opens step by step, and a review question is answered.">
 </p>
-<p align="center"><em>From a one-lesson site on why a satellite does not fall to Earth. The path is computed as you fire.</em></p>
+<p align="center"><em>Sites built with the skill: satellite orbits, health studies, chess endings and databases.</em></p>
 
 [Showcase](#showcase) · [Installation](#installation) · [Usage](#usage) · [How it works](#how-it-works) · [What a site contains](#what-a-site-contains) · [Limits](#limits) · [Credits](#credits)
 
 ## Showcase
 
-Every picture below is a screenshot of a site built with the skill.
-
-### Simulations with a question to answer
-
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/chess-board.webp" alt="A chess board with a white king, a white pawn and a black king. Blue dots mark the squares from which the white king would win."><br><b>King and pawn endings.</b> Move a piece and the board says whether the position is won or drawn. The browser works out every position with best play.</td>
 <td width="50%" valign="top"><img src="docs/images/chords.webp" alt="Twelve notes in a circle. The chord D is drawn as a triangle, and its note F sharp is marked as outside the key of C."><br><b>Finding chords by ear.</b> Pick a home note and a chord, hear them, and see which note falls outside the key.</td>
-</tr>
-<tr>
 <td width="50%" valign="top"><img src="docs/images/health-studies.webp" alt="Twenty horizontal intervals around the true ratio of 1. One of them, in orange, misses it."><br><b>Judging health studies.</b> Run the same study 20 times when there is no effect, and watch for false alarms.</td>
-<td width="50%" valign="top"><img src="docs/images/exposure.webp" alt="A camera simulator with sliders for shutter speed, aperture and ISO, a drawn cyclist and a light meter at zero."><br><b>Manual exposure.</b> Balance shutter speed, aperture and ISO for a moving cyclist in open shade.</td>
 </tr>
 </table>
 
-### Questions that explain the mistake
+A site can be one lesson or a whole course. This one, on parallel programming in C++, has 16 lessons in five groups.
 
-A lesson asks before it explains. Each wrong answer gets a reply about the thought behind it.
-
-<p align="center"><img src="docs/images/feedback.webp" width="620" alt="A multiple-choice question about relative risk, answered wrong. The page marks the right option and explains why the same percentage prevents far more cases in one group."></p>
-
-### Worked examples, one step at a time
-
-You open each step after you have tried it yourself.
-
-<p align="center"><img src="docs/images/worked-example.webp" width="680" alt="A worked example from a database course with two of its four steps open."></p>
-
-### Review that brings back what you missed
-
-Questions return after a day, then after longer pauses. A mistake or an unsure answer comes back sooner.
-
-<p align="center"><img src="docs/images/review.webp" width="680" alt="The review page of the health studies site, with ten questions due and the label “You missed this one”."></p>
-
-### From one lesson to a whole course
-
-This course on parallel programming in C++ has 16 lessons in five groups.
-
-<p align="center"><img src="docs/images/course-map.webp" width="760" alt="The home page of a course on parallel programming, with a simulation of processor cores and a map of the lessons."></p>
-
-### Light and dark, on a computer or a phone
-
-<p align="center">
-  <img src="docs/images/phone-home.webp" width="24%" alt="Home page of the satellite site on a phone, dark theme.">
-  <img src="docs/images/phone-simulation.webp" width="24%" alt="The satellite simulation on a phone.">
-  <img src="docs/images/phone-board.webp" width="24%" alt="The chess board on a phone.">
-  <img src="docs/images/phone-question.webp" width="24%" alt="A question with its feedback on a phone.">
-</p>
-<p align="center"><img src="docs/images/parallel-dark.webp" width="620" alt="A simulation in the dark theme that shares 64 work items among four workers."></p>
+<p align="center"><img src="docs/images/course-map.webp" width="700" alt="The home page of a course on parallel programming, with a simulation of processor cores and a map of the lessons."></p>
 
 ## Installation
 
@@ -109,10 +71,11 @@ The reasons behind the design, with their references, are in [learning-science.m
 
 ## What a site contains
 
-- Ten kinds of question, among them multiple choice, numbers, sorting, ordering, pointing at a drawing and writing your own answer
+- Ten kinds of question, among them multiple choice, numbers, sorting, ordering, pointing at a drawing and writing your own answer. A wrong answer gets an explanation of the mistake
 - Simulations, step-by-step animations, diagrams and sounds
 - Coding exercises with tests. JavaScript runs in the page, and other languages such as Python, SQL and C++ run on your computer
-- Spaced review, a mixed quiz and progress saved in your browser
+- A light and a dark theme, on a computer or a phone
+- Spaced review that brings missed questions back sooner, a mixed quiz and progress saved in your browser
 - A timed practice exam and a plan by day, when there is an exam
 - Search, a glossary and settings for colours, fonts and text size
 - An optional AI helper that explains a selected passage or checks an answer in your own words. You connect it with an API key, or with Claude Code, Antigravity or Codex on your own computer
@@ -121,7 +84,6 @@ A site is plain HTML, CSS and JavaScript, with no build step, no account and no 
 
 ## Limits
 
-- The sites were tested by scripts and by AI readers. No study with real students has been done.
 - An AI writes the lessons, so mistakes can remain. Each lesson lists its sources, and every question has a link to report a problem.
 - Coding exercises in languages other than JavaScript run as real programs with your rights, without a sandbox. Do not start a site from somebody you do not trust with `Open.command` or `Open.bat`.
 - A connected AI helper may cost money, and it receives the text of the section you are reading. [ai.md](references/ai.md) lists what is sent.
@@ -134,7 +96,7 @@ references/     one guide for each phase, read when it is needed
 assets/starter/ the engine that is copied into every site
 scripts/        checks for content, colours and pages
 evals/          test requests with their graders
-docs/images/    the pictures on this page
+docs/images/    the recording and pictures on this page
 ```
 
 ## Credits
