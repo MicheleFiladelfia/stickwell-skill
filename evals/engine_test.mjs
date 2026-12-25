@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import { load, runLab, smallLetters } from '../scripts/load.mjs';
+import { load, runLab, smallLetters, tolerance } from '../scripts/load.mjs';
 
 const root = new URL('../assets/starter/', import.meta.url), read = f => fs.readFileSync(new URL(f, root), 'utf8');
 let now = Date.UTC(2027, 0, 4, 9), n = 0; const test = (name, f) => { try { f(); n++; } catch (e) { process.exitCode = 1; console.log(`FAILED  ${name}\n        ${e.message.split('\n').slice(0, 6).join('\n        ')}`); } };
@@ -38,5 +38,6 @@ test('whoever answers the corrected question keeps the answer, a second correcti
 test('smaller and larger signs are no tags', () => assert.equal(X.plain('Cost < 50 and gain > 10, <b>always</b>'), 'Cost < 50 and gain > 10, always'));
 test('COUNT(*) is not italic', () => { assert(!/<em>/.test(X.md('COUNT(*) counts rows, COUNT(x) does not; SELECT *, COUNT(*)'))); assert.match(X.md('*this*'), /<em>this/); });
 test('what a simulation says in each state can be read', () => { const s = load(new URL('.', root).pathname), said = []; runLab(s, 'screening', (w, t) => said.push(t)); assert(said.length > 5 && said.every(t => /PPV|No positives/.test(t))); });
+test('a small number is not right by being small', () => { const s = load(new URL('.', root).pathname); for (const [x, ok, no] of [[1 / 250, 1 / 252, 1 / 200], [.015, .0153, .02], [1 / 3, .33, .36], [.1, .105, .12], [50, 51, 52], [.0875, .088, .09]]) { const t = s.ctx.slack(x); assert(Math.abs(ok - x) <= t && Math.abs(no - x) > t, String(x)); assert.equal(tolerance({ num: x, unit: 'm' }), t); } });
 test('units of letters', () => { assert(Math.min(...smallLetters('<svg viewBox="0 0 360 300"><text font-size="1rem">x</text></svg>')) > 13); });
 console.log(process.exitCode ? 'Some tests failed.' : `${n} tests passed.`);

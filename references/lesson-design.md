@@ -112,7 +112,7 @@ Short, technical, human.
 
 **Sorting.** Four to six cases that look alike on the surface and differ in the point that matters. Each says in one sentence why it belongs there. The case does not name the criterion: “the squeal of the wheels”, not “a sharp high squeal” when high is the point.
 
-**Numbers.** Accept rounding (`tol`): without it, 2% for what is computed or has a unit, nothing for a bare whole number such as a year. Give the computation too (`calc`), so that the checker can compare. Compute what the typical mistakes give: those values get their own feedback.
+**Numbers.** Accept rounding (`tol`): without it, 2% for what is computed or has a unit (or the rounding to two decimals, below 0.1 to two digits), nothing for a bare whole number such as a year. Give the computation too (`calc`), so that the checker can compare. Compute what the typical mistakes give: those values get their own feedback.
 
 **Not too easy.** Three questions in a quiz of eight ask for more than one step, contain a number or a fact that does not matter, or ask what cannot be decided from what is given. If a reader gets everything right and could tell the options apart without the lesson, the quiz proves nothing: change those questions first.
 

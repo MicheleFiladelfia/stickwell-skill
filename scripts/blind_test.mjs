@@ -15,7 +15,7 @@ import { load, starterOnly, runCode, lines, kindsOf, tolerance } from './load.mj
 import { runExercise, normalizeLang } from '../assets/starter/local/code.mjs';
 
 const args = process.argv.slice(2), root = path.resolve(args[0] || '.'); starterOnly(root);
-const { D } = load(root, (w, t) => console.log(`ERROR    ${w}: ${t}`));
+const { D, ctx } = load(root, (w, t) => console.log(`ERROR    ${w}: ${t}`));
 const { SITE, LESSONS, CASES, EXAMS, LABS, EXPLAIN, INERT, plain, RUNNER, madeText } = D;
 /* the same order on every run, so that A means the same thing when the answers are graded */
 const seeded = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
@@ -55,7 +55,7 @@ function sheet(q0, key) {
   const code = (q.sound ? '[A sound that a reader cannot hear: answer only if the text is enough]\n' : '') + (q.code && !q.fill ? numbered(q.code) + '\n' : ''), out = { q, k };
   if (k === 'opts') { const c = letters(q.opts, q.a); Object.assign(out, { ask: code + (q.fig ? `[Figure: ${q.fig.alt}]\n` : '') + c.show, how: 'one letter', key: c.key, ok: a => name(a) === c.key, said: a => (q.no || [])[c.at(name(a))] }); }
   if (k === 'spots') { const c = letters(q.spots.map(s => s[2]), q.a); Object.assign(out, { ask: `[Figure: ${q.fig.alt}]\nThe learner points at a place. Here, choose its name:\n${c.show}`, how: 'one letter', key: c.key, ok: a => name(a) === c.key }); }
-  if (k === 'num') Object.assign(out, { ask: code, how: `a number${q.unit ? ' in ' + q.unit : ''}`, key: `${+q.num.toFixed(4)} ± ${+tolerance(q).toFixed(4)}`, ok: a => Math.abs(parseFloat(a.replace(/,(?=\d{3})/g, '').replace('−', '-')) - q.num) <= tolerance(q) });
+  if (k === 'num') Object.assign(out, { ask: code, how: `a number${q.unit ? ' in ' + q.unit : ''}`, key: `${+q.num.toPrecision(4)} ± ${+tolerance(q).toPrecision(2)}`, ok: a => ctx.readNumber(a).some(v => Math.abs(v - q.num) <= tolerance(q)) });
   if (k === 'text') { const same = s => String(s).trim().replace(/\s+/g, ' ').replace(/[.!]$/, '')[q.exact ? 'toString' : 'toLowerCase'](), all = [q.text, ...(q.also || [])]; Object.assign(out, { ask: code, how: 'a word, a name or a symbol', key: all.join(' or '), ok: a => all.some(x => same(x) === same(a)) }); }
   if (k === 'lines' && q.all) { const set = a => [...new Set(a.match(/\d+/g) || [])].map(Number).sort((x, y) => x - y).join(' '); Object.assign(out, { ask: code, how: 'the numbers of all the lines that it asks for, such as 2 5', key: set(q.lines.join(' ')), ok: a => set(a) === set(q.lines.join(' ')) }); }
   else if (k === 'lines') Object.assign(out, { ask: code, how: 'the number of one line', key: q.lines.join(' or '), ok: a => q.lines.includes(parseInt(a, 10)) });

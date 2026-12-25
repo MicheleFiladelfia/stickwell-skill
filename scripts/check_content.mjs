@@ -41,6 +41,7 @@ function texts(w, v) {
     for (const m of v.matchAll(INERT)) if (m[2] != null) formula(w, m[2], false);
     const t = v.replace(INERT, ' ');
     if (/\\[a-zA-Z]{2,}/.test(t)) err(w, `LaTeX outside $…$ in “${short(v)}”`);
+    if (/(^|[\s\w])(->|=>|<-)(?=[\s\w])/.test(t)) warn(w, `“->” in “${short(v)}”: write a word, or → where a sequence is meant`);
     if (/`[^`\n]+`/.test(t)) warn(w, `backticks \`…\` are shown literally in “${short(v)}”: use ‹…› for inline code`);
     if (/\$\$/.test(v)) warn(w, `$$…$$ is not supported in “${short(v)}”: use $…$ inline or FORM('$…$', note) for a display formula`);
     for (const m of t.matchAll(/\[\[([^\]|]+)/g)) { const k = m[1].toLowerCase(); used.add(k); if (!terms.has(k)) err(w, `[[${m[1]}]] is not in the glossary`); }
@@ -129,7 +130,7 @@ function one(w, q, varied, fresh) {
   if (!q.q) err(w, 'has no question');
   if (!q.why) err(w, 'does not explain the answer (why)');
   /* “1 books”, but not “Test 1 finds”, “1 axis” or another language */
-  if (varied && english) for (const m of plain([q.q, q.why, q.opts, Object.values(no)].flat(3).filter(x => typeof x === 'string').join(' ')).matchAll(/(?:^|[^\d.,/])(?<![\p{Lu}][\p{L}-]*\s)1 (?!(?:is|was|has|less|plus|minus|times|as|always|this|its|series|species|means|news|lens|does|gives|makes|says|gets|takes|needs|costs|finds|shows|stays|across|versus|vs)\b)([a-z]{3,}s)\b/gu)) if (!/(ss|is|us|as)$/.test(m[1]) && !/\b(test|step|option|case|group|player|machine|box|day|week|lesson|task|item|line|row|page|figure|table|version|sample|trial|number|type|level|stage|part|question|example|server|process|node|person|worker) $/i.test(plain(m.input.slice(0, m.index + 1)))) { warn(w, `“1 ${m[1]}”: the plural is wrong for one`); break; }
+  if (varied && english) for (const m of plain([q.q, q.why, q.opts, Object.values(no)].flat(3).filter(x => typeof x === 'string').join(' ')).matchAll(/(?:^|[^\p{L}\d.,/])(?<![\p{Lu}][\p{L}-]*\s)1 (?!(?:is|was|has|less|plus|minus|times|as|always|this|its|series|species|means|news|lens|does|gives|makes|says|gets|takes|needs|costs|finds|shows|stays|across|versus|vs)\b)([a-z]{3,}s)\b/gu)) if (!/(ss|is|us|as)$/.test(m[1]) && !/\b(test|step|option|case|group|player|machine|box|day|week|lesson|task|item|line|row|page|figure|table|version|sample|trial|number|type|level|stage|part|question|example|server|process|node|person|worker) $/i.test(plain(m.input.slice(0, m.index + 1)))) { warn(w, `“1 ${m[1]}”: the plural is wrong for one`); break; }
   const kinds = kindsOf(q);
   if (kinds.length !== 1) return err(w, `needs exactly one of ${KINDS.join(', ')} (found: ${kinds.join(', ') || 'none'})`);
   const mute = list => { const t = list.filter(x => !no[x]); if (t.length) warn(w, `no feedback for ${t.map(x => `“${short(x, 30)}”`).join(', ')} (no: { 'the wrong piece': 'why not' })`); };
@@ -161,7 +162,7 @@ function one(w, q, varied, fresh) {
     if (!no.length) warn(w, 'no feedback for typical wrong numbers (no: [[value, how people get it]])');
     else if (!varied && no.length < 2) warn(w, 'only one wrong number in no: add at least two typical calculation mistakes so feedback diagnoses how the learner got there');
     no.forEach(([v, t]) => { if (typeof v !== 'number' || !t) err(w, 'each entry of no is [number, text]'); else if (Math.abs(v - q.num) <= tol) err(w, `the “wrong” number ${v} counts as right (tolerance ${tol})`); });
-    if (q.hint && plain(q.hint).match(/-?\d[\d.,]*/g)?.some(t => +t.replace(/[.,]$/, '').replace(/,/g, '') === q.num) && !plain(q.q).includes(q.num)) warn(w, 'the hint contains the answer');
+    if (q.hint && (plain(q.hint).match(/-?\d[\d.,]*/g) || []).length < 5 && plain(q.hint).match(/-?\d[\d.,]*/g)?.some(t => +t.replace(/[.,]$/, '').replace(/,/g, '') === q.num) && !plain(q.q).includes(q.num)) warn(w, 'the hint contains the answer');
   }
   if (q.lines) { const n = lines(q.code).length; if (q.all && q.lines.length >= n) err(w, 'every line is right: leave some that are fine'); if (q.all && q.lines.some(i => !(q.missed || {})[i])) warn(w, 'no feedback for the right lines that people overlook (missed: { 3: \'what line 3 does\' })'); q.lines.forEach(i => { if (!(i >= 1 && i <= n)) err(w, `line ${i} is not in the code (${n} lines)`); }); const nonTarget = n - q.lines.length; if (!Object.keys(no).length) warn(w, 'no feedback for the lines that people pick by mistake (no: { 3: \'about line 3\' })'); else if (nonTarget >= 3 && Object.keys(no).length < 2) warn(w, 'only one wrong line in no: comment on at least two plausible wrong lines'); Object.keys(no).forEach(i => { if (q.lines.includes(+i)) err(w, `no has a text for line ${i}, which is right`); }); }
   if (q.fill) { const marks = new Set((q.code || '').match(/[①-⑥]/g) || []); if (marks.size !== q.fill.length) err(w, `${marks.size} gaps in the code, ${q.fill.length} lists of choices`); q.fill.forEach(o => { if (o.length < 2 || new Set(o).size !== o.length) err(w, 'each gap needs two or more different choices'); }); mute([...new Set(q.fill.flatMap(o => o.slice(1)))].filter(x => !q.fill.some(o => o[0] === x))); }
@@ -261,6 +262,8 @@ function claimsOf(l, w) {
   list.forEach((c, i) => {
     const [s, sec, from, url] = c, at = `${w}, claim ${i + 1} “${short(s, 40)}”`; if (!s) return err(at, 'has no statement'); hasSec(at, w, sec); texts(at, s);
     if (!from) { if (!DOUBT.test(text(sec))) err(at, 'has no source, and its section does not tell the learner. Search again, on the web too. What stays without a source is left out, or the text says beside it that it is not confirmed'); return; }
+    if (/^not opened/i.test(c[4] || '')) warn(at, 'nobody has opened its source, and the page tells the learner. Open it with source.mjs, outside the sandbox if that blocks the network. If it cannot be opened, tell the user');
+    else if (/\b(not|never) (yet )?(been )?(opened|checked|verified|confirmed)\b|could not be (opened|reached|checked)|\bunverified\b|\boffline\b|\bsandbox\b/i.test(c[4] || '')) err(at, 'the fifth place says that nobody opened the source, but the learner sees a confirmed fact. Begin it with “Not opened”: then the page says so too');
     if (NO_SOURCE.test(from)) err(at, `“${from}” is not a source: name a page, a paper, a book, a law or a dataset that you have opened`);
     if (url ? !/^https?:\/\//.test(url) && !has(url) : !/\d/.test(from)) err(at, url ? 'the address does not work' : 'needs an address, or the page or paragraph of the book');
     if (/^https?:\/\/[^/]+\/?$/.test(url || '')) warn(at, `${url} is the front page of a site: give the page that says it`);
@@ -348,6 +351,7 @@ for (const l of LESSONS) {
     if (b.t === 'lab' && !LABS[b.id]) err(at, `the simulation “${b.id}” does not exist`);
     if (b.t === 'ex') b.steps.forEach(([, d], k) => [].concat(d).forEach(x => { if (x && x.t === 'sound') sounds(`${at}, step ${k + 1}`, x); if (x && x.t === 'ask') { question(`${at}, step ${k + 1}`, x.q); if (x.q.make != null) err(`${at}, step ${k + 1}`, 'code to write has no place in a worked example: put it below, as a “your turn”'); } }));
     if (b.t === 'lab' && !b.opts?.task) warn(at, "a simulation without a task is only moved about: LAB('id', { task: 'what to find or to bring about, and to predict first' })");
+    if (b.t === 'ex' && b.steps.some(([h]) => /^\s*(\d+|step \d+)\s*[.):]/i.test(h))) warn(at, 'the page numbers the steps itself: take the numbers out of their titles');
     if (b.t === 'ex' && b.steps.length < 2) warn(at, 'a worked example with a single step hides the reasoning');
     if (b.t === 'table') b.rows.forEach(r => { if (r.length !== b.head.length) err(at, `a row has ${r.length} cells, the head has ${b.head.length}`); });
     if (b.t === 'walk') { const max = lines(b.code).length; b.steps.forEach(s => s.lines.flat().forEach(x => { if (x < 1 || x > max) err(at, `line ${x} is not in the code (${max} lines)`); })); }

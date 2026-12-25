@@ -172,4 +172,6 @@ export const lines = code => String(code || '').replace(/^\n+|\s+$/g, '').split(
 export const KINDS = ['opts', 'num', 'text', 'lines', 'order', 'fill', 'sort', 'spots', 'make', 'write'];
 export const kindsOf = q => KINDS.filter(k => q[k] != null);
 /* as in js/components.js: a whole number without a unit or a computation is a year, a count, an article: exact */
-export const tolerance = q => q.tol ?? (Number.isInteger(q.num) && !q.unit && !q.calc && !q.vary ? 0 : Math.max(.01, Math.abs(q.num) * .02));
+/* as in js/components.js */
+const slack = (x, share = .02) => { const a = Math.abs(x); return Math.max(a * share, a && a < .1 ? .5 * 10 ** (Math.floor(Math.log10(a)) - 1) : .01); };
+export const tolerance = q => q.tol ?? (Number.isInteger(q.num) && !q.unit && !q.calc && !q.vary ? 0 : slack(q.num));

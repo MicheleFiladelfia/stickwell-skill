@@ -148,7 +148,7 @@ function pageLesson(l, sec) {
 function sourcesOf(l) {
   if (!(l.claims || []).length) return '';
   return el('details', { class: 'sources claims' }, el('summary', {}, `Where the facts come from${l.checked ? `, checked on ${new Date(l.checked + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}`),
-    el('ul', {}, l.claims.map(([s, , from, url, said]) => el('li', {}, el('span', { html: md(s) + ' ' }), from ? url ? el('a', { href: url, target: '_blank', rel: 'noopener' }, from) : el('span', {}, `(${from})`) : el('b', {}, `Not confirmed${said ? ': ' + said : '.'}`)))));
+    el('ul', {}, l.claims.map(([s, , from, url, said]) => el('li', {}, el('span', { html: md(s) + ' ' }), from ? [/^not opened/i.test(said || '') ? el('b', {}, 'Named, but not opened by the author: ') : '', url ? el('a', { href: url, target: '_blank', rel: 'noopener' }, from) : el('span', {}, `(${from})`)] : el('b', {}, `Not confirmed${said ? ': ' + said : '.'}`)))));
 }
 
 /* What the lesson is for */

@@ -74,7 +74,7 @@ addLesson({
 });
 ```
 
-**Claims.** One line for each statement that could be false, with the section in which it stands. A book needs no address, but its page. A number in a claim also stands in the lesson. A statement that nobody could confirm: `['statement', 'section', '', '', 'where you looked']`, and the text of the section says “not confirmed” beside it, or the checker refuses. The fifth place quotes the words that carry the claim, in “…”, copied from the page that you opened (quotation marks inside it as ‘…’): `--links` looks for them there, and without a quote for the numbers. `claims: []` is for a lesson in which everything is defined, derived or computed. The learner can open the list at the end of the lesson, so name no private material in it when the site is public. The checker cannot judge whether a source says what you wrote.
+**Claims.** One line for each statement that could be false, with the section in which it stands. A book needs no address, but its page. A number in a claim also stands in the lesson. A statement that nobody could confirm: `['statement', 'section', '', '', 'where you looked']`, and the text of the section says “not confirmed” beside it, or the checker refuses. A source that you know of but could not open: name it, and begin the fifth place with “Not opened”; the page tells the learner. The fifth place quotes the words that carry the claim, in “…”, copied from the page that you opened (quotation marks inside it as ‘…’): `--links` looks for them there, and without a quote for the numbers. `claims: []` is for a lesson in which everything is defined, derived or computed. The learner can open the list at the end of the lesson, so name no private material in it when the site is public. The checker cannot judge whether a source says what you wrote.
 
 `sec` is the section that explains the answer: a mistake links there. Progress is saved under the ids of sections, questions and cards.
 
@@ -127,7 +127,7 @@ A new block needs a constructor, a case in `renderBlock`, its style, and, if the
 
 ```js
 { q, opts: ['right', 'wrong', 'wrong'], a: 0, no: ['', 'about 1', 'about 2'], why }    // shuffled; keep: true leaves the order
-{ q, num: 69.2, calc: () => 18 / 26 * 100, tol: 1, unit: '%', no: [[90, 'how people get 90']], why }   // reads 0,5  0.5  30,000  5/16
+{ q, num: 69.2, calc: () => 18 / 26 * 100, tol: 1, unit: '%', no: [[90, 'how people get 90']], why }   // reads 0,5  0.5  30,000  5/16  3 × 10^8. Ask for the quantity itself: “Which shutter speed?” with num: 1 / 250, not for “N in 1/N”
 { q, text: 'A', also: ['A major'], no: [['Am', 'why not minor']], why }                   // type a word, a name, a symbol; exact: true if capitals count
 { q, code, lines: [3], no: { 2: 'about line 2' }, why }                                 // click the line
 { q, code, lines: [2, 5], all: true, no: { 4: 'why 4 is fine' }, missed: { 5: 'what 5 does' }, why }   // mark every line that is wrong, risky, …
@@ -262,6 +262,6 @@ Do this in a test browser: it changes the progress that is stored there.
 Below each explanation, on each card and at the end of each lesson the learner can note a problem. The progress page turns the notes into one report, together with the goals and questions that went wrong, to paste into a chat: section 9 of [SKILL.md](../SKILL.md) says what to do with it.
 
 - Never change `SITE.key`, and never give an old id to a new question: people would lose their progress, or get credit for something they never answered.
-- A key or a text that was wrong: correct it, and give the question or card `fixed: '2027-01-11'`, the day of the correction. What people answered before that day is dropped, and it is asked again the next day. Not for a mere rewording.
+- A key or a text that was wrong: correct it, and give the question or card `fixed: '2027-01-11'`, the day of the correction. What people answered before that day is dropped, and it is asked again the next day. A question in the text needs none: its answers are not kept. Not for a mere rewording.
 - Rewording, moving and adding is safe. Learners who have already finished a lesson receive its new items automatically.
 - Changing the id of a section breaks links to it from outside.

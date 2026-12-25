@@ -406,11 +406,11 @@ function questionEl(q0, done, { sure = false } = {}) {
       const vs = readNumber(inp.value);
       if (answered) return;
       if (!vs.length) { inp.setAttribute('aria-invalid', 'true'); msg.textContent = 'Type one number, such as 0.5, 1/2 or 30,000.'; return inp.focus(); }
-      const near = (a, tol) => vs.some(v => Math.abs(v - a) <= tol), exact = q.tol == null ? Number.isInteger(q.num) && !q.unit && !q.calc && !q.vary : !q.tol, ok = near(q.num, exact ? 0 : q.tol ?? Math.max(0.01, Math.abs(q.num) * 0.02));      // a whole number without a unit or a computation is a year, a count, an article
+      const near = (a, tol) => vs.some(v => Math.abs(v - a) <= tol), exact = q.tol == null ? Number.isInteger(q.num) && !q.unit && !q.calc && !q.vary : !q.tol, ok = near(q.num, exact ? 0 : q.tol ?? slack(q.num));      // a whole number without a unit or a computation is a year, a count, an article
       inp.disabled = true; row.remove();
       // two known mistakes can lie close together, so the nearest one speaks
       const off = a => Math.min(...vs.map(v => Math.abs(v - a)));
-      finish(ok, ((q.no || []).filter(([a]) => near(a, exact ? 0 : Math.max(0.01, Math.abs(a) * 0.01))).sort((x, y) => off(x[0]) - off(y[0]))[0] || [])[1], conf);
+      finish(ok, ((q.no || []).filter(([a]) => near(a, exact ? 0 : slack(a, .01))).sort((x, y) => off(x[0]) - off(y[0]))[0] || [])[1], conf);
     };
     const row = commit(settle);
     box.append(el('form', { class: 'nline', onsubmit: e => { e.preventDefault(); if (sure && readNumber(inp.value).length) $('button', row)?.focus(); else settle(); } }, el('label', { class: 'unit' }, inp, q.unit ? el('span', {}, q.unit) : null), row, msg));
@@ -432,6 +432,8 @@ function questionEl(q0, done, { sure = false } = {}) {
   box.append(...[hint, why].filter(Boolean));
   return box;
 }
+/* How far a typed number may be from the right one when the question does not say it: 2%, or the last digit of a usual rounding: two decimals, below 0.1 two digits */
+function slack(x, share = .02) { const a = Math.abs(x); return Math.max(a * share, a && a < .1 ? .5 * 10 ** (Math.floor(Math.log10(a)) - 1) : .01); }
 /* What a typed number can mean: “0,31” and “0.31”, “30,000” and “30 000”, simple fractions such as “5/16”, “3 × 10^8”.
    “1,500” can be read in two ways, so both are returned and the right one counts. A unit behind it is fine.
    “15 + 3”, “3 or 9” and “1 2” are no number yet: nothing comes back, and the learner is asked again. */
