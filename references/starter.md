@@ -261,5 +261,6 @@ Do this in a test browser: it changes the progress that is stored there.
 Below each explanation, on each card and at the end of each lesson the learner can note a problem. The progress page turns the notes into one report, together with the goals and questions that went wrong, to paste into a chat: section 9 of [SKILL.md](../SKILL.md) says what to do with it.
 
 - Never change `SITE.key`, and never give an old id to a new question: people would lose their progress, or get credit for something they never answered.
+- A key or a text that was wrong: correct it, and give the question or card `fixed: '2027-01-11'`, the day of the correction. What people answered before that day is dropped, and it is asked again the next day. Not for a mere rewording.
 - Rewording, moving and adding is safe. Learners who have already finished a lesson receive its new items automatically.
 - Changing the id of a section breaks links to it from outside.

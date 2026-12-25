@@ -202,7 +202,7 @@ If it fits this user, one more line: an AI can explain and ask questions inside 
 
 ## 9. When the user comes back
 
-- **With a report from the site** (“Make this site better” on the progress page makes it) or a complaint in their own words. Take every note in turn: open the lesson and its source, decide whether the site is wrong, unclear, or right. Correct the first two, the same mistake in other places too, and keep all ids. A question missed several times by somebody who studied the section usually lacks its basis: do its blind test again. Then one line for each note: what was wrong, or why it stays.
+- **With a report from the site** (“Make this site better” on the progress page makes it) or a complaint in their own words. Take every note in turn: open the lesson and its source, decide whether the site is wrong, unclear, or right. Correct the first two, the same mistake in other places too, and keep all ids. A question whose key was wrong gets `fixed` ([starter.md](references/starter.md), section 12), so that the misses it caused are forgotten. A question missed several times by somebody who studied the section usually lacks its basis: do its blind test again. Then one line for each note: what was wrong, or why it stays.
 - **For the next lesson, or a new part.** Ask for the report if there is progress. Goals with mistakes that the new lesson builds on get a warm-up question and one more example there. What was remembered on a later day is used without explaining it again.
 - **After an exam.** Ask what came up and what did not, and note it in the plan for whoever studies this next.
 

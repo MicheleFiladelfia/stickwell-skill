@@ -15,7 +15,7 @@ addLesson({
   ],
   blocks: [
     H('From test accuracy to predictive value', 'count'),
-    P('A diagnostic test has two error parameters. [[Sensitivity]] is $P(\\text{positive} \\mid \\text{disease})$. The [[false positive rate]] is $P(\\text{positive} \\mid \\text{no disease})$. Neither answers the patient’s question, $P(\\text{disease} \\mid \\text{positive})$: the [[positive predictive value]], PPV. For that you also need the [[prevalence]], $P(\\text{disease})$.'),
+    P('A diagnostic test has two error parameters. [[Sensitivity]] is $P(\\text{positive} \\mid \\text{disease})$: the probability of a positive result, counted only among people with the disease. The bar means “given”. The [[false positive rate]] is $P(\\text{positive} \\mid \\text{no disease})$. Neither answers the patient’s question, $P(\\text{disease} \\mid \\text{positive})$: the [[positive predictive value]], PPV. For that you also need the [[prevalence]], $P(\\text{disease})$.'),
     EX({
       title: 'PPV from natural frequencies',
       given: 'Prevalence 10%, sensitivity 80%, false positive rate 5%. Take 1000 people.',

@@ -13,6 +13,7 @@
      run   misses in a row, on different days
      kept  1 once it was known again on a later day, without doubt: before that, a right answer proves little
      rest, rests   the day until which it rests after many misses, and how often it has rested
+     redo  1 once its past was dropped, because its key was wrong (fixed)
    S.weak keeps, for each LESSON/SECTION, the day on which an answer to the AI or a step of a case showed that it was not understood. */
 'use strict';
 
@@ -25,7 +26,7 @@ const secName = (l, id) => (headings(l).find(h => h.id === id) || { text: '' }).
 const ITEMS = [];
 LESSONS.forEach(l => {
   const add = (id, kind, sec, first, rest) => ITEMS.push({ id, kind, lesson: l, sec: 's-' + sec, secName: secName(l, sec), first, ...rest });
-  l.cards.forEach(c => add(`c:${l.id}:${c.id}`, 'card', c.sec, 1, { q: c.q, a: c.a }));
+  l.cards.forEach(c => add(`c:${l.id}:${c.id}`, 'card', c.sec, 1, { q: c.q, a: c.a, fixed: c.fixed }));
   l.quiz.forEach((q, i) => add(`q:${l.id}:${q.id}`, 'quiz', q.sec, 2 + i % 3, { q: q.q, quiz: q }));
   /* the first challenge of a simulation keeps the plain id, a second one gets its number */
   const labs = {}; (l.challenges || []).forEach((c, i) => { const n = labs[c.lab] = (labs[c.lab] || 0) + 1; add(`l:${l.id}:${c.lab}${n > 1 ? ':' + n : ''}`, 'lab', c.sec, 4 + i, { q: c.q, a: c.a, lab: c.lab }); });
@@ -41,6 +42,15 @@ const ITEM = new Map(ITEMS.map(i => [i.id, i]));
 const itemsOf = id => ITEMS.filter(i => i.lesson.id === id);
 
 const secKey = it => it.lesson.id + it.sec.replace('s-', '/');
+
+/* fixed: 'YYYY-MM-DD' on a question or a card whose key or text was wrong until that day. What was answered before it proves nothing:
+   the item starts again, tomorrow at the latest, and a note about it is settled */
+function dropWrongPast() {
+  let some = false; const at = d => Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5);
+  ITEMS.forEach(i => { const f = (i.quiz || i).fixed; if (!f || !(at(f) <= today())) return; const c = S.cards[i.id], n = S.notes[i.id]; if (n && n.d <= at(f)) { delete S.notes[i.id]; some = true; } if (c && c.n && (c.last < at(f) || c.last === at(f) && !c.redo)) { S.cards[i.id] = { ivl: 1, due: Math.min(c.due, today() + 1), last: today(), n: 0, ok: 0, miss: 0, t: Date.now(), redo: 1 }; some = true; } });
+  if (some) save();
+}
+dropWrongPast();
 
 /* Lessons can receive new material. Whoever has already studied them gets the new items too. */
 function addNewItems() {
@@ -339,7 +349,7 @@ function mergeProgress(o, which = () => false) {
     if (!ITEM.has(id) || !c || ![c.ivl, c.due, c.last].every(num)) continue;
     const m = S.cards[id];
     const theirs = +c.n > 0, mine = !!m && m.n > 0;            // a lesson that was only marked as done there proves nothing against an answer here
-    if (!m || (theirs !== mine ? theirs : c.last > m.last || (c.last === m.last && (+c.n || 0) > (m.n || 0)))) { S.cards[id] = Object.fromEntries(['ivl', 'due', 'last', 'n', 'ok', 'miss', 'e', 't', 'back', 'doubt', 'run', 'rest', 'rests', 'kept', 'wait'].filter(k => num(c[k])).map(k => [k, c[k]])); n++; }
+    if (!m || (theirs !== mine ? theirs : c.last > m.last || (c.last === m.last && (+c.n || 0) > (m.n || 0)))) { S.cards[id] = Object.fromEntries(['ivl', 'due', 'last', 'n', 'ok', 'miss', 'e', 't', 'back', 'doubt', 'run', 'rest', 'rests', 'kept', 'wait', 'redo'].filter(k => num(c[k])).map(k => [k, c[k]])); n++; }
   }
   const join = (k, f, good) => Object.entries(o[k] || {}).forEach(([id, v]) => { if (good(id) && num(v)) S[k][id] = S[k][id] == null ? v : f(S[k][id], v); });
   const isLesson = id => !!lessonById(id);
@@ -358,7 +368,7 @@ function mergeProgress(o, which = () => false) {
   if (take) EXAM.forEach(k => { if (typeof o.set[k] === typeof S.set[k]) S.set[k] = o.set[k]; });
   if (fresh) { Object.keys(S.set).forEach(k => { if (!(here && EXAM.includes(k)) && o.set && typeof o.set[k] === typeof S.set[k]) S.set[k] = o.set[k]; }); if (['', 'light', 'dark'].includes(o.theme)) setTheme(o.theme); S.look = cleanLook(o.look); applyLook(S.look); }
   if (o.plan && o.plan.exam === S.set.exam && !(S.plan.days && S.plan.exam === S.set.exam)) S.plan = cleanPlan(o.plan);
-  repair(S); addNewItems(); regroup(); save(); return { n, exam: take ? there : '' };
+  repair(S); dropWrongPast(); addNewItems(); regroup(); save(); return { n, exam: take ? there : '' };
 }
 
 /* ---------- a repeating event for the calendar app ---------- */

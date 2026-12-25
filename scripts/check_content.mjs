@@ -357,6 +357,7 @@ for (const l of LESSONS) {
   const picks = quiz.filter(q => q.opts).length; if (l.quiz.length > 3 && picks > l.quiz.length / 2) warn(w, `${picks} of ${l.quiz.length} quiz questions are multiple choice: at most half, because producing an answer trains more than recognising it`);
   if (kinds.size === 1 && kinds.has('opts')) warn(w, 'every question is multiple choice: ask for a number, an order, a group or a sentence somewhere');
   wordy(`${w}, cards`, l.cards.flatMap(c => [c.q, c.a]));
+  [...l.quiz, ...l.cards].forEach(x => { if (x.fixed != null && !/^\d{4}-\d\d-\d\d$/.test(x.fixed)) err(`${w}, ${x.id}`, "fixed is the day of the correction, '2027-01-11'"); });
   l.cards.forEach(c => { const at = `${w}, card ${c.id}`; hasSec(at, w, c.sec); if (!c.q || !c.a) err(at, 'needs q and a'); if (count(c.a) > 70) warn(at, `the answer has ${count(c.a)} words: one card, one idea`); if (/^(is|are|does|do|can|did|was|were|will|should)\b/i.test(c.q || '')) warn(at, 'yes or no is a coin toss: ask why, when or how'); });
   (l.challenges || []).forEach(c => { hasSec(`${w}, challenge ${c.lab}`, w, c.sec); if (!LABS[c.lab]) err(w, `challenge: the simulation “${c.lab}” does not exist`); });
   if (n.lab && !(l.challenges || []).length) warn(w, 'has a simulation but no challenges: add at least one challenge so the simulation returns in the review as a task (predict first, then test)');

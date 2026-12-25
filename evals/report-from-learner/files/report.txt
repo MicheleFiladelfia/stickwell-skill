@@ -1,0 +1,22 @@
+Report from the site “Site name” (site-name), 2027-01-11. It comes from a learner. Check each note against the sources: the learner can be mistaken too.
+
+NOTES
+1. The answer looks wrong. In lesson base-rates, section again (A second test), id q:base-rates:evidence
+   About: The first result is positive. For which second results may you update again, with the PPV as the new prior?
+   My words: The radiologist who looks at the same picture. The site says update again, but the reason below it says the opposite?
+2. The answer looks wrong. In lesson base-rates, section rare (Low prevalence), id q:base-rates:lever
+   About: Of 1000 people, 10 have the disease. The test finds 8 of them and gives 100 false positives. You can improve one thing. Which improvement gives the highest PPV?
+   My answer: 2000 people are tested instead of 1000
+   My words: More people means more true positives, so it must be better.
+3. An explanation is missing. In lesson base-rates, section count (From test accuracy to predictive value)
+   About: The section “From test accuracy to predictive value”
+   My words: I never saw P(a | b) before. What does the bar mean?
+
+LESSONS STUDIED
+- base-rates: best quiz result 63%
+
+GOALS WITH MISTAKES
+- base-rates: update the probability after a second test, and say when that is not allowed
+
+QUESTIONS MISSED REPEATEDLY
+- q:base-rates:evidence: wrong 3 of 3 times. The first result is positive. For which second results may you update again, with the PPV as the new prior?
