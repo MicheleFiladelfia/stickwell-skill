@@ -1,0 +1,19 @@
+# When there is an exam
+
+Ask for its date, form, minutes and points, what is allowed, past papers, and what the teacher said counts. Leave out what the sources already answer.
+
+- **Past papers and the words of the teacher decide what gets more room** and which kinds of question the quizzes ask. They do not decide what is true. What the paper never asked still gets a short section if a later idea needs it.
+- **Each kind of task is done in writing at least twice**, as hard as in the paper, before the practice exam. Tasks that combine lessons are combined here too.
+- **Do not solve the old paper in the lessons**: the learner may want to try it cold. Write new tasks of the same kind, never the old ones with other names.
+- **Check:** solve each task of the old paper using only the steps that the lessons state. Where you need one that is not there, the lesson is incomplete. Solve each task of your own practice exam again from nothing, to the end, before you read your solution.
+
+**One practice exam** (`EXAMS` in `js/content/shared.js`) with the same length, points and rules: all tasks at once, a clock, no answers until it is handed in. Then the learner gives the points with the solution beside their own text, and the sections of the tasks that lost more than half of them come back the next day. `points` say what earns them, as the teacher grades: only what the task asks for, so that a perfect answer gets all of them.
+
+```js
+EXAMS.push({ id: 'mock', title: 'Practice exam', mins: 90, note: 'No books. A calculator is allowed.', tasks: [
+  { q: 'Find all keys of R(A, B, C) with A → B and B → C, and show the closures.', pts: 6, points: [['computes the closure of A', 3], ['says why no other key exists', 3]], solution: '…', at: [['keys', 'closure']] } ] });   // also story: [blocks], code. at: what to read again
+```
+
+The learner enters the date in the settings. Then everything comes once more in the last days, and the page makes a plan by day.
+
+**Afterwards** ask what came up and what did not, and note it in the plan for whoever studies this next.

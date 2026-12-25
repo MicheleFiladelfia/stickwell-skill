@@ -1,0 +1,46 @@
+# Phase 3: checking a lesson, and handing over
+
+After **every** lesson, not only the first.
+
+## 1. The tools
+
+```
+node <skill>/scripts/check.mjs <site>                         content, numbers, rules, sources (their pages are opened), contrast, every page in the
+                                                              browser at two sizes and in both themes, the review a week later. Pictures: <site>-pictures
+node <skill>/scripts/check_content.mjs <site> --vary --labs   the questions that are made anew, and what each simulation says in each state: read them
+node <skill>/scripts/blind_test.mjs <site> <lesson> 1         the lesson as a stranger meets it, part 1, then 2, 3 …
+node <skill>/scripts/blind_test.mjs <site> <lesson> --refute  every rule and claim, for somebody who tries to break them
+```
+
+If a sandbox stops the browser or the network, ask for the permission to run the command outside it. Without a browser of any kind: [engine.md](engine.md), section 4.
+
+`check.mjs` fails on warnings too. Some are only named, because you may not be able to settle them: no second reader, a source that nobody could open, a rule that nobody could try, and, while lessons are missing, a course without its last task or case.
+
+## 2. The passes
+
+The tools cannot judge the teaching. One at a time:
+
+1. **The request.** Read it once more. Does the site answer each part of it, a “how much” with a number? Take three or four situations that this learner will really meet, different from each other, and go through each with the lesson alone: what do they do first, what do they read on the instrument or the page, what do they choose, and what when it goes wrong? A lesson that explains the theory of the camera and leaves them helpless before a child running in a dark room has missed the request.
+2. **The reader.** Somebody who has not seen the lesson being written: start a fresh agent, this skill asks for it. Give them the blind test and nothing else. They answer from the text alone, one line per question (`3: B`, or `3: B ? two answers fit`), and only then open the next part. `--grade answers.txt` compares. A wrong answer in practice or quiz means that the key is wrong, the question can be read in two ways, or the lesson does not teach it: correct the lesson, not the reader.
+3. **The opponent.** Another fresh agent, or the same one afterwards, with the output of `--refute`. Their task is to find the case in which a sentence is false. Agreement is no result. Where cases can be computed they write their own test from the sentence, without looking at yours: a test that repeats the mistake of its author proves nothing. For claims they open each source with `source.mjs`, quote its sentence, and check the direction of every comparison. Then they compare the explanation with an overview of the subject: is a main cause, a condition or the usual estimate missing? And the lesson with itself: does a sentence contradict its own table or simulation, do the conditions of an invented case exclude each other? What was BROKEN or UNCLEAR you correct wherever it stands. Write `second`, and for each rule that no program can test `tried`.
+4. **The simulations.** Do each task and challenge yourself with the controls. Can the answer be reached, and is it not there already? Read `--labs`: does the sentence fit the numbers beside it?
+5. **The pictures**, in `<site>-pictures`: every simulation and drawing at both sizes, the rest at the size of a phone. Can you read each label? Does the drawing alone show the idea?
+6. **The text.** Which sentence can go? Which quiz question retells an example of the text? Which wrong option would nobody choose?
+
+Without a fresh agent, a person. Without either, do passes 2 and 3 yourself after everything else is finished, sentence by sentence, and say that nobody else has tested it.
+
+## 3. Repair
+
+- Every error, and every warning that is serious or that you can repair, whoever found it. Then run the checks again: a repair can break something else. After a change of facts, rules or questions the same reader looks at the changed places.
+- The cause, not the message. A warning is not solved by a reason written only to silence it, by a test made to pass, by a reader who did not exist, or by deleting what the lesson needs.
+- A warning stays only if the text is better as it is, or if three attempts have failed.
+
+## 4. Hand over
+
+At most six lines, in this order:
+
+1. what the site is, for whom you made it if nobody answered your questions, and how to open it: a double click on `Open.command` (Mac) or `Open.bat` (Windows), or `index.html` without Node;
+2. what not to rely on yet: facts and rules that nobody could confirm or that only you have checked, errors in their sources, what you could not repair;
+3. one thing to do now: “Study the first lesson, then tell me which question you got wrong although you had understood the text.” Usually its basis was missing.
+
+If it fits this user, one more line: an AI can explain and ask questions inside the site, connected under Settings with their own plan or an API key, and it may cost money. It can also become an app on the phone once it is online: publish nothing without a yes.

@@ -16,7 +16,7 @@ export const NAMES = 'SITE, LESSONS, LABS, GLOSSARY, ROSETTA, EXPLAIN, CASES, ID
 /* The scripts read only sites made with the starter: say so, instead of failing somewhere inside */
 export function starterOnly(root) {
   const gone = ['index.html', 'js/core.js', 'js/content/site.js', 'css/theme.css'].filter(f => !fs.existsSync(path.join(root, f))); if (!gone.length) return;
-  console.error(`${root} is not a site made with the starter: ${gone.join(', ')} missing. Give the folder of the site as the first argument. Check another kind of site by hand, with the passes in section 7 of SKILL.md.`); process.exit(1);
+  console.error(`${root} is not a site made with the starter: ${gone.join(', ')} missing. Give the folder of the site as the first argument. Check another kind of site by hand, with the passes in references/check.md.`); process.exit(1);
 }
 
 export function load(root, err = () => {}) {

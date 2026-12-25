@@ -1,0 +1,75 @@
+# Phase 1: the plan
+
+From the request to a path that the user has approved. Copy [course-plan.md](../assets/course-plan.md) next to the site, outside the published folder, and fill it in as you go: what is not written down is lost by lesson nine.
+
+## 1. The brief
+
+A review, a correction or an added lesson needs no questions: the request is one. **Before a new site, ask, and wait for the answers.** Read the request and skim the sources first: do not ask what they already say. One message, at most four questions that would change the path, one line each, with the answer you would assume, so that “ok” is enough as a reply. Choose from these, and assume the rest:
+
+- **Who learns, and what do they know already?**
+- **What should they be able to do at the end, and with what?** The program, the documents, the instrument that they will really use.
+- **How much:** one lesson or the whole subject? What must be in, what can stay out, how deep?
+- **The complete site, or only what they do not know yet?** Assume the complete one. In the same line offer a short test here in the chat, about ten questions, optional. Assume no. If they want it: [pretest.md](pretest.md).
+- **An exam**, if they say so or the sources are a course with past papers: date, form, what the teacher said counts. Do not assume one: exam talk is out of place for somebody who is curious.
+- **Private or published?** Assume private. Ask only if the request points to other people.
+- **Code to write in the site**, only if the subject is programming. Assume yes then.
+
+If the user wants no questions, or nobody can answer: a curious adult who studies alone in half-hour sessions, a complete site, no test. Say so in one sentence and go on.
+
+**Only what they do not know** leaves out the known ideas and says so in the path. What a lesson needs from one of them stands there in a sentence or two. **The complete site** leaves nothing out: a known idea gets a short section with a question.
+
+## 2. The sources
+
+Read all of them before you outline, conditions and exceptions included. Look at pages with drawings, scans or tables as pictures: the extracted text loses them. A long source goes chapter by chapter. Without sources, find reliable ones on the web first.
+
+Into the plan: ideas and what they need, claims and numbers with their place, what the source assumes, omits or gets wrong, and the **map of the sources**: every chapter or group of pages, with the lesson that uses it or the reason why none does, and what you could not read.
+
+**Claims.** A claim is any statement about the world that could be false: a date, a number, a cause, a name, a law, what a study found, what a program does.
+
+1. Compare it with the user’s sources. Recompute numbers, run code.
+2. If they do not contain it, disagree or may be outdated, search the web and open a reliable page: the original paper, law, dataset, manual or institution. A search result that you have not opened confirms nothing, and neither does a tool that summarises a page. `node <skill>/scripts/source.mjs <address> "words"` shows the sentences themselves, also of a PDF, and the abstract behind a DOI or a PubMed page. Copy the one that carries the claim.
+3. Two independent sources for what a lesson rests on. Two pages that repeat the same original are one.
+4. What informed people dispute is not settled by a source for one side. Say who holds what, why, and how far apart they are in numbers. A work behind a paywall often has a free version in an archive.
+5. What stays unconfirmed is left out. If the lesson needs it, the text says beside it that it is not confirmed.
+
+Without web access use the sources and what you can compute, and tell the user which claims wait for a search.
+
+**Rules.** “Inside the square the king catches the pawn”, “raise the ISO last”, “a key determines every attribute”: whatever the learner will follow without thinking. Write each one down as a sentence with its condition, and try to break it before you teach it: with a small program over all cases where they can be computed, otherwise by searching for the exception. If no short rule covers every case, say so, and teach landmarks and how far each one holds. The tests become `rules` of the lesson.
+
+**Rights.** Own explanations, examples, figures and measurements. Notation, definitions and terms stay those of the source. If the site will be public, the source files stay out of it, and teachers, courses and private material are not named unless the user wants it.
+
+## 3. The path
+
+1. **The final task.** Write down what the learner will do afterwards on their own, and its steps as somebody who can do it performs them, also those that nobody mentions: noticing, choosing what to try first, reading the instrument, knowing when it is right, and what to do when it goes wrong. Take one real specimen now, a study, a song, a contract, a scene to photograph, and do the task with only what you plan to teach. Every word, number or decision on which that fails is a step you forgot. Each step is known already, or becomes a goal, or is named to the user as left out.
+   - It is practised in the medium in which it happens, by ear with sounds, by eye with pictures, by writing, and from the side from which this learner will see it: whoever defends has the board turned round.
+   - The site shows the whole task once, from beginning to end. At the end the learner does it, with feedback, on real material that was not smoothed for the lesson.
+2. **Goals**, checkable, from those steps. They determine the questions, and the questions determine the text.
+3. **Order**: which idea needs which. It is often not the order of the source.
+4. **Misconceptions**: what an intelligent beginner believes instead. They become wrong options, feedback, traps and simulations. If you cannot name any, look at forums and teachers’ guides.
+5. **Activity**, by kind of idea:
+
+| The idea is… | The learner… |
+|---|---|
+| counterintuitive | predicts, then sees the reason |
+| a method or calculation | studies a worked example, then solves one with other numbers |
+| a process, a mechanism, a change over time | steps through an animation, forwards and backwards |
+| why something happened, or was decided | takes the decision with what was known then, or removes one cause and says what changes |
+| anything that depends on something else | changes it in a simulation and looks for the turn |
+| a distinction that people confuse | sorts similar cases into groups |
+| a place in a drawing or map | points at it |
+| something to recognise by ear or eye | hears or sees new ones and names them |
+| a structure: code, proof, text | walks through it, then orders it or fills its gaps |
+| writing, of any kind | writes it, not only recognises it |
+| a practical skill | predicts, does, investigates and changes it, outside the site too |
+| a fact or a term | recalls it, repeatedly |
+
+6. **The thread**: each lesson answers the question that the one before left open. One line each, before the lessons. If two lessons can be swapped without loss, say so instead.
+7. **Less help over time**: a full example at first, later one whose last steps are the learner’s. In the last third of a course a problem comes first, without the name of the method.
+8. **Cases**: a new situation that needs several lessons, after every three or four of them, and one at the end that needs all. In a site of one or two lessons the last section does this.
+9. **Real applications**: for each lesson two or three cases in which somebody really used the idea, with name and source. Search for them now: they are the claims that go wrong most often.
+
+**Titles are plain.** The site is called what it teaches (“Tides”, “Contract law”), never an invented name. A lesson title says its topic.
+
+## 4. Approval
+
+Show the path in the chat as a numbered list, one line for each lesson: its title and what they can do afterwards. Below it, one line each: the total time, what you left out, the result of the test if there was one. Simulations, cases and real applications stay in the plan. Ask what to change, and stop: no site and no lesson until they say yes. If they told you to go ahead, or nobody can answer, show it and go on.

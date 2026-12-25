@@ -13,7 +13,7 @@ import { starterOnly } from './load.mjs';
 
 const args = process.argv.slice(2), at = args.indexOf('--shots'), shots = at >= 0 ? path.resolve(args[at + 1] || 'shots') : '', root = path.resolve(args.find((a, i) => !a.startsWith('--') && (at < 0 || i !== at + 1)) || '.');
 starterOnly(root);
-const none = why => { console.log(`${why}\nNothing was checked. Use the browser of your own tools with page_check.js (starter.md, section 11), or tell the user that the pages were not seen.`); process.exit(2); };
+const none = why => { console.log(`${why}\nNothing was checked. Use the browser of your own tools with page_check.js (references/engine.md, section 4), or tell the user that the pages were not seen.`); process.exit(2); };
 if (typeof WebSocket === 'undefined') none('This needs Node 22 or newer.');
 
 function browsers() {

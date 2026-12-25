@@ -24,7 +24,7 @@ const SAY  = (q, a) => ({ t: 'say', q, a });                         // older si
 const TRY  = o => Object.assign({ t: 'try' }, o);                    // something to do outside the site: { title, cmd, files, intro, steps: [[word, text, what you see]] }
 const REAL = (items, habit) => ({ t: 'real', items, habit });         // [[where, what happens there, link, name of the link]], and what to take from it
 const RAW  = html => ({ t: 'raw', html });
-/* ready-made pictures: only the content is written, the page draws them. Which one for which idea: section 4 of starter.md */
+/* ready-made pictures: only the content is written, the page draws them. Which one for which idea: section 3 of starter.md */
 const TIME = (items, cap) => ({ t: 'time', items, cap });            // in order of time: [[when, what happened, one sentence]]
 const FLOW = (steps, o) => Object.assign({ t: 'flow', steps }, o);   // one leads to the next: ['step' or [step, one sentence, word on the arrow after it]], { loop: 'why it begins again', cap }
 const TREE = (root, cap) => ({ t: 'tree', root, cap });              // a whole and its parts, a classification, a decision: [name, note, [parts, each of the same form]]

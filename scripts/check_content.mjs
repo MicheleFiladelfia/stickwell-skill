@@ -280,7 +280,7 @@ function claimsOf(l, w) {
     const ys = yearsIn(s); if (!ys.length && !FACT.test(s)) continue; if (ys.length && ys.every(y => listed.has(y))) continue;
     const st = stems(s); if (!ys.length && known.some(k => { const n = [...k.st].filter(x => st.has(x)).length; return n >= 3 || n >= .4 * Math.min(k.st.size, st.size); })) continue; missing.push(s); } };
   l.blocks.forEach(b => { if (b.t === 'h') sec = b.id; else { look(b.t === 'real' ? [b.items.map(i => i.slice(0, 2)), b.habit] : words(b), sec); if (b.q) look([b.q.why, b.q.no], sec); } if (b.t === 'real') realOnes(b, sec); });
-  if (!l.blocks.some(b => b.t === 'real')) err(w, 'no real application (REAL): show two or three cases in which somebody really used this, with name, place or date, and a source. Section 9 of lesson-design.md');
+  if (!l.blocks.some(b => b.t === 'real')) err(w, 'no real application (REAL): show two or three cases in which somebody really used this, with name, place or date, and a source. Section 7 of references/lesson-design.md');
   look([l.idea, l.cards.flatMap(c => [c.q, c.a]), l.quiz.map(q => q.why)], null);
   function realOnes(b, sec) {
     const items = b.items || [], n = list.filter(c => c[1] === sec && c[2]).length; if (!items.length) err(`${w}, ${sec}`, 'REAL is empty');
@@ -326,7 +326,7 @@ function movesOf(l, w) {
   for (const b of l.blocks) { if (b.t === 'h') { sec = b.id; parts.set(sec, { lab: 0, form: 0, said: 0 }); continue; } const p = parts.get(sec); if (b.t === 'lab') p.lab++; if (b.t === 'form') p.form++; p.said += (words(b).join(' ').match(MOVES) || []).length; }
   for (const [k, why] of Object.entries(still)) { if (k !== 'lesson') hasSec(`${w}, still`, w, k); if (count(why) < 5) err(w, `still, ${k}: too short. In five words or more: what the idea is, and why seeing it move adds nothing`); else quiet.push(`${w}${k === 'lesson' ? '' : ', ' + k}: ${why}`); }
   const labs = [...parts.values()].reduce((a, p) => a + p.lab, 0);
-  if (!labs && !still.lesson) err(w, "no simulation or animation. Lesson-design.md, section 7, says how to find it, also for history, law or language. If really nothing changes, depends or happens in steps: still: { lesson: 'why' }");
+  if (!labs && !still.lesson) err(w, "no simulation or animation. Section 6 of references/lesson-design.md says how to find it, also for history, law or language. If really nothing changes, depends or happens in steps: still: { lesson: 'why' }");
   const teach = [...parts.keys()].filter(k => k && k !== 'real').length, excused = Object.keys(still).filter(k => k !== 'lesson').length;
   if (teach >= 3 && labs <= 1 && excused >= teach - 1) warn(w, `almost every section is excused with still while the lesson has only ${labs} simulation: check whether another concept changes, depends on a parameter, or runs in steps`);
   const all = [...parts]; for (const [i, [k, p]] of all.entries()) { const near = p.lab || all[i - 1]?.[1].lab || all[i + 1]?.[1].lab; if (k && k !== 'real' && !near && !still[k] && !still.lesson && labs && (p.said >= 3 || p.form)) warn(`${w}, ${k}`, "describes something that changes or depends, and has no simulation or animation: add one, or say why not, still: { " + (/-/.test(k) ? `'${k}'` : k) + ": 'why' }"); }
@@ -523,5 +523,5 @@ const doubt = LESSONS.flatMap(l => (Array.isArray(l.claims) ? l.claims : []).fil
 const unverified = [...warnings].filter(w => /nobody but the author has checked the facts/.test(w)).length, shut = [...warnings].filter(w => /nobody has opened its source|nobody has tried to break it/.test(w)).length, later = [...warnings].filter(w => LATER.test(w)).length, otherWarns = warnings.size - unverified - shut - later;
 if (errors.size || warnings.size) console.log('\nRepair the errors, and every warning that is serious or can be repaired, then run this again. One that stays needs a reason: a line in accepted-warnings.txt.');
 console.log(`${errors.size} errors, ${warnings.size} warnings${unverified || shut || later ? ` (${unverified} missing second reader, ${shut ? `${shut} not opened or not tried, ` : ''}${later ? `${later} for the end of the course, ` : ''}${otherWarns} content/lab)` : ''}.`);
-if (unverified) console.log(`Tell the user: nobody but you has checked the facts${unverified > 1 ? ` of ${unverified} lessons` : ''}. Better: find a second reader (SKILL.md, section 7).`);
+if (unverified) console.log(`Tell the user: nobody but you has checked the facts${unverified > 1 ? ` of ${unverified} lessons` : ''}. Better: find a second reader (references/check.md).`);
 process.exit(errors.size || (args.includes('--strict') && otherWarns) ? 1 : 0);      // a reader who cannot be had is no reason to fail, but it is said every time
