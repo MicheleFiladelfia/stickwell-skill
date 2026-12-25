@@ -36,7 +36,7 @@ Every lesson needs goals, a question before the main surprise, a worked example 
 1. **A concrete case**, with numbers or names.
 2. **The basis**: the two or three facts needed to reason about it.
 3. **A prediction** (ASK) if the result is counterintuitive, or a **worked example** (EX) if there is a method.
-4. **The rule** (FORM, KEYP).
+4. **The rule** (FORM, KEYP), and for a method its **steps in general words** (`OL`): complete, in order, with the case in which a shortcut of the example does not work. An example alone leaves the learner with its accidents.
 5. **Your turn** (YOU): same kind of problem, other numbers, other surface.
 6. **A simulation or animation** (LAB), if something changes, depends on something, or happens in steps.
 7. **The trap** (TRAP): the mistake that people really make here.

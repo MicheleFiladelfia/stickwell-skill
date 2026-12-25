@@ -72,7 +72,7 @@ export function runLab({ ctx }, id) {
   const normIds = s => String(s).replace(/cp[a-z0-9]{6}/g, 'cpID');
   const snap = (n, drawing) => {
     if (!n || typeof n !== 'object') return normIds(n);
-    if (n.tagName === 'LABEL' || n.tagName === 'OUTPUT' || n.tagName === 'INPUT' || drawing && words(n)) return '';
+    if (n.tagName === 'LABEL' || n.tagName === 'OUTPUT' || n.tagName === 'INPUT' || /\bseg\b/.test(classesOf(n)) || drawing && words(n)) return '';
     const attrs = Object.entries(n.at).filter(([k]) => k !== 'class').sort().map(([k, v]) => `${k}=${normIds(v)}`).join(',');
     const style = Object.keys(n.style).sort().map(k => `${k}:${n.style[k]}`).join(';');
     const canvas = n.tagName === 'CANVAS' ? `#${n._canvasLog.length}:${n._canvasLog.slice(-60).join(';')}` : '';
@@ -112,7 +112,9 @@ export function runLab({ ctx }, id) {
       const states = [];
       for (const o of e.kids.filter(k => k && k.kids)) { run(`with “${o.textContent}” chosen`, () => { e.value = o.at.value ?? o.textContent; send(e, 'change'); }); states.push(state()); }
       if (states.length > 1) judge(label, states, 'options');
-    } else if (e.tagName === 'BUTTON' && e.on.click && e.disabled !== true) run(`after “${(e.textContent || label).trim().slice(0, 30)}”`, () => e.click());
+    } else if (/\bseg\b/.test(classesOf(e)) && real(e).length > 1 && real(e).every(k => k.tagName === 'BUTTON')) {      // a choice of a few: pressing each one has to change something
+      const states = [], first = real(e).find(k => k.at['aria-pressed'] === 'true'); for (const b of real(e)) { run(`with “${b.textContent.trim()}” chosen`, () => b.click()); states.push(state()); } judge(label, states, 'choices'); if (first) run(`with “${first.textContent.trim()}” chosen`, () => first.click());
+    } else if (e.tagName === 'BUTTON' && e.on.click && e.disabled !== true && !/\bseg\b/.test(classesOf(e.parentNode || {at: {}, classList: ''}))) run(`after “${(e.textContent || label).trim().slice(0, 30)}”`, () => e.click());
   }
   /* letters on a phone: the drawing shrinks to about 330 pixels, and its letters with it */
   const tiny = new Set(), letters = (n, w) => { if (!n || !n.kids) return; const box = n.tagName === 'SVG' && +String(n.at.viewBox || '').trim().split(/[\s,]+/)[2]; if (box) w = box; if (w && n.tagName === 'TEXT') { const f = parseFloat(n.at['font-size'] ?? n.style.fontSize ?? (String(n.at.style || '').match(/font-size:\s*([\d.]+)/) || [])[1]); if (f) tiny.add(f * Math.min(1, 330 / w)); } n.kids.forEach(k => typeof k === 'string' ? smallLetters(k, w).forEach(x => tiny.add(x)) : letters(k, w)); };

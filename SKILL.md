@@ -114,6 +114,8 @@ Then build. **Plain titles.** The site is called what it teaches (“Tides”, �
 
 Read [lesson-design.md](references/lesson-design.md) first. In one line: short, technical, human, and after 200 words at most the learner does something.
 
+**First the explanation.** Before questions, simulations and claims, write what you would tell this learner at a whiteboard: the idea, why it holds, and each method as steps that work for every case, not only for the one in the example. The rest serves it. When room or time is short, this is the order: true, explained, practised with feedback, brought back, shown in motion, and only then everything else. A lesson that passes all checks and explains thinly has failed.
+
 **Rules that matter most:**
 
 - **Written for this learner.** A term, a formula or a calculation is there because a goal needs it and this learner will use it. Somebody who bakes at home needs to know that warm dough rises faster, not to count moles.
@@ -172,7 +174,8 @@ It fails on warnings too. A warning that stays for a good reason goes into `acce
 
 The tools cannot judge the teaching. Read the request of the user once more: does the site answer each part of it, a “how much” with a number? Then these passes, one at a time:
 
-1. **Fairness**: the blind test, on **every lesson**. It cannot see a quiz question that retells an example of the text: look for those yourself, and change the case. It needs a reader who has not seen the lesson being written: start a fresh agent, this skill asks for it. If you cannot, a person. Without either, say that nobody has tested it.
+1. **Fairness**: the blind test, on **every lesson**. With an exam or exercises in the sources, also this: solve each of their tasks using only the steps that the lessons state. Where you need one that is not there, the lesson is incomplete. Solve each task of your own practice exam again from nothing, to the end, before you read your solution.
+   The blind test cannot see a quiz question that retells an example of the text: look for those yourself, and change the case. It needs a reader who has not seen the lesson being written: start a fresh agent, this skill asks for it. If you cannot, a person. Without either, say that nobody has tested it.
 2. **Truth**: run the programs. Read the lesson sentence by sentence: is each statement about the world in `claims`, and does the page behind it say this, with this number and this condition? The checker finds only those that look like facts. Options, feedback, cards and the texts of simulations count too, and so does what the simulations show as they open and at both ends of each control. Do each task and challenge yourself with the controls: can the answer be reached? Then a second reader: the same fresh agent, after the blind test, for **every lesson** (not only Lesson 1). Give them the lesson and this task: list every statement and every rule, also those in no claim, open each source with `source.mjs` and quote its sentence, check the direction of every comparison (which side is larger, earlier, stronger), what the source leaves open, and each constant of a simulation, look for a counterexample and for an independent account of each real case. Correct what they find and write it into `second`. Without one, say that nobody else has checked the facts.
 3. **Wrong options**: is each one tempting for a reason, and does its feedback address that reason?
 4. **Brevity**: which sentence can go? Which term was watered down?
