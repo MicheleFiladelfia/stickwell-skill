@@ -2,7 +2,7 @@
 
 # Stickwell
 
-A Claude skill that builds interactive websites that teach a topic so that people remember it and can use it.
+An agent skill that builds interactive websites that teach a topic so that people remember it and can use it.
 
 Give it a subject, or your own notes, slides, papers or code. It plans a course, writes the lessons with questions and simulations, checks them in a browser, and leaves you a folder that opens with a double click.
 
@@ -26,17 +26,23 @@ Every site has a light and a dark theme, and works on a screen 375 pixels wide.
 
 ## Installation
 
-Clone the repository into the skills folder of Claude Code:
+Stickwell follows the open [Agent Skills](https://agentskills.io) format, so installing it means cloning this repository into the folder where your agent looks for skills.
+
+**Claude Code**
 
 ```bash
 git clone https://github.com/MicheleFiladelfia/stickwell-skill.git ~/.claude/skills/stickwell
 ```
 
-To install it for one project only, clone it into `.claude/skills/stickwell` inside that project. To update:
+**Antigravity, Codex and other agents that read `~/.agents/skills`**
 
 ```bash
-git -C ~/.claude/skills/stickwell pull
+git clone https://github.com/MicheleFiladelfia/stickwell-skill.git ~/.agents/skills/stickwell
 ```
+
+The documentation of [Gemini CLI](https://geminicli.com/docs/cli/skills/), [Cursor](https://cursor.com/docs/skills) and [GitHub Copilot](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills) names the same folder. So far Stickwell has built sites in Claude Code and Antigravity. It has not been tried in the others.
+
+To install it for one project only, clone it into `.claude/skills/stickwell` or `.agents/skills/stickwell` inside that project. To update, run `git pull` in the folder you cloned.
 
 The checks need [Node.js](https://nodejs.org), version 22 or newer for those in the browser, and Chrome, Chromium, Edge or Brave. There are no packages to install. The agent also needs web access to verify facts.
 
@@ -53,7 +59,7 @@ Ask in your own words, in any language. The site comes out in English unless you
 | Extend a site | `Add a lesson on transactions to this site.` |
 | Fix a site | `The answer to question 3 is wrong. Correct it and keep my progress.` |
 
-You can also call it by name with `/stickwell`.
+In Claude Code you can also call it by name with `/stickwell`.
 
 Before a new site it asks a few questions, such as what you know already and how much time you have, and shows you the path of lessons. It starts building when you approve. If you would rather not be asked, say so in the request.
 
