@@ -113,7 +113,7 @@ const TEX = (() => {
   const table = s => Object.fromEntries(s.trim().split(/\s+/).map((x, i, a) => i % 2 ? null : [x, a[i + 1]]).filter(Boolean));
   const ID = table('alpha α beta β gamma γ delta δ epsilon ϵ varepsilon ε zeta ζ eta η theta θ iota ι kappa κ lambda λ mu μ nu ν xi ξ pi π rho ρ sigma σ tau τ upsilon υ phi ϕ varphi φ chi χ psi ψ omega ω Gamma Γ Delta Δ Theta Θ Lambda Λ Xi Ξ Pi Π Sigma Σ Phi Φ Psi Ψ Omega Ω hbar ℏ ell ℓ infty ∞ partial ∂ nabla ∇ emptyset ∅ varnothing ∅ ldots … dots … cdots ⋯ vdots ⋮ ddots ⋱ prime ′ angle ∠ top ⊤ bot ⊥');
   const OP = table('cdot · times × div ÷ pm ± mp ∓ le ≤ leq ≤ ge ≥ geq ≥ ne ≠ neq ≠ approx ≈ sim ∼ simeq ≃ cong ≅ equiv ≡ propto ∝ to → rightarrow → leftarrow ← leftrightarrow ↔ Rightarrow ⇒ Leftarrow ⇐ Leftrightarrow ⇔ implies ⟹ iff ⟺ mapsto ↦ in ∈ notin ∉ ni ∋ subset ⊂ subseteq ⊆ supset ⊃ supseteq ⊇ cup ∪ cap ∩ setminus ∖ forall ∀ exists ∃ neg ¬ land ∧ wedge ∧ lor ∨ vee ∨ oplus ⊕ otimes ⊗ mid ∣ parallel ∥ perp ⊥ ll ≪ gg ≫ circ ∘ star ⋆ ast ∗ vdash ⊢ models ⊨ rightleftharpoons ⇌ uparrow ↑ downarrow ↓');
-  const BIG = table('sum ∑ prod ∏ int ∫ iint ∬ iiint ∭ oint ∮ bigcup ⋃ bigcap ⋂ bigoplus ⨁ lim lim max max min min sup sup inf inf argmax arg\u2009max argmin arg\u2009min');
+  const BIG = Object.assign(table('sum ∑ prod ∏ int ∫ iint ∬ iiint ∭ oint ∮ bigcup ⋃ bigcap ⋂ bigoplus ⨁ lim lim max max min min sup sup inf inf'), { argmax: 'arg\u2009max', argmin: 'arg\u2009min' });
   const FENCE = { langle: '⟨', rangle: '⟩', lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉', lvert: '|', rvert: '|', vert: '|', lVert: '‖', rVert: '‖', Vert: '‖', '|': '‖', '{': '{', '}': '}' };
   const FN = new Set('sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh log ln lg exp det dim ker gcd deg arg Pr mod'.split(' '));
   const SPACE = { ',': '.167em', ':': '.222em', ';': '.278em', '!': '-.167em', ' ': '.3em', quad: '1em', qquad: '2em' };
@@ -196,13 +196,14 @@ function md(s) {
   const kept = [];                                          // code and formulas are set aside: no markup inside them
   return String(s).replace(INERT, (_, code, tex) => '\u0001' + (kept.push(code != null ? `<code translate="no">${esc(code)}</code>` : math(tex)) - 1) + '\u0002')
     .replace(/\*\*([\s\S]+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^\w*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>')
     .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, t, w) => `<span class="term" role="button" tabindex="0" aria-haspopup="dialog" data-g="${esc(t.toLowerCase())}">${w || t}</span>`)
     .replace(/\{#(\d)\|([^}]+)\}/g, (_, n, w) => `<span class="tone" style="--c:${TC(+n)}">${w}</span>`)
     .replace(/\{([a-z0-9-]+)(?::([a-z0-9-]+))?\|([^}]+)\}/g, (_, id, sec, w) => `<a class="to" href="#${id}${sec ? '/s-' + sec : ''}">${w}</a>`)
     .replace(/\u0001(\d+)\u0002([.,;:!?)]*)/g, (_, k, end) => end && kept[k].startsWith('<math') ? `<span class="nb">${kept[k]}${end}</span>` : kept[k] + end);
 }
 /* The same text without markup, for titles, labels and the search */
-const plain = s => String(s ?? '').replace(INERT, (_, code, tex) => code ?? tex.replace(/\\hue\{?\d\}?(?:\{([^{}]*)\})?/g, '$1').replace(/\\(?:text|math[a-z]+)\{([^{}]*)\}/g, '$1').replace(/\s*\\mid\s*/g, ' | ').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2').replace(/\\(?:cdot|times)\b/g, '·').replace(/\\[,;! ]/g, ' ').replace(/\\([a-zA-Z]+)/g, '$1').replace(/[{}\\]/g, '')).replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, '$1').replace(/\{[#a-z0-9:-]+\|([^}]+)\}/g, '$1').replace(/\*\*|<[^>]*>/g, '');
+const plain = s => String(s ?? '').replace(INERT, (_, code, tex) => code ?? tex.replace(/\\hue\{?\d\}?(?:\{([^{}]*)\})?/g, '$1').replace(/\\(?:text|math[a-z]+)\{([^{}]*)\}/g, '$1').replace(/\s*\\mid\s*/g, ' | ').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2').replace(/\\(?:cdot|times)\b/g, '·').replace(/\\[,;! ]/g, ' ').replace(/\\([a-zA-Z]+)/g, '$1').replace(/[{}\\]/g, '')).replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, '$1').replace(/\{[#a-z0-9:-]+\|([^}]+)\}/g, '$1').replace(/\*\*|<[^>]*>/g, '').replace(/(^|[^\w*])\*([^*\n]+?)\*(?!\*)/g, '$1$2');
 const frac = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;
 
 /* ---------- code highlighting, one line at a time: comments, strings, numbers, SITE.code.keywords, SITE.code.types ---------- */

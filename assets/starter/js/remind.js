@@ -86,7 +86,7 @@ const Remind = (() => {
       el('header', {}, el('h2', {}, title), el('button', { class: 'x', type: 'button', 'aria-label': 'Not now', title: 'Not now', onclick: () => { close(); onSkip(); } }, '×')), body);
     before = document.activeElement; toasts.replaceChildren(open); return open;
   }
-  const quietPlace = () => { const n = hashParts()[0]; return lessonById(n) || ['lab', 'labs', 'forms', 'glossary'].includes(n); };
+  const quietPlace = () => { const n = hashParts()[0]; return lessonById(n) || ['lab', 'forms', 'glossary'].includes(n); };
   const busy = () => document.hidden || open || AI.open || pal.open || document.body.classList.contains('nav-open') || (document.activeElement && document.activeElement.matches('textarea,input:not([type=range]):not([type=checkbox])')) || !pop.hidden;
   /* Called at natural pauses: a page just opened, a section just finished */
   function nudge(force) {

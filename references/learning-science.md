@@ -14,16 +14,17 @@ Contents
 7. Feedback that explains
 8. Predict, then experiment
 9. Spare the working memory
-10. From the concrete case to the rule
-11. For programming
-12. Learning feels different from what it is
-13. What not to build
-14. Where the evidence disagrees
-15. Sources, and how they were checked
+10. From the concrete case to the rule, and contrasting cases
+11. Refute misconceptions directly
+12. For programming
+13. Deeper engagement and learning versus performance
+14. What not to build
+15. Where the evidence disagrees
+16. Sources, and how they were checked
 
 ## 1. Recall beats rereading
 
-Taking a test on something strengthens it more than reading it again. After five minutes rereading looked better; after two days and after a week the tested group remembered much more, although the rereaders felt more confident [1]. A meta-analysis found practice tests better than restudying and than every other comparison [2]. The benefit is larger when the answer is produced than when it is recognised [3], and it extends to questions that need inference [4].
+Taking a test on something strengthens it more than reading it again. After five minutes rereading looked better; after two days and after a week the tested group remembered much more, although the rereaders felt more confident [1]. A meta-analysis found practice tests better than restudying and than every other comparison [2], and a meta-analysis of classroom quizzing confirms these benefits generalize to authentic courses ($g = 0.50$) [47]. The benefit is larger when the answer is produced than when it is recognised [3], consistent with the generation effect across 86 studies ($d = 0.40$): producing an answer or completing a structure beats passively reading it [48]. It also extends to questions that need inference [4].
 
 **Do.** Put questions inside the text, at the end of each lesson, and in the review. Mix the kinds: type a number, order the steps, click the line, sort cases, write a function, say it aloud. Multiple choice is fine for decisions and misconceptions, but should not be the only kind.
 
@@ -65,11 +66,11 @@ Beginners learn more from studying a solved problem than from solving one withou
 
 ## 6. Let them explain
 
-Prompting learners to explain something to themselves helps (g = 0.55) [19].
+Prompting learners to explain something to themselves helps (g = 0.55) [19]. Preparing to teach ($g = 0.35$) and actually teaching ($g = 0.56$) also raise deep and delayed learning, with larger gains when the teaching is interactive (responding to questions) than one-way [49]. Both fit into a broader review of eight generative learning strategies—self-testing, self-explaining, teaching, drawing, mapping, summarizing, imagining, and enacting—that help by making learners select, organize, and integrate information [50].
 
-**Do.** After the main idea of a lesson, ask for an explanation “to a friend”, then show one good answer and the points it touches, to tick. Ask why and when, not what.
+**Do.** After the main idea of a lesson, ask for an explanation “to a friend”, then show one good answer and the points it touches, to tick. Ask why and when, not what. Where an AI tutor is connected, let it ask follow-up questions so the explanation becomes a dialogue.
 
-**Limits.** Do not put these prompts inside the steps of a worked example: see section 14.
+**Limits.** Do not put these prompts inside the steps of a worked example: see section 15.
 
 ## 7. Feedback that explains
 
@@ -95,19 +96,30 @@ New material passes through a working memory that holds very little [28]. Search
 
 **Do.**
 - Put the explanation next to what it explains: labels in the drawing, notes beside the lines of code (g = 0.63 for integrated layouts [29]).
+- Use signaling (visual cues linking key words, equations, and diagram parts): across 103 studies ($N = 12{,}201$), cues raised retention ($g = 0.53$) and transfer ($g = 0.33$) and reduced cognitive load regardless of prior knowledge [51].
 - Cut the material into pieces that the learner opens at their own speed [30].
 - Leave out what is interesting and beside the point: jokes, decorative pictures, anecdotes. They cost learning [31].
 - Name every symbol where it is used, with its unit. One idea per section. One colour per thing, everywhere.
 
-## 10. From the concrete case to the rule
+A meta-meta-analysis of 29 reviews (1,189 studies, $N = 78{,}177$) confirms these multimedia principles matter most when the material is complex and the pace is fixed; on simple, self-paced material the layout difference shrinks [52].
 
-Begin with a concrete case and move towards the general form step by step, so that the symbols have something to stand for [32].
+## 10. From the concrete case to the rule, and contrasting cases
 
-**Do.** “A program runs for 100 seconds, 20 of them cannot be split” comes before S(p) = 1 / (f + (1 − f)/p). Then come back from the rule to a new case.
+Begin with a concrete case and move towards the general form step by step, so that the symbols have something to stand for [32]. Comparing cases side by side outperforms studying single or sequential cases across 57 experiments ($d = 0.50$) [53]. Aligning the shared structure of two cases—analogical encoding—helps learners transfer the principle to new situations [54], and inspecting contrasting cases *before* the explanation (“a time for telling”) prepares them to notice the exact distinctions the rule names [55].
 
-**Limits.** This comes from a review that recommends it, not from a test of the whole sequence. Give at least two examples that look different and work the same (a decision taken here).
+**Do.** “A program runs for 100 seconds, 20 of them cannot be split” comes before S(p) = 1 / (f + (1 − f)/p). Put two contrasting cases side by side (before and after, or working and broken) before stating the general rule. Then come back from the rule to a new case.
 
-## 11. For programming
+**Limits.** Concreteness fading comes from a review that recommends it, not from a test of the whole sequence. Give at least two examples that look different and work the same (a decision taken here).
+
+## 11. Refute misconceptions directly
+
+Standard expository text often leaves false intuitions intact. A meta-analysis of 44 between-subjects comparisons ($n = 3{,}869$) found **refutation texts** improve learning over alternative texts ($g = 0.41$) [56]: they state the common misconception explicitly, refute it, and give the causal explanation that replaces it.
+
+**Do.** Write every `TRAP` block and every wrong-answer explanation as a mini refutation text: name the belief, show why it fails on a concrete case, and state the rule that holds instead.
+
+**Limits.** Helps most when learners actually hold the misconception. Deeply held beliefs still need spaced practice and prediction errors.
+
+## 12. For programming
 
 - **Predict, run, investigate, modify, make**: read and predict a program before writing one. In a study with 493 pupils the groups that worked like this did better than the control group [33].
 - **Ordering the lines** of a program (Parsons problems) took significantly less time than writing it or repairing it, with no significant difference in what was learned a week later [34].
@@ -115,22 +127,26 @@ Begin with a concrete case and move towards the general form step by step, so th
 
 The same sequence works outside programming: predict the result of an experiment, do it, ask why, change one thing, design your own.
 
-## 12. Learning feels different from what it is
+## 13. Deeper engagement and learning versus performance
 
-Physics students in active classes learned more and believed they had learned less than those in a polished lecture: the authors’ explanation is that effort feels like failure [37]. While the answer is in view, people overestimate what they will remember [38]. In an online course, more exercises went with about six times the learning of as much more reading or watching (both measured in standard deviations); this is a correlation, adjusted by the authors but not an experiment [39]. Over 225 studies in science and engineering, active learning raised exam results by 0.47 standard deviations [40].
+Not all “active” tasks produce equal learning. The ICAP framework orders cognitive engagement from weakest to strongest: **Passive** (reading), **Active** (manipulating, clicking, highlighting), **Constructive** (predicting, generating, explaining beyond what is shown), and **Interactive** (debating and revising with a partner or responsive tutor) [57]. Clicking a slider without predicting or explaining is only *Active*.
+
+Physics students in active classes learned more and believed they had learned less than those in a polished lecture: the authors’ explanation is that effort feels like failure [37]. More broadly, immediate **performance** during study does not guarantee durable **learning**: conditions that feel slower and harder (spacing, interleaving, retrieval) depress fluency today while raising retention later [58]. While the answer is in view, people overestimate what they will remember [38]. In an online course, more exercises went with about six times the learning of as much more reading or watching (both measured in standard deviations); this is a correlation, adjusted by the authors but not an experiment [39]. Over 225 studies in science and engineering, active learning raised exam results by 0.47 standard deviations [40].
+
+Self-regulated learning interventions improve achievement in higher education, but self-regulatory activity only partially mediates the gain [59]: learners benefit more from built-in schedules and concrete scaffolds than from being told to plan their own study.
 
 Overconfidence costs learning: students who judged their own answers less accurately had kept less two days later [44].
 
-**Do.** Let the learner say how sure they are before the answer appears, and show later how often “sure” was right. A guess that happened to be right returns the next day, because it was not knowledge. Tell learners, once and briefly, that the effort is the point. Never measure the site by “I liked it” or “it was clear” alone: ask what they can still do tomorrow. Estimate memory from answers and days, never from pages opened.
+**Do.** Let the learner say how sure they are before the answer appears, and show later how often “sure” was right. A guess that happened to be right returns the next day, because it was not knowledge. Pair every simulation with a prediction or generation task so learners move from *Active* to *Constructive*. Embed the review schedule instead of leaving pacing to willpower. Tell learners, once and briefly, that the effort is the point. Never measure the site by “I liked it” or “it was clear” alone: ask what they can still do tomorrow. Estimate memory from answers and days, never from pages opened.
 
-## 13. What not to build
+## 14. What not to build
 
 - **Learning styles** (“choose visual or auditory”). The review found no adequate evidence that matching the format to a preferred style helps [41]. Offer several representations to everybody, because they show different sides of the idea.
 - **Points, badges and streaks as the engine.** The average effects of gamification are positive but small, and those on motivation and behaviour are less stable in the rigorous studies [42]. A lost streak also gives people a reason to stop. Show what is remembered and what is due; do not punish an absence.
 - **Long text with one quiz at the end.** It measures what is still in short-term memory.
 - **Movement that shows nothing**: effects, decoration, a video in place of a task. See section 8.
 
-## 14. Where the evidence disagrees
+## 15. Where the evidence disagrees
 
 **Self-explanation and worked examples.** Both help, but the meta-analysis on examples in mathematics found a *smaller* effect when prompts to explain were added [16], while a careful pair of experiments that combined fading steps with prompts found medium to large gains [18]. Decision taken here: the example stays clean, and “say it in your own words” is a separate step after it.
 
@@ -138,9 +154,9 @@ Overconfidence costs learning: students who judged their own answers less accura
 
 **Immediate or delayed feedback.** Delay sometimes helps memory, but on a site for self-study a learner who leaves with a wrong idea may not return. Decision: at once.
 
-## 15. Sources, and how they were checked
+## 16. Sources, and how they were checked
 
-Each finding above was compared again on 24 December 2026 with the abstract, or with the paper where it was open. † the abstract could not be opened: the finding was compared with an account of it by the authors, their university or another paper. Except for single passages, the papers were not read in full, and nobody has judged their quality. The rules (**Do**) are conclusions drawn here, not findings. When a claim matters for somebody else, open the paper.
+Findings [1]–[46] were compared on 24 December 2026 with the abstract, or with the paper where it was open. Findings [47]–[59] were checked via bibliographic records and abstracts on 25 December 2026. † the abstract could not be opened: the finding was compared with an account of it by the authors, their university or another paper. Except for single passages, the papers were not read in full, and nobody has judged their quality. The rules (**Do**) are conclusions drawn here, not findings. When a claim matters for somebody else, open the paper.
 
 1. Roediger & Karpicke (2006). Test-enhanced learning. *Psychological Science* 17(3). doi:10.1111/j.1467-9280.2006.01693.x
 2. Adesope, Trevisan & Sundararajan (2017). Rethinking the use of tests. *Review of Educational Research* 87(3). doi:10.3102/0034654316689306
@@ -188,3 +204,16 @@ Each finding above was compared again on 24 December 2026 with the abstract, or 
 44. Dunlosky & Rawson (2012). Overconfidence produces underachievement. *Learning and Instruction* 22(4). doi:10.1016/j.learninstruc.2011.08.003
 45. Höffler & Leutner (2007). Instructional animation versus static pictures: a meta-analysis. *Learning and Instruction* 17(6). doi:10.1016/j.learninstruc.2007.09.013
 46. Berney & Bétrancourt (2016). Does animation enhance learning? A meta-analysis. *Computers & Education* 101. doi:10.1016/j.compedu.2016.06.005
+47. Yang, Luo, Vadillo, Yu & Shanks (2021). Testing (quizzing) boosts classroom learning: a systematic and meta-analytic review. *Psychological Bulletin* 147(4). doi:10.1037/bul0000309
+48. Bertsch, Pesta, Wiscott & McDaniel (2007). The generation effect: a meta-analytic review. *Memory & Cognition* 35(2). doi:10.3758/BF03193441
+49. Kobayashi (2019). Learning by preparing-to-teach and teaching: a meta-analysis. *Japanese Psychological Research* 61(3). doi:10.1111/jpr.12221
+50. Fiorella & Mayer (2016). Eight ways to promote generative learning. *Educational Psychology Review* 28(4). doi:10.1007/s10648-015-9348-9
+51. Schneider, Beege, Nebel & Rey (2018). A meta-analysis of how signaling affects learning with media. *Educational Research Review* 23. doi:10.1016/j.edurev.2017.11.001
+52. Noetel, Griffith, Delaney et al. (2022). Multimedia design for learning: an overview of reviews with meta-meta-analysis. *Review of Educational Research*. doi:10.3102/00346543211052329
+53. Alfieri, Nokes-Malach & Schunn (2013). Learning through case comparisons: a meta-analytic review. *Educational Psychologist* 48(2). doi:10.1080/00461520.2013.775712
+54. Gentner, Loewenstein & Thompson (2003). Learning and transfer: a general role for analogical encoding. *Journal of Educational Psychology* 95(2). doi:10.1037/0022-0663.95.2.393
+55. Schwartz & Bransford (1998). A time for telling. *Cognition and Instruction* 16(4). doi:10.1207/s1532690xci1604_4
+56. Schroeder & Kucera (2022). Refutation text facilitates learning: a meta-analysis of between-subjects experiments. *Educational Psychology Review* 34. doi:10.1007/s10648-021-09656-z
+57. Chi & Wylie (2014). The ICAP framework: linking cognitive engagement to active learning outcomes. *Educational Psychologist* 49(4). doi:10.1080/00461520.2014.965823
+58. Soderstrom & Bjork (2015). Learning versus performance: an integrative review. *Perspectives on Psychological Science* 10(2). doi:10.1177/1745691615569000
+59. Jansen, van Leeuwen, Janssen, Jak & Kester (2019). Self-regulated learning partially mediates the effect of self-regulated learning interventions on achievement in higher education: a meta-analysis. *Educational Research Review* 28. doi:10.1016/j.edurev.2019.100292

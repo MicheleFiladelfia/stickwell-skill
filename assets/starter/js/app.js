@@ -10,7 +10,7 @@ const link = (href, text, cls) => el('a', { href, class: cls }, text);
 const SEARCH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
 /* Pages without content do not appear */
 const FORMS = SITE.forms || 'One idea, several forms';
-const NAV = [['home', 'Home'], ['review', 'Review'], ROSETTA.length && ['forms', FORMS], Object.keys(LABS).length && ['labs', 'All simulations'], ['test', 'Test yourself'], ['progress', 'Progress'], GLOSSARY.length && ['glossary', 'Glossary'], ['settings', 'Settings']].filter(Boolean);
+const NAV = [['home', 'Home'], ['review', 'Review'], ROSETTA.length && ['forms', FORMS], ['test', 'Test yourself'], ['progress', 'Progress'], GLOSSARY.length && ['glossary', 'Glossary'], ['settings', 'Settings']].filter(Boolean);
 
 /* ---------- side navigation ---------- */
 let navNow = 'home', pageTitle = '';
@@ -65,16 +65,15 @@ function pageHome() {
     return el('a', { class: 'stop' + (S.done[l.id] ? ' done' : now(l) ? ' now' : ''), href: '#' + l.id + (S.pos[l.id] && !S.done[l.id] ? '/' + S.pos[l.id] : ''), 'aria-current': now(l) ? 'step' : null }, el('b', {}, l.title), el('span', {}, l.short), el('span', { class: 'mins' }, `${LESSONS.length > 1 ? `Lesson ${LESSONS.indexOf(l) + 1}, ` : ''}${l.mins} min`), note ? el('em', { class: S.done[l.id] ? '' : 'part' }, note[0].toUpperCase() + note.slice(1).replace(/, memory.*/, ''), S.done[l.id] && m != null ? el('i', {}, `, memory ${Math.round(m * 100)}%`) : null) : null);
   };
   const part = (l, h) => { const r = (S.read[l.id] || []).includes('s-' + h.id); return el('a', { class: 'stop' + (r ? ' done' : ''), href: `#${l.id}/s-${h.id}` }, el('b', { html: md(h.text) }), el('span', { class: 'mins' }, `${sectionMins(l)[headings(l).indexOf(h)]} min`), r ? el('em', {}, 'Read') : null); };
-  const heroLab = SITE.heroLab && !back ? el('section', { class: 'section' }, labEl(SITE.heroLab, { hero: true }, 'h2')) : '';
+  const heroLab = SITE.heroLab && !back ? labEl(SITE.heroLab, { hero: true }, 'h2') : '';
   const hours = LESSONS.reduce((a, l) => a + l.mins, 0), long = hours < 90 ? `${hours} minutes` : `${Math.round(hours / 30) / 2} hours`, nx = nextStep();
   const map = el('div', { class: 'map' }, el('div', { class: 'lanes' }, LANE_IDS.filter(k => inLane(k).length).map(k => el('div', { class: 'lane', style: '--lane:' + LANES[k].color }, el('h3', {}, LANES[k].name), LESSONS.length > 1 ? inLane(k).map(stop) : [stop(LESSONS[0]), ...headings(LESSONS[0]).map(h => part(LESSONS[0], h))]))),
     CASES.length ? el('div', { class: 'join-stop' }, el('p', {}, el('b', {}, 'At the end: ' + (CASES.length > 1 ? 'cases that need' : 'a case that needs') + ' several lessons'), 'A situation, and nobody tells you which idea applies.'), CASES.every(passed) ? el('b', {}, 'Solved') : link('#test/cases', CASES.length > 1 ? 'See the cases' : 'See the case', 'btn')) : '');
   main.replaceChildren(el('div', { class: 'page' },
-    el('section', { class: 'hero alone' + (back ? ' back' : '') }, el('div', {},
-      el('h1', {}, SITE.title), back ? todayPanel() : [el('p', { class: 'lead' }, SITE.lead), el('div', { class: 'row' }, link(nx.href, nx.text, 'btn primary'))], examPanel())),
+    el('section', { class: 'hero' + (heroLab ? '' : ' alone') + (back ? ' back' : '') }, el('div', {},
+      el('h1', {}, SITE.title), back ? todayPanel() : [el('p', { class: 'lead' }, SITE.lead), el('div', { class: 'row' }, link(nx.href, nx.text, 'btn primary'))], examPanel()), heroLab),
     el('section', { class: 'section path' }, el('h2', {}, 'Your learning path'), el('p', { class: 'lead' }, back ? `${done} of ${LESSONS.length} ${LESSONS.length > 1 ? 'lessons ' : ''}done.` : SITE.map), map,
       back ? '' : el('p', { class: 'facts' }, `${plural(LESSONS.length, 'lesson')}, about ${long}. No account: your progress stays in this browser.`)),
-    heroLab,
     !IDEAS.length ? '' : el('section', { class: 'section' }, el('h2', {}, 'Ideas that keep coming back'), el('p', { class: 'lead' }, 'When something new looks strange, ask which of these it is.'),
       el('dl', { class: 'gl ideas' }, IDEAS.map(i => el('div', {}, el('dt', {}, i.name), el('dd', {}, el('p', { html: md(i.s) }), el('ul', {}, i.at.map(([id, sec, how]) => el('li', {}, el('a', { class: 'to', href: `#${id}/s-${sec}` }, how))))))))),
     /* before the first answer only: later it would be read by nobody */
@@ -96,7 +95,7 @@ function pageLesson(l, sec) {
   S.last = l.id; S.seen[l.id] = 1; save();
   const jump = id => { const h = document.getElementById(id); if (!h) return; h.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); h.tabIndex = -1; h.focus({ preventScroll: true }); history.replaceState(null, '', `#${l.id}/${id}`); };
   const here = (id, text, cls, ...more) => el('a', { class: cls, href: `#${l.id}/${id}`, onclick: e => { e.preventDefault(); if (!e.currentTarget.closest('.secnav')) { wayBack = { hash: '', at: location.hash, y: scrollY, from: e.currentTarget, hops: 0 }; drawWayBack(); } jump(id); } }, text, ...more);
-  const body = el('div', { class: 'page lesson' }, goalsEl(l, here), warmUp(l), l.blocks.map(renderBlock));
+  const body = el('div', { class: 'page lesson' }, goalsEl(l, here), warmUp(l), l.blocks.map((b, idx) => renderBlock(b.t === 'ask' && b.q?.make != null ? { ...b, q: { ...b.q, mid: `b:${l.id}:${idx}` } } : b)));
   /* The end of a lesson: the main idea, what happens now, the way on */
   const doneBox = el('div', { class: 'fin' }), onward = el('div', { class: 'next-row' });
   const readAll = () => { S.read[l.id] = headings(l).map(h => 's-' + h.id); ticks(); };
@@ -162,18 +161,12 @@ function goalsEl(l, here) {
 }
 
 /* ---------- simulations ---------- */
-function pageLabs() {
-  main.replaceChildren(el('div', { class: 'page' }, el('h1', { class: 'pgt' }, 'All simulations'), el('p', { class: 'pgl' }, 'Every simulation from the lessons, ready for a quick experiment.'),
-    LANE_IDS.map(k => { const ls = Object.entries(LABS).filter(([, v]) => lessonById(v.lesson).lane === k); return ls.length ? [el('h2', { class: 'lane-h', style: '--lane:' + LANES[k].color }, LANES[k].name), el('dl', { class: 'gl' }, ls.map(([id, v]) => el('div', {}, el('dt', {}, link('#lab/' + id, v.title)), el('dd', { html: md(v.blurb) }))))] : []; }).flat(),
-    !programs().length ? '' : [el('h2', { class: 'lane-h', id: 'programs', style: '--lane:var(--accent)' }, 'To do yourself'), el('p', {}, 'Each lesson says what to predict, do and change.'),
-      el('dl', { class: 'gl' }, programs().map(p => el('div', {}, el('dt', {}, link(p.h, p.title)), el('dd', { html: md(p.intro) }))))]));
-}
 const programs = () => LESSONS.flatMap(l => { let sec = ''; return l.blocks.flatMap(b => { if (b.t === 'h') sec = 's-' + b.id; return b.t === 'try' ? [{ ...b, h: `#${l.id}/${sec}`, lesson: l }] : []; }); });
 
 function pageLab(id) {
-  const v = LABS[id]; if (!v) return pageLabs();
+  const v = LABS[id]; if (!v) return pageHome();
   const l = lessonById(v.lesson);
-  main.replaceChildren(el('div', { class: 'page' }, el('p', {}, link('#labs', 'All simulations')), v.bare ? [el('h1', { class: 'pgt' }, v.title), el('p', { class: 'pgl', html: md(v.blurb) })] : el('h1', { class: 'sr' }, v.title),
+  main.replaceChildren(el('div', { class: 'page' }, el('p', {}, link('#' + l.id, 'Back to ' + l.title)), v.bare ? [el('h1', { class: 'pgt' }, v.title), el('p', { class: 'pgl', html: md(v.blurb) })] : el('h1', { class: 'sr' }, v.title),
     labEl(id, {}, 'h1'), el('p', {}, 'Explained in the lesson ', link('#' + l.id, l.title), '.')));
 }
 
@@ -283,6 +276,11 @@ function pageReview(arg, id) {
 }
 
 /* ---------- test yourself ---------- */
+let studiedOnly = true;
+const studiedToggle = onchange => {
+  const inp = el('input', { type: 'checkbox', checked: studiedOnly, onchange: e => { studiedOnly = e.target.checked; parkedQuiz = null; parkedExplain = null; onchange(); } });
+  return { wrap: el('label', { class: 'chk' }, inp, 'Only lessons I’ve done'), set(v) { studiedOnly = v; inp.checked = v; } };
+};
 function pageTest(tab, id) {
   const area = el('div'), tabs = [['quiz', 'Mixed quiz'], EXPLAIN.length && ['explain', 'Explain it yourself'], CASES.length && ['cases', 'Cases']].filter(Boolean); const views = { quiz: mixedQuiz, explain: explainIt, cases: caseStudies }; if (!tabs.some(t => t[0] === tab)) tab = 'quiz';
   const show = t => { if (parkQuiz) parkQuiz(); history.replaceState(null, '', '#test/' + t); area.replaceChildren(); views[t](area); };
@@ -296,7 +294,25 @@ const CASE_OPEN = new Map();                                // a case that was b
 /* A situation, then a few decisions that follow from each other. Earlier answers stay on the page. */
 function caseStudies(area, id) {
   const c = CASES.find(x => x.id === id);
-  if (!c) return area.replaceChildren(el('dl', { class: 'gl' }, CASES.map(x => el('div', {}, el('dt', {}, link('#test/cases/' + x.id, x.title)), el('dd', {}, el('span', { html: md(x.short) }), needsFor(x), CASE_OPEN.has(x.id) || begun('case:' + x.id).get() ? el('b', {}, ' Begun: go on.') : null, S.cases[x.id] != null ? el('b', {}, ` Best result: ${S.cases[x.id]}%.`) : null)))));
+  if (!c) {
+    const listBox = el('div');
+    const drawList = () => {
+      const shown = CASES.filter(x => !studiedOnly || x.ideas.every(([l]) => met(lessonById(l))));
+      if (!shown.length) {
+        const nx = nextLesson();
+        listBox.replaceChildren(el('div', { class: 'fin' },
+          el('p', {}, 'No case has all of its lessons done yet. Finish its lessons first, or turn off “Only lessons I’ve done” to preview upcoming cases.'),
+          el('div', { class: 'row' },
+            nx ? link('#' + nx.id, 'Start: ' + nx.title, 'btn primary') : null,
+            el('button', { class: 'btn', type: 'button', onclick: () => { only.set(false); drawList(); } }, 'Show all cases'))));
+        return;
+      }
+      listBox.replaceChildren(el('dl', { class: 'gl' }, shown.map(x => el('div', {}, el('dt', {}, link('#test/cases/' + x.id, x.title)), el('dd', {}, el('span', { html: md(x.short) }), needsFor(x), CASE_OPEN.has(x.id) || begun('case:' + x.id).get() ? el('b', {}, ' Begun: go on.') : null, S.cases[x.id] != null ? el('b', {}, ` Best result: ${S.cases[x.id]}%.`) : null)))));
+    };
+    const only = studiedToggle(drawList);
+    area.replaceChildren(el('div', { class: 'row', style: 'margin-bottom:16px' }, only.wrap), listBox);
+    return drawList();
+  }
   const kept = CASE_OPEN.get(id); if (kept) return area.replaceChildren(kept);
   const mem = begun('case:' + id), was = mem.get(); let right = was ? was.right : 0; const box = el('div', { class: 'lesson case' }, el('p', { class: 'small' }, link('#test/cases', 'All cases')), el('h2', { html: md(c.title) }), c.story.map(renderBlock));
   const step = k => {
@@ -309,7 +325,7 @@ function caseStudies(area, id) {
       return;
     }
     const foot = el('div', { class: 'row', style: 'margin-top:16px' });
-    box.append(el('div', { class: 'ask' }, el('div', { class: 'tag' }, `Step ${k + 1} of ${c.steps.length}`), questionEl(c.steps[k], ok => { const at = c.steps[k].at; if (ok) right++; else if (at && lessonById(at[0])) flag(lessonById(at[0]), at[1]); countDay(); save(); mem.set({ k: k + 1, right }); const b = el('button', { class: 'btn primary', type: 'button', onclick: () => { b.remove(); step(k + 1); const x = [...$$('.q', box)].pop(); x.tabIndex = -1; x.focus({ preventScroll: true }); x.scrollIntoView({ block: 'nearest' }); } }, k + 1 < c.steps.length ? 'Go on' : 'What to take from it'); foot.append(b); b.focus({ preventScroll: true }); }), foot));
+    box.append(el('div', { class: 'ask' }, el('div', { class: 'tag' }, `Step ${k + 1} of ${c.steps.length}`), questionEl(c.steps[k].make != null ? { ...c.steps[k], mid: `c:${c.id}:${k}` } : c.steps[k], ok => { const at = c.steps[k].at; if (ok) right++; else if (at && lessonById(at[0])) flag(lessonById(at[0]), at[1]); countDay(); save(); mem.set({ k: k + 1, right }); const b = el('button', { class: 'btn primary', type: 'button', onclick: () => { b.remove(); step(k + 1); const x = [...$$('.q', box)].pop(); x.tabIndex = -1; x.focus({ preventScroll: true }); x.scrollIntoView({ block: 'nearest' }); } }, k + 1 < c.steps.length ? 'Go on' : 'What to take from it'); foot.append(b); b.focus({ preventScroll: true }); }), foot));
   };
   if (was) box.append(el('p', { class: 'muted' }, `You had answered ${was.k} of ${c.steps.length} steps, ${was.right} right.`)); CASE_OPEN.set(id, box); area.replaceChildren(box); step(was ? was.k : 0);
 }
@@ -319,22 +335,44 @@ function lanePills(set, onchange) {
 let parkedQuiz = null, parkQuiz = null;                     // a quiz stays as it was while you look at something else
 function mixedQuiz(area) {
   const set = new Set(LANE_IDS); let n = 15; const box = parkedQuiz || el('div'); parkQuiz = () => { parkedQuiz = box; }; parkQuiz();
+  const only = studiedToggle(() => { if (box.childNodes.length) go(); });
   const go = () => {
-    const known = LESSONS.filter(l => set.has(l.lane) && met(l)), pool = (known.length ? known : LESSONS.filter(l => set.has(l.lane))).flatMap(l => l.quiz.map(q => ({ ...q, ahead: !met(l), from: l.title, lid: l.id, rid: `q:${l.id}:${q.id}` })));
+    const lessons = LESSONS.filter(l => set.has(l.lane) && (!studiedOnly || met(l)));
+    if (!lessons.length) {
+      const nx = nextLesson();
+      box.replaceChildren(el('div', { class: 'fin' },
+        el('p', {}, 'You have not finished any lesson in these topics yet. Finish a lesson (or mark it as done), or turn off “Only lessons I’ve done” to try questions ahead of time.'),
+        el('div', { class: 'row' },
+          nx ? link('#' + nx.id, 'Start: ' + nx.title, 'btn primary') : null,
+          el('button', { class: 'btn', type: 'button', onclick: () => { only.set(false); go(); } }, 'Include unstudied lessons'))));
+      return;
+    }
+    const pool = lessons.flatMap(l => l.quiz.map(q => ({ ...q, ahead: !met(l), from: l.title, lid: l.id, rid: `q:${l.id}:${q.id}` })));
     const items = shuffle(pool).slice(0, n), few = items.length < n && el('p', { class: 'small muted' }, `${items.length} questions so far: every lesson you study adds its own.`);
     const sum = log => { const by = new Map(); log.forEach(({ q, ok }) => { const e = by.get(q.lid) || [0, 0]; e[1]++; if (ok) e[0]++; by.set(q.lid, e); }); return el('div', { class: 'tbl', html: '<table><thead><tr><th>Lesson</th><th>Right</th></tr></thead><tbody>' + [...by].sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([id, e]) => `<tr><td><a href="#${id}">${esc(lessonById(id).title)}</a>${[...new Set(log.filter(x => !x.ok && x.q.lid === id).map(x => x.q.rid))].map(r => ITEM.get(r)).filter((i, k, a) => i && a.findIndex(j => j.sec === i.sec) === k).map(i => `<br><a class="to small" style="font-weight:400" href="${hrefOf(i)}">Reread “${esc(i.secName)}”</a>`).join('')}</td><td>${e[0]} of ${e[1]}</td></tr>`).join('') + '</tbody></table>' }); };
     box.replaceChildren(few || '', quizEl(items, { onAnswer: quizNote, summary: sum, doneLabel: 'Same questions again' }), el('p', { style: 'margin-top:16px' }, el('button', { class: 'btn quiet', type: 'button', onclick: go }, 'New set of questions')));
     box.scrollIntoView({ block: 'nearest' }); $('.q', box)?.focus({ preventScroll: true });
   };
-  area.append(lanePills(set), el('div', { class: 'row', style: 'margin-bottom:24px' }, segEl([[10, '10 questions'], [15, '15'], [25, '25']], n, v => { n = +v; }, 'How many'), el('button', { class: 'btn primary', type: 'button', onclick: go }, 'Start')), box);
+  area.append(lanePills(set), el('div', { class: 'row', style: 'margin-bottom:24px;align-items:center' }, segEl([[10, '10 questions'], [15, '15'], [25, '25']], n, v => { n = +v; }, 'How many'), only.wrap, el('button', { class: 'btn primary', type: 'button', onclick: go }, 'Start')), box);
 }
 let parkedExplain = null;                                   // the card stays as it was while you read in the lesson
 function explainIt(area) {
-  if (parkedExplain) return area.append(...parkedExplain);
+  if (parkedExplain && parkedExplain.only === studiedOnly) return area.append(...parkedExplain.nodes);
   const set = new Set(LANE_IDS); const box = el('div'); let last = null;
-  const nextQ = () => { const pool = EXPLAIN.filter(o => set.has(lessonById(o.lesson).lane) && o !== last); if (!pool.length) return last; const lo = Math.min(...pool.map(o => S.explain[o.id] ?? -1)); return pick(pool.filter(o => (S.explain[o.id] ?? -1) <= lo + .01)); };
+  const eligible = () => EXPLAIN.filter(o => { const l = lessonById(o.lesson); return set.has(l.lane) && (!studiedOnly || met(l)); });
+  const nextQ = () => { const all = eligible(); if (!all.length) return null; const pool = all.length > 1 ? all.filter(o => o !== last) : all; const lo = Math.min(...pool.map(o => S.explain[o.id] ?? -1)); return pick(pool.filter(o => (S.explain[o.id] ?? -1) <= lo + .01)); };
   const draw = () => {
-    const o = last = nextQ(), L = laneOf(o.lesson), les = lessonById(o.lesson), n = EXPLAIN.filter(x => S.explain[x.id] != null).length;
+    const o = last = nextQ();
+    if (!o) {
+      const nx = nextLesson();
+      box.replaceChildren(el('div', { class: 'fin' },
+        el('p', {}, 'You have not finished any lesson with explanation prompts in these topics yet. Finish a lesson first, or turn off “Only lessons I’ve done” to try them ahead of time.'),
+        el('div', { class: 'row' },
+          nx ? link('#' + nx.id, 'Start: ' + nx.title, 'btn primary') : null,
+          el('button', { class: 'btn', type: 'button', onclick: () => { only.set(false); draw(); } }, 'Include unstudied lessons'))));
+      return;
+    }
+    const L = laneOf(o.lesson), les = lessonById(o.lesson), n = EXPLAIN.filter(x => S.explain[x.id] != null).length;
     const bot = el('div', { class: 'bot' }), notes = draftOf('e:' + o.id, el('textarea', { class: 'inp', 'aria-label': 'Your notes', placeholder: 'Say it aloud as if you were explaining it to a friend, or write a few lines here.' }));
     const mid = el('div', { class: 'pad' }, notes);
     const card = el('article', { class: 'fc', style: '--lane:' + L.color }, el('div', { class: 'top' }, el('span', {}, les.title), el('span', { style: 'margin-left:auto' }, `${n} of ${EXPLAIN.length} tried`)), el('div', { class: 'qq', style: 'flex:none', tabindex: -1, html: md(o.q) }), mid, bot);
@@ -343,19 +381,28 @@ function explainIt(area) {
       const sc = el('span', { role: 'status', style: 'font-weight:600' }), rub = el('ul', { class: 'rubric' }, o.points.map(p => el('li', {}, el('label', {}, el('input', { type: 'checkbox', onchange: upd }), el('span', { html: md(p) })))));
       function upd() { const k = $$('input:checked', rub).length; const f = S.explain[o.id] = k / o.points.length; if (k || counted) { if (!counted) { counted = true; countDay(iid); } S.cards[iid] = plan(before, f > .99 ? 3 : f >= .6 ? 2 : f >= .3 ? 1 : 0); } save(); sc.textContent = `${k} of ${o.points.length} points covered` + (k ? `, comes back ${inDays(S.cards[iid].due - today())}` : ''); }
       const h = el('h2', { tabindex: -1 }, 'Tick what your explanation covered'); mid.append(h, rub, el('p', {}, sc), el('h2', {}, 'One way to explain it'), el('p', { style: 'margin:0;max-width:68ch', html: md(o.answer) }));
-      h.focus({ preventScroll: true }); upd(); bot.replaceChildren(el('button', { class: 'btn primary', type: 'button', onclick: () => { notes.used(); if (!counted) { countDay(iid); S.cards[iid] = plan(before, 0); save(); refreshCounts(); } draw(); $('.fc', box).scrollIntoView({ block: 'nearest' }); $('.qq', box).focus({ preventScroll: true }); } }, 'Next question'), el('a', { class: 'btn quiet', href: '#' + les.id, onclick: leaveFor }, 'Open the lesson'));
+      h.focus({ preventScroll: true }); upd(); bot.replaceChildren(el('button', { class: 'btn primary', type: 'button', onclick: () => { notes.used(); if (!counted) { countDay(iid); S.cards[iid] = plan(before, 0); save(); refreshCounts(); } draw(); $('.fc', box)?.scrollIntoView({ block: 'nearest' }); $('.qq', box)?.focus({ preventScroll: true }); } }, 'Next question'), el('a', { class: 'btn quiet', href: '#' + les.id, onclick: leaveFor }, 'Open the lesson'));
     };
     bot.append(...[el('button', { class: 'btn primary', type: 'button', onclick: reveal }, 'Compare'), aiTools('notes', o, notes), el('button', { class: 'btn quiet', type: 'button', onclick: draw }, 'Another question')].filter(Boolean));
     box.replaceChildren(card);
   };
-  parkedExplain = [lanePills(set, draw), box]; area.append(...parkedExplain); draw();
+  const only = studiedToggle(() => { parkedExplain = { only: studiedOnly, nodes }; draw(); });
+  const nodes = [lanePills(set, draw), el('div', { class: 'row', style: 'margin-bottom:16px' }, only.wrap), box];
+  parkedExplain = { only: studiedOnly, nodes }; area.append(...nodes); draw();
 }
 /* ---------- glossary ---------- */
 const GL = new Map(); GLOSSARY.forEach(g => [g.term, ...(g.aliases ||= [])].forEach(t => GL.set(t.toLowerCase(), g)));
 function pageGlossary(term = '') {
+  const sorted = [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term, 'en', { sensitivity: 'base' }));
+  const count = el('p', { class: 'small muted', role: 'status', style: 'margin:-.5rem 0 1rem' });
   const dl = el('dl', { class: 'gl' }), none = el('p', { class: 'muted', hidden: true }, 'No term matches.');
-  const draw = q => { const r = GLOSSARY.filter(g => (g.term + ' ' + g.aliases.join(' ') + ' ' + g.def).toLowerCase().includes(q)); none.hidden = r.length > 0; dl.replaceChildren(...r.map(g => el('div', {}, el('dt', {}, g.term), el('dd', {}, el('span', { html: md(g.def) + ' ' }), link('#' + g.lesson, lessonById(g.lesson).title))))); };
-  main.replaceChildren(el('div', { class: 'page' }, el('h1', { class: 'pgt' }, 'Glossary'), el('p', { class: 'pgl' }, 'Terms with a dotted underline in the lessons open the same definitions.'), el('input', { class: 'inp search', type: 'search', value: term, placeholder: 'Filter terms', 'aria-label': 'Filter terms', oninput: e => draw(e.target.value.trim().toLowerCase()) }), none, dl));
+  const draw = q => {
+    const r = sorted.filter(g => (g.term + ' ' + g.aliases.join(' ') + ' ' + g.def).toLowerCase().includes(q));
+    count.textContent = q ? `${r.length} of ${sorted.length} ${sorted.length === 1 ? 'term' : 'terms'}` : `${sorted.length} ${sorted.length === 1 ? 'term' : 'terms'}`;
+    none.hidden = r.length > 0;
+    dl.replaceChildren(...r.map(g => el('div', {}, el('dt', {}, g.term), el('dd', {}, el('span', { html: md(g.def) + ' ' }), link('#' + g.lesson, lessonById(g.lesson).title)))));
+  };
+  main.replaceChildren(el('div', { class: 'page' }, el('h1', { class: 'pgt' }, 'Glossary'), el('p', { class: 'pgl' }, 'Terms with a dotted underline in the lessons open the same definitions.'), el('input', { class: 'inp search', type: 'search', value: term, placeholder: 'Filter terms', 'aria-label': 'Filter terms', oninput: e => draw(e.target.value.trim().toLowerCase()) }), count, none, dl));
   draw(term.toLowerCase());
 }
 let popFrom = null;
@@ -433,10 +480,10 @@ function route() {
   if (name === 'main') return;
   runCleanups(); hidePop(); closeNav(); Remind.close(); AI.leave();
   const back = wayBack && wayBack.hash === (location.hash || '#home') ? wayBack : null;
-  const l = lessonById(name), pages = { home: pageHome, labs: pageLabs, lab: () => pageLab(arg), forms: () => pageForms(arg), review: () => pageReview(arg, arg2), progress: () => arg === 'reminders' ? pageSettings(arg) : pageProgress(arg), settings: () => pageSettings(arg), test: () => pageTest(arg, arg2), glossary: () => pageGlossary(arg) };
+  const l = lessonById(name), pages = { home: pageHome, lab: () => pageLab(arg), forms: () => pageForms(arg), review: () => pageReview(arg, arg2), progress: () => arg === 'reminders' ? pageSettings(arg) : pageProgress(arg), settings: () => pageSettings(arg), test: () => pageTest(arg, arg2), glossary: () => pageGlossary(arg) };
   const place = !first && !byLink && !l ? PLACE.get(location.hash) : 0; scrollTo(0, 0);
   if (l) pageLesson(l, arg); else (pages[name] || pageHome)();
-  const nav = l ? name : name === 'lab' ? 'labs' : pages[name] ? name : 'home';
+  const nav = l ? name : name === 'lab' && LABS[arg] ? LABS[arg].lesson : pages[name] ? name : 'home';
   drawSide(nav); const c = $('[aria-current=page]', side); if (c) { const r = c.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) side.scrollTop += r.top - innerHeight / 2; }
   const t = l ? l.title : name === 'lab' && LABS[arg] ? LABS[arg].title : (NAV.find(n => n[0] === nav) || [])[1];
   pageTitle = nav === 'home' ? NAME : t + ', ' + NAME; setTitle(); drawWayBack();
@@ -456,7 +503,7 @@ document.addEventListener('click', e => { if (!linked) return; linked = false; c
 AI.start(); route(); paintBar(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintBar);
 /* On the web the site can be installed and works without a connection. Not from a double click or a local server */
 if (location.protocol === 'https:') { document.head.append(el('link', { rel: 'manifest', href: 'manifest.webmanifest' }), el('link', { rel: 'apple-touch-icon', href: 'icon-180.png' })); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); }
-onOtherTab = fresh => { parkedReview = null; reviewedElsewhere(); if (fresh) { OPENED.clear(); CASE_OPEN.clear(); } applyLook(S.look); refreshCounts(); if (navNow === 'settings') route(); };        // the switches on that page belong to the old state
+onOtherTab = fresh => { parkedReview = null; reviewedElsewhere(); if (fresh) { OPENED.clear(); CASE_OPEN.clear(); parkedQuiz = null; parkedExplain = null; } applyLook(S.look); refreshCounts(); if (navNow === 'settings') route(); };        // the switches on that page belong to the old state
 /* the page may stay open for days: when you come back to it, bring it up to date */
 let day = today();
 document.addEventListener('visibilitychange', () => { if (document.hidden || day === today()) return; day = today(); regroup(); refreshCounts(); if (navNow === 'home') route(); });

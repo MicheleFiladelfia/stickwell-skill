@@ -10,6 +10,7 @@
 - **Published or private:**
 - **Complete, or only what they do not know:**
 - **Test before the path:** no, or its date. Known: … Shaky: … New: … Left out because of it: …
+- **Coding exercises (if applicable):** no, or yes (<language>, desktop-only small snippets)
 - **Decided by the user:** …  **Assumed by me:** …
 - **Path approved by the user:** date, and what they changed. Nothing is built before this
 
@@ -56,7 +57,13 @@ Collect them here while you read. Once a lesson exists, they move into its `clai
 - **Questions:** goal → kind → numbers (never those of the example)
 - **After the simulation the learner has seen that:** …
 
-## 6. Log
+## 6. Verification matrix
+
+| Lesson | check_content (err/warn) | blind_test | second fact-check | labs visual check | page_check (1280/375, L/D) |
+|---|---|---|---|---|---|
+| 1. | | | | | |
+
+## 7. Log
 
 | Date | Done | Open questions, unconfirmed, next |
 |---|---|---|

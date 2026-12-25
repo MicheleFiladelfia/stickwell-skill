@@ -1,7 +1,9 @@
 /* What belongs to more than one lesson. Leave a list empty and its page disappears. */
 'use strict';
 
-/* Glossary. In a text, [[prevalence]] or [[prevalence|the shown words]] opens the definition. */
+/* Glossary: include EVERY technical term, keyword, acronym, law, or named method used in the course
+   (not only the few most important ones), with aliases for plurals, abbreviations, and synonyms.
+   In a text, [[prevalence]] or [[prevalence|the shown words]] opens the definition at first use. */
 GLOSSARY.push(
   { term: 'Prevalence', lesson: 'base-rates', def: 'The share of people with the condition in the population you test, before any result. Also called base rate or prior.', aliases: ['base rate'] },
   { term: 'Sensitivity', lesson: 'base-rates', def: 'P(positive | condition). In machine learning: recall.', aliases: ['recall'] },

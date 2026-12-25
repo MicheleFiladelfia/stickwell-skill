@@ -23,6 +23,7 @@ window.pageCheck = async () => {
     const wide = document.scrollingElement.scrollWidth - innerWidth;
     if (wide > 1) { const e = [...document.querySelectorAll('main *')].filter(x => x.getBoundingClientRect().right > innerWidth + 1 && !x.closest('.tbl,.code,.formula,.secnav,.list')).pop(); add('wider than the screen', e ? name(e) : wide + 'px'); }
     if (innerWidth < 640) document.querySelectorAll('.code').forEach(e => { if (seen(e) && e.scrollWidth > e.clientWidth + 1) add('cut off', name(e)); });
+    document.querySelectorAll('.written .code').forEach(e => { if (!seen(e)) return; const t = e.textContent || ''; if (/\$[^\s$][^$]*\$|\\[a-zA-Z]{2,}/.test(t) || e.scrollWidth > e.clientWidth + 1) add('broken text', 'prose rendered as code in ' + name(e)); });
     const ids = [...document.querySelectorAll('[id]')].map(e => e.id); ids.filter((x, i) => ids.indexOf(x) !== i).forEach(x => add('id used twice', x));
     for (const a of ['aria-controls', 'aria-labelledby', 'aria-describedby', 'aria-activedescendant']) document.querySelectorAll(`[${a}]`).forEach(e => e.getAttribute(a).split(/\s+/).forEach(i => { if (i && !document.getElementById(i)) add('points at nothing', `${name(e)} ${a}`); }));
     const hs = [...document.querySelectorAll('main :is(h1,h2,h3,h4)')].filter(seen).map(h => +h.tagName[1]);
@@ -49,7 +50,7 @@ window.pageCheck = async () => {
   const go = async h => { page = h; location.hash = '#' + h; await wait(320); look(); if (h === 'home') path(); };
   /* the learning path is the first thing on the home page after the title: every lesson, in order */
   const path = () => { const m = document.querySelector('main .hero + .path .map'), to = m && [...m.querySelectorAll('a.stop')].map(a => a.hash.slice(1).split('/')[0]); if (!m) return add('learning path', 'not at the top of the home page'); const gone = LESSONS.filter(l => !to.includes(l.id)); if (gone.length) add('learning path', 'without ' + gone.map(l => l.id).join(', ')); };
-  for (const h of ['home', 'review', ...(ROSETTA.length ? ['forms'] : []), 'labs', 'test', ...(EXPLAIN.length ? ['test/explain'] : []), ...CASES.map(c => 'test/cases/' + c.id), 'progress', 'settings', 'glossary', ...LESSONS.map(l => l.id)]) await go(h);
+  for (const h of ['home', 'review', ...(ROSETTA.length ? ['forms'] : []), 'test', ...(EXPLAIN.length ? ['test/explain'] : []), ...CASES.map(c => 'test/cases/' + c.id), 'progress', 'settings', 'glossary', ...LESSONS.map(l => l.id)]) await go(h);
   /* every question, answered as somebody with a keyboard does: afterwards the focus must be on something, and the next question on the screen */
   const drawn = () => new Promise(r => { const t = setTimeout(r, 400); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); })); });      // the page moves in the next frame: go on only after it
   const press = async (b, box) => { b.focus({ preventScroll: true }); b.click(); await wait(20); await drawn(); if (box && document.activeElement === document.body) add('focus lost', `after “${b.textContent.trim().slice(0, 24)}”`); };
@@ -57,6 +58,7 @@ window.pageCheck = async () => {
     const all = s => [...box.querySelectorAll(s)], num = box.querySelector('.nline input'), check = () => all('.commit button, .row > .btn.primary')[0];
     if (num) { num.value = '1'; num.dispatchEvent(new Event('input', { bubbles: true })); }
     else if (box.querySelector('.editor')) return false;                      // written code: try it by hand
+    else if (box.querySelector('.code-phone')) await press(box.querySelector('.code-phone button'), box);      // phone fallback: skip cleanly
     else if (box.querySelector('.bank')) { for (let k = 0; k < 40 && box.querySelector('.bank .piece'); k++) await press(box.querySelector('.bank .piece')); if (check()) await press(check()); const up = box.querySelector('.built .up'); if (up && !box.classList.contains('done')) await press(up); }      // the second attempt needs another order
     else if (box.querySelector('.gap')) all('select.gap').forEach(s => { s.value = s.options[1].value; s.dispatchEvent(new Event('change', { bubbles: true })); });
     else if (box.querySelector('textarea') && !box.querySelector('.ai-form')) { box.querySelector('textarea').value = 'my version, with something in it'; await press(all('.btn')[0], box); all('.rubric input').forEach(x => x.click()); }

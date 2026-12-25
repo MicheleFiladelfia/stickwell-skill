@@ -420,10 +420,17 @@ function readNumber(text) {
    Two attempts: the first wrong one tells you how far you were right. */
 /* Focus, and scroll only if it lies outside the window */
 const see = x => { x.focus({ preventScroll: true }); x.scrollIntoView({ block: 'nearest' }); };
+/* Decide whether text is source code when q.prose is omitted.
+   Prose markup (formulas, inline code, bold) never belongs in raw code blocks, so treat it as prose. */
+function looksLikeCode(s) {
+  const t = String(s ?? '');
+  if (t.search(INERT) >= 0 || /\*\*[^*\n]+\*\*/.test(t)) return false;
+  return /(?:;\s*$|\{\s*$|^\s*\}|\b(?:function|const|let|var|def|class|return|SELECT|INSERT|UPDATE|DELETE|CREATE|FROM|WHERE|import|export|#include|#pragma)\b|^\s*(?:for|while|if|elif|else)\b.*:\s*$|=>|::|!=|==|<=|>=|^\s{2,}\S)/m.test(t);
+}
 function orderEl(q, box, finish, commit) {
   const all0 = [...q.order, ...(q.extra || [])].map(s => ({ s })); let pieces, built = [], tries = 0, bad = -1;
   do pieces = shuffle(all0); while (q.order.length > 1 && pieces.filter(p => q.order.includes(p.s)).every((p, k) => p.s === q.order[k]));   // never the answer itself
-  if (q.prose == null) q = { ...q, prose: !all0.some(p => /[;{}=<>]|\w\(|^\s{2,}/m.test(p.s)) };                       // notes, dates and steps are no program
+  if (q.prose == null) q = { ...q, prose: !all0.some(p => looksLikeCode(p.s)) };                       // notes, dates and steps are no program
   const src = s => q.prose ? md(s) : s.split('\n').map(l => `<span class="pl">${hlLine(l) || ' '}</span>`).join('');
   const bank = el('div', { class: 'bank' }), prog = el('ol', { class: 'built', 'aria-label': q.prose ? 'Your order' : 'Your program' }), msg = el('p', { class: 'small', role: 'status' });
   const row = commit(conf => {
@@ -485,7 +492,7 @@ function sortEl(q, box, finish, commit) {
    The learner writes, compares with one good version, and ticks what theirs has. A connected AI can check it too.
    What was written stays in S.own, on the progress page. In the text it comes back into its field, in a quiz it does not */
 function writeEl(q, box, finish) {
-  const prose = q.prose ?? !/[;{}=<>]|\w\(|\n/.test(q.solution), t = el('textarea', { class: 'inp' + (prose ? '' : ' src'), maxlength: 4000, rows: Math.max(4, q.solution.split('\n').length + 1), spellcheck: String(prose), 'aria-label': 'Your version', placeholder: 'Write it here…' }), msg = el('p', { class: 'small msg', role: 'status' }); const key = q.rid || 'w:' + plain(q.q).slice(0, 80); t.value = !q.rid && S.own[key]?.t || q.write || ''; draftOf(key, t);
+  const prose = q.prose ?? !looksLikeCode(q.solution), t = el('textarea', { class: 'inp' + (prose ? '' : ' src'), maxlength: 4000, rows: Math.max(4, q.solution.split('\n').length + 1), spellcheck: String(prose), 'aria-label': 'Your version', placeholder: 'Write it here…' }), msg = el('p', { class: 'small msg', role: 'status' }); const key = q.rid || 'w:' + plain(q.q).slice(0, 80); t.value = !q.rid && S.own[key]?.t || q.write || ''; draftOf(key, t);
   const compare = el('button', { class: 'btn primary', type: 'button', onclick: () => {
     if (!t.value.trim() || t.value.trim() === q.write.trim()) { msg.textContent = 'Write your version first, even if you are not sure of it.'; return t.focus(); }
     msg.remove(); row.remove(); t.used(); t.readOnly = true; S.own[key] = { q: q.q, t: t.value.trim().slice(0, 4000), d: today() }; save();
@@ -511,30 +518,75 @@ function runTests(code, tests, then) {
     t = setTimeout(() => end({ error: 'It ran for 3 seconds without an end. Look for a loop that never stops.' }), 3000); w.postMessage({ code, tests });
   } catch (e) { end({ error: String(e) }); }
 }
+const LANG_NAME = { js: 'JavaScript', javascript: 'JavaScript', ts: 'TypeScript', typescript: 'TypeScript', py: 'Python', python: 'Python', python3: 'Python', sql: 'SQL', sqlite: 'SQL', sqlite3: 'SQL', cpp: 'C++', 'c++': 'C++', cc: 'C++', c: 'C', java: 'Java', go: 'Go', rust: 'Rust', rs: 'Rust', bash: 'Bash', sh: 'Shell', ruby: 'Ruby', rb: 'Ruby' };
+const hasLocalRunner = () => !!$('meta[name=ai-local]');
+const isPhoneCode = () => matchMedia('(max-width:640px),(pointer:coarse)').matches;
 function makeEl(q, box, finish) {
   const value = v => typeof v === 'number' || v === undefined ? String(v) : JSON.stringify(v), start = q.make.replace(/^\n+|\s+$/g, '');
-  const ed = el('textarea', { class: 'code editor', 'aria-label': 'Your code', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', wrap: 'off', rows: Math.max(6, start.split('\n').length + 2) }); ed.value = start;
-  const rows = q.tests.map(([call, want, say]) => el('li', {}, el('span', { class: 'm', 'aria-hidden': 'true' }), say ? el('span', { html: md(say) }) : el('span', {}, el('code', {}, call), ' should give ', el('code', {}, value(want))), el('span', { class: 'got small' })));
+  const lang = String(q.lang || 'js').toLowerCase(), langLabel = LANG_NAME[lang] || lang.toUpperCase();
+  const isJS = lang === 'js' || lang === 'javascript', exId = q.rid || q.mid || '';
+  const canRun = isJS || (hasLocalRunner() && !!exId);
+  const rows = q.tests.map(([call, want, say]) => el('li', {}, el('span', { class: 'm', 'aria-hidden': 'true' }), say ? el('span', { html: md(say) }) : el('span', {}, el('code', {}, call), ' → ', el('code', {}, value(want))), el('span', { class: 'got small' })));
+
+  /* Desktop web only: keep phone/touch learners unblocked without showing a cramped code editor */
+  if (isPhoneCode()) {
+    const sol = el('details', {}, el('summary', {}, 'Show a solution'), codeEl(q.solution, 'One solution'));
+    const skip = el('button', { class: 'btn', type: 'button', onclick: () => { skip.remove(); finish(true, `Skipped on phone — try this ${langLabel} snippet on a computer.`, undefined, 'Skipped on phone'); } }, 'Skip on phone');
+    box.append(el('div', { class: 'code-phone' },
+      el('p', {}, el('b', {}, `Coding exercise (${langLabel}).`), ' Best done on a computer with a keyboard.'),
+      el('ul', { class: 'tests' }, rows),
+      el('div', { class: 'row' }, skip),
+      sol));
+    return;
+  }
+
+  const mac = /Mac/.test(navigator.platform || '');
+  const head = el('div', { class: 'code-head' }, el('span', { class: 'lang' }, langLabel), el('span', { class: 'small muted' }, canRun ? `Tab indents · Esc leaves · ${mac ? '⌘' : 'Ctrl'}+Enter runs` : 'Tab indents · Esc leaves'));
+  const ed = el('textarea', { class: 'code editor', 'aria-label': `Your ${langLabel} code`, spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', wrap: 'off', rows: Math.max(6, start.split('\n').length + 2) }); ed.value = start;
   const msg = el('p', { class: 'small msg', role: 'status' }), log = el('pre', { class: 'out', hidden: true, 'aria-label': 'What your code printed' });
-  const stop = ok => { ed.used(); ed.disabled = true; bar.remove(); finish(ok); box.append(el('details', { open: !ok }, el('summary', {}, 'One solution'), codeEl(q.solution, 'One solution'))); };
-  const go = () => {
-    run.disabled = true; msg.textContent = 'Running…';
-    runTests(ed.value, q.tests, r => {
-      run.disabled = false; if (document.activeElement === document.body) run.focus({ preventScroll: true }); give.hidden = false; log.hidden = !(r.log || []).length; log.textContent = (r.log || []).join('\n');
-      if (r.error) { msg.textContent = r.error; rows.forEach(li => { li.className = ''; $('.m', li).textContent = ''; $('.got', li).textContent = ''; }); return; }
-      r.out.forEach((o, k) => { rows[k].className = o.ok ? 'ok' : 'no'; $('.m', rows[k]).textContent = o.ok ? '✓' : '×'; $('.got', rows[k]).textContent = o.ok || q.tests[k][2] ? '' : `It gives ${o.got}.`; });
-      const n = r.out.filter(o => o.ok).length; msg.textContent = `${n} of ${r.out.length} tests pass.`; if (n === r.out.length) stop(true);
-    });
+  const stop = (ok, helped) => { ed.used(); ed.disabled = true; bar.remove(); finish(ok, '', undefined, helped); box.append(el('details', { open: !ok }, el('summary', {}, 'One solution'), codeEl(q.solution, 'One solution'))); };
+  const handleResult = r => {
+    run.disabled = false; if (document.activeElement === document.body) run.focus({ preventScroll: true }); give.hidden = false; log.hidden = !(r.log || []).length; log.textContent = (r.log || []).join('\n');
+    if (r.error) { msg.textContent = r.error; rows.forEach(li => { li.className = ''; $('.m', li).textContent = ''; $('.got', li).textContent = ''; }); return; }
+    r.out.forEach((o, k) => { rows[k].className = o.ok ? 'ok' : 'no'; $('.m', rows[k]).textContent = o.ok ? '✓' : '×'; $('.got', rows[k]).textContent = o.ok || q.tests[k][2] ? '' : `Got ${o.got}`; });
+    const n = r.out.filter(o => o.ok).length; msg.textContent = `${n} of ${r.out.length} tests pass.`; if (n === r.out.length) stop(true);
   };
-  const run = el('button', { class: 'btn primary', type: 'button', onclick: go }, 'Run the tests'), give = el('button', { class: 'link-btn', type: 'button', hidden: true, onclick: () => stop(false) }, 'Show a solution');
-  const bar = el('div', { class: 'row' }, run, el('button', { class: 'btn quiet', type: 'button', onclick: () => { ed.value = start; ed.used(); ed.focus(); } }, 'Start again'), give);
+  const go = () => {
+    if (!canRun) return;
+    run.disabled = true; msg.textContent = 'Running…';
+    if (isJS) return runTests(ed.value, q.tests, handleResult);
+    fetch('/code/run', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ai': '1' }, body: JSON.stringify({ id: exId, code: ed.value }) })
+      .then(async res => { const d = await res.json().catch(() => null); if (!res.ok) throw new Error(d?.error || `Runner returned ${res.status}.`); return d; })
+      .then(handleResult)
+      .catch(e => handleResult({ error: e.message || 'Could not reach the local runner.' }));
+  };
+  const run = el('button', { class: 'btn primary', type: 'button', onclick: go }, 'Run the tests');
+  const copyBtn = el('button', { class: 'btn quiet', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(ed.value); copyBtn.textContent = 'Copied'; setTimeout(() => { copyBtn.textContent = 'Copy code'; }, 1400); } catch (e) {} } }, 'Copy code');
+  const give = el('button', { class: 'link-btn', type: 'button', hidden: canRun, onclick: () => stop(canRun ? false : true, canRun ? undefined : 'Self-checked without local runner') }, canRun ? 'Show a solution' : 'Show a solution & continue');
+  const note = !canRun ? el('p', { class: 'small muted' }, `Open this site with Open.command (Mac) or Open.bat (Windows) to run ${langLabel} tests automatically.`) : null;
+  const bar = el('div', { class: 'row' }, canRun ? run : null, el('button', { class: 'btn quiet', type: 'button', onclick: () => { ed.value = start; ed.used(); ed.focus(); } }, 'Start again'), copyBtn, give);
   ed.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); return (bar.querySelector('button:not([hidden])') || give).focus(); }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const s = ed.selectionStart, en = ed.selectionEnd, v = ed.value;
+      if (!e.shiftKey && s === en) { ed.setRangeText('  ', s, en, 'end'); }
+      else {
+        const lineStart = v.lastIndexOf('\n', s - 1) + 1;
+        const block = v.slice(lineStart, en);
+        const lines = block.split('\n').map(l => e.shiftKey ? l.replace(/^ {1,2}/, '') : '  ' + l);
+        const next = lines.join('\n');
+        ed.setRangeText(next, lineStart, en, 'select');
+      }
+      ed.dispatchEvent(new Event('input'));
+      return;
+    }
     if (e.key !== 'Enter') return;
     if (e.metaKey || e.ctrlKey) { e.preventDefault(); return go(); }
-    const line = ed.value.slice(0, ed.selectionStart).split('\n').pop(), pad = line.match(/^\s*/)[0] + (/[{([]\s*$/.test(line) ? '  ' : ''); if (pad) { e.preventDefault(); ed.setRangeText('\n' + pad, ed.selectionStart, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input')); }
+    const line = ed.value.slice(0, ed.selectionStart).split('\n').pop(), pad = line.match(/^\s*/)[0] + (/[{([:]\s*$/.test(line) ? '  ' : ''); if (pad) { e.preventDefault(); ed.setRangeText('\n' + pad, ed.selectionStart, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input')); }
   });
-  draftOf('m:' + (q.rid || '') + plain(q.q).slice(0, 80), ed);
-  box.append(ed, el('ul', { class: 'tests' }, rows), msg, log, bar);
+  draftOf('m:' + exId + plain(q.q).slice(0, 80), ed);
+  box.append(head, ed, el('ul', { class: 'tests' }, rows), msg, log, note || '', bar);
 }
 const askEl = (q, tag = q.make != null || q.write != null || q.order || q.fill || q.lines ? 'Your turn' : 'Predict before you read on') => el('div', { class: 'ask' }, el('div', { class: 'tag' }, tag), questionEl(q));
 
@@ -646,7 +698,11 @@ const STEPS = ({ title, lesson, blurb, label = 'Step', unit, bars, flow, loop, f
 const SLIDERS = ({ title, lesson, blurb, inputs, results, plot, limit, say }) => ({ title, lesson, blurb, mount(host) {
   const v = Object.fromEntries(Object.entries(inputs).map(([k, x]) => [k, x[3]])), first = { ...v }, out = el('div', { role: 'status' }), pic = el('div', { style: 'margin-bottom:.9rem' }), [name, f, unit] = results[0], P = plot && inputs[plot];
   const curve = w => Array.from({ length: 101 }, (_, i) => P[1] + (P[2] - P[1]) * i / 100).map(x => [x, f({ ...w, [plot]: x })]), moved = () => Object.keys(v).some(k => k !== plot && v[k] !== first[k]), of = (n, u) => n + (u ? ', ' + u : '');
-  const paint = plot && lineChart(pic, () => { const now = curve(v), old = moved() ? curve(first) : null; return { xl: of(P[0], P[5]), yl: of(name, unit), ymax: Math.max(0, ...now.concat(old || []).map(p => p[1]), limit ? limit[0] : 0) * 1.1, series: [{ name: old ? 'now' : limit ? name : '', color: TC(0), pts: now }, ...(old ? [{ name: 'at the start', color: 'var(--ink3)', pts: old, ref: true }] : []), ...(limit ? [{ name: limit[1], color: 'var(--t1)', pts: [[P[1], limit[0]], [P[2], limit[0]]], ref: true }] : [])], mark: [v[plot], f(v), TC(0)] }; });
+  const paint = plot && lineChart(pic, () => {
+    const now = curve(v), base = moved() ? curve(first) : null, old = base && now.some((p, i) => Math.abs(p[1] - base[i][1]) > 1e-9) ? base : null;
+    const lim = limit ? (typeof limit[0] === 'function' ? limit[0](v) : limit[0]) : null;
+    return { xl: of(P[0], P[5]), yl: of(name, unit), ymax: Math.max(0, ...now.concat(old || []).map(p => p[1]), lim ?? 0) * 1.1, series: [{ name: old ? 'now' : limit ? name : '', color: TC(0), pts: now }, ...(old ? [{ name: 'at the start', color: 'var(--ink3)', pts: old, ref: true }] : []), ...(limit ? [{ name: limit[1], color: 'var(--t1)', pts: [[P[1], lim], [P[2], lim]], ref: true }] : [])], mark: [v[plot], f(v), TC(0)] };
+  });
   const draw = () => { if (paint) paint(); out.replaceChildren(kpis(results.map(([n, g, u, d = 2]) => [amount(+g(v).toFixed(d), u), n])), say ? el('div', { class: 'verdict', html: md(say(v)) }) : ''); };
   host.append(el('div', { class: 'ctl' }, Object.entries(inputs).map(([k, [n, min, max, value, step = 1, u]]) => sliderEl(n, { min, max, step, value, show: x => amount(x, u), set: x => { v[k] = x; draw(); } }))), pic, out); draw();
 } });

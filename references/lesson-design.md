@@ -29,7 +29,7 @@ And one line that ties it to the course: **the question that the lesson leaves o
 
 Typical size: 4 to 9 sections, 20 to 55 minutes; one or two predictions; for each main method an example and a “your turn”; one to three simulations or animations; one or two answers in the learner’s own words (`write`), about different things; 6 to 11 quiz questions. A short lesson has 3 to 5 sections, 15 to 25 minutes and 4 to 6 quiz questions. A TRY adds about 8 minutes.
 
-Every lesson needs goals, a question before the main surprise, an example with a “your turn” if there is a method, a simulation or animation (section 7), a quiz, cards, real applications (REAL), and the list of its claims. The last lesson, also when it is the only one, has a TRY. Everything else (challenges, IDEAS, ROSETTA) only where the subject asks for it: a short course can do without. The checker estimates the minutes.
+Every lesson needs goals, a question before the main surprise, a worked example (`EX`) with a “your turn” (`YOU`) for **each distinct method or calculation** (not one example for the whole lesson), a `WALK` when teaching from a multi-step artifact (code, proof, clause, derivation), a simulation or animation (section 7), at least one `challenge` for every lesson with a `LAB`, a quiz, cards, real applications (REAL), and the list of its claims. Do not overuse `still:` to excuse sections that describe a change, trade-off, or visual mechanism. The last lesson, also when it is the only one, has a TRY. Everything else (`IDEAS`, `ROSETTA`) only where the subject asks for it: a short course can do without, while `IDEAS` is strongly recommended for multi-lesson courses as the recurring conceptual compass on the home page. The checker estimates the minutes.
 
 ## 2. The rhythm of a section
 
@@ -49,7 +49,7 @@ Short, technical, human.
 
 **Short.** Start with the point. One statement per sentence. Delete announcements (“in this section we will”), evaluations (“crucial”, “powerful”), repetitions, transitions that carry no logic, and stories beside the point. When a table or a formula says it, do not say it again in prose. Then read once more and cut again: a first draft usually loses a third without losing information.
 
-**Technical.** Use the terms of the field, exactly, and always the same one for the same thing. Define a term at first use, in one sentence, then rely on it. One word, one meaning: where “high” is a pitch, a wave is “large”. Words of the trade that look like everyday words are terms too: “proof” and “crumb” in baking. Do not swap a term for an everyday word, and do not leave out a condition to make a statement smoother. An analogy may introduce a mechanism, never replace it, and it says where it fails.
+**Technical.** Use the terms of the field, exactly, and always the same one for the same thing. Define a term at first use, in one sentence, then rely on it. Add **every** domain term, keyword, acronym, law, or named method introduced or used in the lesson to `GLOSSARY` (with `aliases` for plurals, abbreviations, and synonyms, and `[[term]]` at first use), not just a handful of headline terms. One word, one meaning: where “high” is a pitch, a wave is “large”. Words of the trade that look like everyday words are terms too: “proof” and “crumb” in baking. Do not swap a term for an everyday word, and do not leave out a condition to make a statement smoother. An analogy may introduce a mechanism, never replace it, and it says where it fails.
 
 **For this learner.** The brief decides what is technical enough. If a goal does not need the term, the formula or the calculation, say the fact in a sentence, or leave it out. One name less is worth more than one definition more.
 
@@ -77,12 +77,16 @@ Short, technical, human.
 
 ## 4. Worked examples
 
+- Give each distinct method or calculation its own worked example (`EX`) and “your turn” (`YOU`).
+- **Process and decision worked examples:** `EX` is not only for numerical calculations. Use it for reasoning and decision procedures (diagnosing a failure, setting a boundary, classifying a case, choosing a rule) where the step headings state the reusable general questions or strategy the learner can apply to any new case.
 - Step titles are the plan (“Count false positives”), not the calculation (“5% of 900”). They are visible from the start, so that the learner can try each step before opening it.
 - One new idea per step, with its reason if it is not obvious. A step that the learner must repeat is also said as a rule, conversions of units included.
 - End with what is easy to miss, in one sentence.
 - Clean numbers: attention belongs to the method.
 - Follow with the same kind of problem and other numbers. Otherwise the example was only read.
 - No “explain why” prompt inside the example (learning-science.md, section 14). Put it after.
+
+**Contrasting anti-patterns (`TABS`).** Alongside a worked example, use `TABS` to put three or four plausible-looking mistakes side by side (“all look right at first glance; each fails for a different reason”) so learners practice spotting subtle rule violations.
 
 ## 5. Questions
 
@@ -110,6 +114,10 @@ Short, technical, human.
 
 **Mixed kinds.** At most half of the quiz questions are options. Producing an answer trains more than recognising it.
 
+**Prose vs code.** In `write` and `order`, text containing formulas or markup is rendered as prose automatically. If a prompt mixes text and code, set `prose: true` or `prose: false` explicitly.
+
+**Small-snippet coding (`make`).** Use only when the learner opted in during the brief and the goal requires writing code. Keep each snippet focused and short (5–25 lines: one function, query, or small block) with 3–6 tests including edge cases, tucking boilerplate/imports into `setup`. The editor is **desktop web only**: on phones and touch devices the engine hides it and offers a penalty-free skip (plus solution view), so never rely solely on `make` without conceptual checks alongside it.
+
 **Variation.** The quiz asks the ideas of the text with other stories and numbers. If recognising the example is enough, it tests memory of the example. For every method let the page choose the numbers or the case (`vary`): in the review the learner meets the method again, not the result. Where nothing is calculated, `vary` picks one of three or four situations that need the same reason: the same question word for word is soon answered by its look.
 
 ## 6. Feedback
@@ -120,7 +128,7 @@ Short, technical, human.
 Weak: *“Wrong. The correct answer is 64%.”*
 Good: *“That is the sensitivity, P(positive | disease). The PPV conditions the other way round.”*
 
-One or two sentences. No blame, no cheering. A hint asks the question that leads to the answer, it does not reveal half of it.
+One or two sentences. No blame, no cheering. A hint asks the question that leads to the answer, it does not reveal half of it. For `num` questions, anticipate at least two specific wrong calculations or formulas in `no` (explaining how the learner arrived there). For `lines` questions, comment on at least two plausible wrong lines in `no`.
 
 ## 7. Simulations
 
@@ -136,23 +144,36 @@ One or two sentences. No blame, no cheering. A hint asks the question that leads
 | chance, a sample, a rare event | draw a hundred times and watch the share settle |
 | something to hear or to see | change one element and compare |
 
-**When not.** Complete the sentence: “After this, the learner has seen that ___.” If you cannot, or if a table shows the same, make a table or a drawing, and write the reason into `still`: `still: { lesson: '…' }`, or for one section `{ section: '…' }`. “Not a scientific subject” is no reason. Neither is decoration one for having it: movement that shows nothing costs attention.
+**When not.** Complete the sentence: “After moving [control], the learner has seen [visual change] when [condition].” If you cannot, or if the sentence is really “has read that…”, or if a table shows the same, redesign the simulation or make a table/drawing and write the reason into `still`: `still: { lesson: '…' }`, or for one section `{ section: '…' }`. “Not a scientific subject” is no reason. Neither is decoration one for having it: movement that shows nothing costs attention.
+
+**Four checks for every simulation:**
+1. **Visual cause and effect:** Moving *every* control visibly changes the drawing, chart, or diagram itself—never only a number or verdict sentence below it.
+2. **Phenomenon over formula:** Show the mechanism or failure mode directly (spatial layout, contrasting states, motion, distortion, queue, balance), not a generic curve when a diagram makes the cause obvious at a glance.
+3. **Cross a turning point:** Control ranges must span at least one qualitative shift (works → fails, dominant → reversed, balanced → overloaded) so the learner discovers where behavior flips.
+4. **“Has seen”, not “has read”:** If removing the verdict text would leave the learner unable to tell what changed, rebuild the visual representation.
+
+**Build custom simulations when they teach better.** Do **not** limit yourself to the `STEPS` and `SLIDERS` presets. Building bespoke, custom visual simulations (`mount(host, opts)`) tailored specifically to the topic—with SVG, Canvas, interactive grids, state machines, or step-by-step traces—is allowed and **strongly recommended** whenever a custom interactive representation illuminates the mechanism better than a preset.
+
+**High-impact simulation archetypes** (adapt to any subject):
+1. **Break it / Broken vs Correct:** Let the learner manipulate or step through the system to trigger the failure mode or paradox, then toggle (`segEl`) to the fixed/correct version to see what prevents it.
+2. **Compare strategies on the same case:** Hold the scenario fixed and switch between two to four policies, methods, or models (`segEl` / `selectEl`) to see visually and quantitatively why one fails where another succeeds.
+3. **One reusable engine with presets (`opts`):** Build one deep visual simulator and call `LAB('id', { ... })` with different presets across lessons instead of building several shallow throwaway widgets.
 
 What it computes or shows is a claim like any other: the model has a source or is derived in the lesson, and the values it starts with are real or called invented.
 
 - The question stands above it, and the learner has committed to an answer.
 - One to three controls, each with a visible effect.
 - It opens in a neutral state: the worked example, or zero.
-- A sentence below interprets the current state and changes with it (“False positives dominate: the group without the disease is 99 times as large”).
+- A **multi-state diagnostic verdict** below interprets the current state and changes with it—recognise three or four distinct regimes or failure modes of the model, not a flat binary good/bad message (“False positives dominate: the group without the disease is 99 times as large”).
 - Processes: `playEl` gives play, pause, back, forward and a slider. It never starts by itself, and each step says what happens.
 - Test the model with known results and extreme values. State its simplifications.
 - On a phone the control and what it changes are on the screen together.
 - Keyboard, phone, both themes, reduced motion. Colour is never the only sign.
-- Reuse it in the review as a challenge (“bring the efficiency below 50%, in two ways”).
+- **Reuse it in the review as a challenge:** every lesson with a `LAB` includes at least one `challenge` framing a “predict first, then test” task (“bring the efficiency below 50%, in two ways”).
 
 For data charts, follow the dataviz skill if it is available.
 
-**Structure** (an order, a chain of causes, parts, sizes, a course) has ready-made pictures: the table in [starter.md](starter.md), section 4, says which one. Most simulations too: `STEPS` and `SLIDERS`, section 8 there.
+**Structure** (an order, a chain of causes, parts, sizes, a course) has ready-made pictures: the table in [starter.md](starter.md), section 4, says which one. Use `STEPS` and `SLIDERS` only when a simple sequence or pure curve genuinely fits; otherwise build a custom `mount` simulation—see [starter.md](starter.md), section 8.
 
 **Drawings** (FIG) for what has a shape or a place. Labels stand in the drawing, next to what they name. The caption says what to look at, not what it is. A picture without a task or an explanation goes.
 
@@ -160,7 +181,7 @@ For data charts, follow the dataviz skill if it is available.
 
 **WALK**: code, proof, contract or text on one side, steps on the other; each step highlights its lines. Order the steps by idea, not from top to bottom. “Test me” hides the explanations.
 
-**TRY**: in the last lesson always, elsewhere where it fits: a program to run, a measurement, a text to write. Steps: *Predict, Run, Investigate, Modify, Make*. The expected result stays closed until asked for, and is a claim: from a source, or from your own run with the same file that the learner gets, with the numbers and the machine. If you can do neither, ask what they observe and predict nothing.
+**TRY**: in the last lesson always, elsewhere where it fits: a program to run, a measurement, a text to write. Use `make` for short in-site snippet drills, and use `TRY`—ideally backed by a ready-to-use `practice/` folder (starter files, datasets, texts, programs, or build commands)—whenever the learner benefits from real experiments, measurements, or tool use outside the browser. Steps: *Predict, Run, Investigate, Modify, Make*. The expected result stays closed until asked for, and is a claim: from a source, or from your own run with the same file that the learner gets, with the numbers and the machine. If you can do neither, ask what they observe and predict nothing.
 
 ## 9. Cards, own words, cases
 
@@ -170,7 +191,7 @@ For data charts, follow the dataviz skill if it is available.
 
 **Each thing once.** A card, a question in the text, one in the quiz and an explanation with the same answer are one question asked four times. What the learner explains in their own words needs no card that asks the same. The return with another case is not repetition: that is what `vary` is for.
 
-**Cases** combine lessons: one after every three or four, and one at the end. A situation as it arrives in practice (measurements, a complaint, a wrong suspicion), then three to five decisions that build on each other. Do not name the lesson: recognising it is the exercise. Close with what to take from it.
+**Cases** combine lessons: one after every three or four, and one at the end. A situation as it arrives in practice (measurements, a complaint, a wrong suspicion), then three to five decisions that build on each other. Prefer **progressive evidence**: after step 1, step 2 reveals the updated measurement, outcome, or next symptom that exposes a deeper layer of the problem, rather than asking four static questions on an unchanging paragraph. Do not name the lesson: recognising it is the exercise. Close with what to take from it.
 
 **REAL**: two or three real applications in every lesson, and one habit to take from them. They come after the learner has used the idea: in the section where it fits, or at the end.
 
@@ -179,6 +200,7 @@ For data charts, follow the dataviz skill if it is available.
 - **From different fields**, and from more than one country where the subject allows it, if possible one close to this learner. One of them a failure, where somebody ignored the idea, if there is one: successes alone make every method look safe.
 - **In subjects without a method**, such as history: what still works this way, or who later used, copied or cited it.
 - **With a source** in `claims`, one for each case. Search for the case first and write afterwards. The maker’s own story is not enough: find an independent or technical account, and check that the idea really worked there. A celebrated case can have failed. If you find only one that holds, show one.
+- **Test the habit actively:** tie the lesson’s `habit` to at least one realistic diagnostic or transfer question (in `quiz`, `cards`, or `write`) so the learner practices applying it in spaced repetition rather than only reading `REAL`.
 
 ## 10. The last read
 

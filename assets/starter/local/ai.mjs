@@ -18,11 +18,14 @@ import vm from 'node:vm';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { collectExercises, runExercise, availableRuntimes } from './code.mjs';
 
 const ROOT = fs.realpathSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const { aiPrompt, aiPromptText } = vm.runInNewContext(read('js/ai-prompt.js') + ';({ aiPrompt, aiPromptText })');
 const SITE = vm.runInNewContext(read('js/content/site.js') + ';({ name: SITE.name, key: SITE.key })');
+let codeData = { exercises: new Map(), runners: {} };
+try { codeData = collectExercises(ROOT); } catch (e) { console.error('Could not load coding exercises:', e.message); }
 
 /* The progress is saved for an address, so each site keeps its own port for ever */
 const arg = k => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1]; };
@@ -127,7 +130,28 @@ function file(url, res) {
   if (real === path.join(ROOT, 'index.html')) body = body.toString().replace(/<meta charset[^>]*>/i, m => m + '\n<meta name="ai-local" content="1">');
   res.writeHead(200, { ...SAFE, 'content-type': /^(text|application\/(json|manifest))/.test(type) ? type + '; charset=utf-8' : type, 'cache-control': 'no-cache' }); res.end(body);
 }
+let codeRunning = 0;
+async function runCodeReq(req, res) {
+  let size = 0; const parts = [];
+  for await (const d of req) { size += d.length; if (size > 65536) return end(res, 413, 'Too long.'); parts.push(d); }
+  let b; try { b = JSON.parse(Buffer.concat(parts)); } catch (e) { return end(res, 400, 'Bad JSON.'); }
+  const id = typeof b.id === 'string' ? b.id : '', ex = codeData.exercises.get(id);
+  if (!ex) return end(res, 404, 'Unknown exercise.');
+  if (codeRunning >= 2) return end(res, 429, 'Two snippets are already running.');
+  codeRunning++;
+  try {
+    const out = await runExercise(ex, typeof b.code === 'string' ? b.code : '', codeData.runners);
+    return end(res, 200, JSON.stringify(out), { 'content-type': 'application/json', 'cache-control': 'no-store' });
+  } finally { codeRunning--; }
+}
+
 const same = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+function checkLocalAuth(req, res) {
+  const mine = (req.headers.cookie || '').split(/;\s*/).some(c => c.startsWith(COOKIE + '=') && same(c.slice(COOKIE.length + 1), SECRET)), from = req.headers['sec-fetch-site'];
+  if ((req.headers.origin && req.headers.origin !== ORIGIN) || (from && from !== 'same-origin') || req.headers['x-ai'] !== '1') { end(res, 403, 'Only the page of this program can ask.'); return false; }
+  if (!mine) { end(res, 401, 'Open the site with the link that the program printed in the terminal.'); return false; }
+  return true;
+}
 const server = http.createServer((req, res) => {
   /* the name in the request must be ours: a foreign domain that points to 127.0.0.1 is turned away */
   if (req.headers.host === `localhost:${PORT}` && req.method === 'GET') return end(res, 302, '', { location: ORIGIN + '/' });
@@ -136,11 +160,15 @@ const server = http.createServer((req, res) => {
   const k = url.searchParams.get('k');
   if (req.method === 'GET' && url.pathname === '/' && k) return same(k, SECRET) ? end(res, 302, '', { location: '/', 'set-cookie': `${COOKIE}=${SECRET}; HttpOnly; SameSite=Strict; Path=/` }) : end(res, 302, '', { location: '/' });
   if (url.pathname.startsWith('/ai/')) {
-    const mine = (req.headers.cookie || '').split(/;\s*/).some(c => c.startsWith(COOKIE + '=') && same(c.slice(COOKIE.length + 1), SECRET)), from = req.headers['sec-fetch-site'];
-    if ((req.headers.origin && req.headers.origin !== ORIGIN) || (from && from !== 'same-origin') || req.headers['x-ai'] !== '1') return end(res, 403, 'Only the page of this program can ask.');
-    if (!mine) return end(res, 401, 'Open the site with the link that the program printed in the terminal.');
+    if (!checkLocalAuth(req, res)) return;
     if (req.method === 'GET' && url.pathname === '/ai/status') return status().then(s => end(res, 200, JSON.stringify(s), { 'content-type': 'application/json', 'cache-control': 'no-store' }));
     if (req.method === 'POST' && url.pathname === '/ai/ask' && req.headers.origin === ORIGIN && /^application\/json/.test(req.headers['content-type'] || '')) return ask(req, res).catch(e => { end(res, 500, 'The program failed: ' + e.message); });
+    return end(res, 404, 'Not found.');
+  }
+  if (url.pathname.startsWith('/code/')) {
+    if (!checkLocalAuth(req, res)) return;
+    if (req.method === 'GET' && url.pathname === '/code/status') return end(res, 200, JSON.stringify(availableRuntimes(codeData.runners)), { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    if (req.method === 'POST' && url.pathname === '/code/run' && req.headers.origin === ORIGIN && /^application\/json/.test(req.headers['content-type'] || '')) return runCodeReq(req, res).catch(e => { end(res, 500, 'The runner failed: ' + e.message); });
     return end(res, 404, 'Not found.');
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return end(res, 405, 'Not allowed.');

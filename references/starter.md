@@ -25,7 +25,7 @@ cp -R <skill>/assets/starter <new-folder>
 1. `js/content/site.js`: name, key, title, lead, lanes, code words.
 2. `index.html`: `<title>`, description, the name in `.brand`, and one `<script>` line for each lesson, in the order of study. The same name and description in `manifest.webmanifest`. Then `css/theme.css` and `icon.svg` ([design.md](design.md)).
 3. Read the example for its rhythm and feedback, then delete it: `01-base-rates.js`, the lab in `js/labs.js`, the entries in `shared.js`, `heroLab` in `site.js`.
-4. Write one lesson, then run `node <skill>/scripts/check_content.mjs <new-folder>`. Errors are broken references, wrong numbers and missing parts. Warnings are weak feedback, more than 200 words without an activity, sentences over 32 words, filler: repair them too, unless the text is better as it is.
+4. Write one lesson, then run `node <skill>/scripts/check_content.mjs <new-folder> --strict`. Errors are broken references, wrong numbers and missing parts. Warnings are weak feedback, dead or non-visual simulation controls, raw Markdown syntax, more than 200 words without an activity, sentences over 32 words, filler: repair them too, unless the text is better as it is. `--strict` exits non-zero on warnings as well.
 
 Interface and lessons are in English.
 
@@ -41,7 +41,7 @@ Interface and lessons are in English.
 | `js/components.js` | building blocks, questions, charts, sliders |
 | `js/memory.js`, `js/remind.js` | when something comes back, and how |
 | `js/look.js`, `js/settings.js` | what the learner can change: colours, fonts, size, spacing, theme, exam, reminders |
-| `js/ai.js`, `js/ai-prompt.js`, `local/ai.mjs` | the AI: [ai.md](ai.md) |
+| `js/ai.js`, `js/ai-prompt.js`, `local/ai.mjs`, `local/code.mjs` | the AI ([ai.md](ai.md)) and the local multi-language snippet runner |
 | `js/app.js`, `css/style.css` | pages, structure and components |
 | `css/theme.css` | the look: colour, headline face, corners |
 | `manifest.webmanifest`, `sw.js`, `icon.svg`, `icon-*.png` | installing, offline use, icon. The pictures come from `make_icons.mjs`: [phone.md](phone.md) |
@@ -55,7 +55,7 @@ Lessons are data, without logic: a new kind of activity becomes a block that eve
 
 ```js
 addLesson({
-  id: 'laws',                              // not the name of a page: home, review, forms, lab, labs, test, progress, settings, glossary, main
+  id: 'laws',                              // not the name of a page: home, review, forms, lab, test, progress, settings, glossary, main
   lane: 'basics', title: '…', mins: 40,
   short: 'one line for the map and the top of the lesson: topics, not results', idea: 'the lesson in two sentences, shown after the quiz',
   leads: 'the question this lesson leaves open, for the next one to answer',   // shown at the end, and as the reason to go on. Not in the last lesson
@@ -64,7 +64,7 @@ addLesson({
   blocks: [ H('Heading', 'speedup'), P('…'), … ],
   quiz: [ { id: 'baseline', sec: 'speedup', …question } ],
   cards: [ { id: 'limit', sec: 'speedup', q: '…', a: '…' } ],
-  challenges: [ { lab: 'curve', sec: 'speedup', q: '…', a: '…' } ],   // optional
+  challenges: [ { lab: 'curve', sec: 'speedup', q: '…', a: '…' } ],   // at least one per lesson with a LAB: brings the simulation back in review
   sums: [['what it is', 64, () => 80 / 125 * 100]],                    // numbers in the texts, with their unit left out: the checker recomputes them and looks for them there
   checked: 'YYYY-MM-DD',                                               // the day on which you compared the claims with their sources
   second: 'YYYY-MM-DD: who else opened the sources, how many, what was corrected',   // the second reader. Leave it out if there was none: the checker says so, and you tell the user
@@ -97,7 +97,7 @@ addLesson({
 | `WALK({ title, intro, code, steps: [{ h, lines: [1, [3, 5]], d }] })` | source and explanation side by side |
 | `TABS([{ name, s, code }])` | variants of one thing |
 | `LAB(id, opts)` | a simulation |
-| `TRY({ title, cmd, files, intro, steps: [[word, text, what you see]] })` | something to do outside the site. Inside a section that has a question or a card, not under a heading of its own |
+| `TRY({ title, cmd, files, intro, steps: [[word, text, what you see]] })` | something to do outside the site—can point to ready-to-use files in a `practice/` folder (distinct from in-site `make` snippets). Inside a section that has a question or a card, not under a heading of its own |
 | `REAL([[where, what, url, name]], habit)` | real applications, in every lesson: who used the idea and what came of it. Each with a source in `claims` |
 | `RAW(html)` | last resort; scripts do not run in it |
 
@@ -134,7 +134,7 @@ A new block needs a constructor, a case in `renderBlock`, its style, and, if the
 { q, code: 'x = ①', fill: [['right', 'wrong']], no: { wrong: 'why not' }, why }         // gaps ① to ⑥, the right one first
 { q, sort: ['Group A', 'Group B'], items: [['a case', 0, 'why it is an A'], …], why }   // four or more cases that look alike
 { q, fig: { svg or src, alt }, spots: [[24, 50, 'Valve'], …], a: 0, no: ['', 'about 1'], why }   // places in percent of width and height; a fourth element says where it is, for people who cannot see: 'left of the pump'
-{ q, make: 'function sum(xs) {\n}', tests: [['sum([1, 2])', 3], …], solution: '…', why }         // JavaScript, runs in the page
+{ q, make: 'function sum(xs) {\n}', lang: 'js', setup: '', tests: [['sum([1, 2])', 3], …], solution: '…', why }   // small snippet, desktop-only. lang: js (default, in-browser), ts, py, sql, cpp, c, java, go, rust, ruby, bash, or custom via SITE.runners + harness
 { q, write: 'SELECT ', solution: 'SELECT …', points: ['joins on the customer id', …], why }   // anything the page cannot run: a query, a clause, a formula, a paragraph
 ```
 
@@ -144,19 +144,19 @@ A new block needs a constructor, a case in `renderBlock`, its style, and, if the
 - A test of `make` can check the method: `['/power\\(/.test(String(power).split("{").slice(1).join())', true, 'it calls itself']`. The third part is what the learner reads.
 - `prose: true` beside `code`, in questions and in `WALK`, shows a contract, a poem or a letter as a text with numbered lines instead of a program. Keep one clause to a line.
 - **In the learner’s own words there is one form, `write`**: in the text, in the quiz, wherever somebody explains, justifies or decides. Older sites also have `SAY`, `EXPLAIN` and `situation`, which asked the same in other clothes. The engine still shows them, and the checker names them: do not use them in a new lesson.
-- `order` shows its pieces as code if they look like code: `prose: true` or `false` decides otherwise.
-- `make` accepts numbers, strings, lists and objects as results. The checker runs the tests: they must fail with the starting code and pass with the solution. For other languages, and for every goal that says “write” or “explain why”, use `write`, in the quiz too, because only quiz questions return: the learner writes, compares with your version and ticks the points; a connected AI can check it. Each point has to be visible in the text, and says what does not count (“a number of rounds, not ‘reasonable’”). What the learner wrote is kept on the progress page, to copy or save. `order`, `fill` and `lines` prepare for it, they do not replace it.
+- `order` and `write` automatically treat text containing LaTeX or markup (`$…$`, `‹…›`, `**…**`) as prose rather than code; set `prose: true` or `false` explicitly whenever a prompt mixes text and code.
+- `make` accepts numbers, strings, lists and objects as results (with `1e-9` float tolerance). JavaScript runs directly in a browser Web Worker; other languages (`ts`, `py`, `sql`, `cpp`, `c`, `java`, `go`, `rust`, `ruby`, `bash`, or any custom language configured in `SITE.runners` with optional `harness` containing `{{CODE}}`) run locally through `local/code.mjs` when the site is opened with `Open.command` / `Open.bat`. On phones/touch devices `make` shows the tests and a penalty-free skip button instead of the editor. `check_content.mjs` verifies both starter failure and solution pass across all installed runtimes (warning cleanly if a compiler/runtime is missing). For non-executable prompts or conceptual explanations, use `write`: the learner writes, compares with your version and ticks the points; a connected AI can check it. Each point has to be visible in the text, and says what does not count (“a number of rounds, not ‘reasonable’”). What the learner wrote is kept on the progress page, to copy or save. `order`, `fill` and `lines` prepare for it, they do not replace it.
 - Put `spots` beside the labels of a drawing, not on them, and leave the answer out of the drawing.
 
 ## 6. Markup inside texts
 
-`‹code›` · `$formula$` · `**bold**` · `[[term]]` or `[[term|shown words]]` for the glossary · `{lesson:section|words}` or `{lesson|words}` for links. After a link the learner gets a button that leads back. `{#1|words}`, and `\\hue{1}{…}` in a formula, underline a part in the colour `TC(1)` of a drawing: [design.md](design.md), section 4. HTML also works in texts, so write `&lt;` for a literal `<` outside `‹…›`.
+`‹code›` · `$formula$` · `**bold**` · `*italic*` · `[[term]]` or `[[term|shown words]]` for the glossary · `{lesson:section|words}` or `{lesson|words}` for links. After a link the learner gets a button that leads back. `{#1|words}`, and `\\hue{1}{…}` in a formula, underline a part in the colour `TC(1)` of a drawing: [design.md](design.md), section 4. HTML also works in texts, so write `&lt;` for a literal `<` outside `‹…›`. Do **not** use Markdown backticks `` `…` `` (use `‹…›`) or `$$…$$` (use `$…$` inline or `FORM('$…$', note)` for a display formula): `check_content.mjs` warns on both.
 
 **Formulas** are a subset of LaTeX, turned into MathML without a library: Greek letters, `\frac \binom \sqrt`, `^ _ '`, `\sum \prod \int \lim`, `\left( … \right)`, `\vec \hat \bar \dot`, `\mathbf \mathbb \mathcal \text`, arrows and relations, and the environments `matrix pmatrix bmatrix vmatrix cases aligned`. An unknown command is an error in the checker. In a JavaScript string every backslash is written twice: `'$\\frac{1}{n}$'`. Amounts such as $5 and $10 stay as they are.
 
 ## 7. Shared material
 
-The comments in `js/content/shared.js` give the formats of `GLOSSARY` (`{ term, lesson, def, aliases: [] }`), `CASES`, `ROSETTA` (one idea in several forms) and `IDEAS`. An empty list removes its page from the menu.
+The comments in `js/content/shared.js` give the formats of `GLOSSARY` (`{ term, lesson, def, aliases: [] }`), `CASES`, `ROSETTA` (one idea in several forms) and `IDEAS`. An empty list removes its page from the menu. Populate `GLOSSARY` with **every** technical term, keyword, acronym, law, or named method used across the course (not just the top few), with `aliases` for plurals, abbreviations, and synonyms and `[[term]]` at first use; the Glossary page sorts entries alphabetically with a live count.
 
 **Cases** are the milestones of the course: when all lessons named in `ideas` are done, the case becomes the next step on the home page, before the next lesson. `at: ['lesson', 'section']` on a step says what it needs: a mistake there brings that section back tomorrow. A case below 60% is offered once more after three days.
 
@@ -171,7 +171,7 @@ LABS.curve = { title: '…', lesson: 'laws', blurb: 'the question, in one or two
     host.append(el('div', { class: 'ctl' }, sliderEl('Workers', { min: 1, max: 64, value: p, set: v => { p = v; draw(); } })), out); draw(); } };
 ```
 
-**Most simulations need no drawing code.** Fill in one of these two; write a `mount` of your own only when neither can show the idea.
+**Choose the right tool:** `STEPS` and `SLIDERS` are convenience shortcuts, **not** a ceiling. Writing custom visual `mount(host, opts)` simulations tailored specifically to the subject—using SVG, Canvas, interactive grids, `traceEl`, `ganttEl`, `playEl`, `.split`, `segEl` broken-vs-correct toggles, and reusable `opts` presets—is **strongly recommended** whenever the idea is spatial, geometric, structural, comparative, or has a visible failure mode. Use `STEPS` for simple discrete step sequences, and `SLIDERS` only for pure curve trade-offs where *every* slider moves the plotted curve, marker, or dynamic `limit: [v => …, 'label']`.
 
 ```js
 LABS.water = STEPS({ title, lesson, blurb, flow: ['Sea', 'Vapour', 'Cloud', 'Rain'], loop: true,      // the place that moves on: number of the step, or several
@@ -182,13 +182,13 @@ LABS.loan = SLIDERS({ title, lesson, blurb,
   inputs: { rate: ['Interest rate', 0.5, 10, 3, 0.1, '%'], years: ['Term', 5, 40, 20, 1, 'years'] },  // name, least, most, start, step, unit
   results: [['a month', v => pay(v.rate, v.years), '€', 0]],                                          // name, formula, unit, decimals
   plot: 'years',                                                                                      // draws the first result along this input; after a change the first curve stays, dashed
-  limit: [900, 'what you can pay'],                                                                   // optional: the line that decides
+  limit: [900, 'what you can pay'],                                                                   // optional: a constant number or a function v => number drawn as a dashed line
   say: v => v.years > 25 ? '**A long term** …' : '…' });                                              // what this state means
 ```
 
 Helpers for your own: `el(tag, attributes, …children)`, `sliderEl(label, { min, max, step, value, set, show: x => x + ' %' })`, `selectEl(label, [[value, text], …], value, set)`, `segEl([[value, text], …], value, set, label)` (choice of a few), `kpis([[number, label], …])`, `lineChart(host, () => ({ series, xl, yl, ymax, label, mark }))`, `ganttEl` (bars over time) and `traceEl` (one program or two actors, step by step, with their state, such as a call stack), `playEl(n, i => { draw step i; return 'what happens now'; }, { label, show, ms })` (any animation, with play, pause, steps and slider): formats above their code in `components.js`, `fmt`, `clamp`, `shuffle`, `TC(i)` (colour of thing number i). Class `verdict`, with `good`, `bad` or `warn`, holds the sentence that says what the state means. `onLeave(f)` stops timers when the page changes.
 
-Keep the model separate from the drawing: a pure function from parameters to numbers can be tested with Node.
+Keep the model separate from the drawing: a pure function from parameters to numbers can be tested with Node. Use the built-in `.split` class (`el('div', { class: 'split' }, visual, panel)`) for side-by-side desktop layouts that stack cleanly on mobile, and do not hardcode narrow `max-width` caps (like `480px`) on simulation SVGs or canvases.
 
 ## 9. The review
 
@@ -207,6 +207,7 @@ The quiz finishes a lesson, if it went well (60%) or once the missed questions w
 - While reading, a small card sometimes asks about an earlier lesson, at a pause between two sections, at most every 12 minutes. It waits as a button and covers nothing. Three refusals in a row silence it until tomorrow. It shares its clock with the questions of the AI, so that only one of them asks.
 - **An exam** is optional: the learner enters its date in the settings. The pauses stay as they are, and in the last 3 to 14 days, depending on how much was studied, everything comes once more, even if its pause is longer. Above what fits into two weeks, one question for each section. After the exam, or without the date, the review is the usual one: no saved date was changed. As soon as there is a date, the page makes a plan by day (`ownPlan` in `memory.js`): the unread sections of each open lesson in parts that fit into the minutes a day, each case after its lessons, a mixed quiz before the exam. It says what does not fit. A connected AI can make another one that follows wishes: [ai.md](ai.md).
 - The minutes beside a section are worked out from `mins` of the lesson, by what there is to read and to do (`sectionMins` in `memory.js`): there is nothing to write.
+- In **Test yourself**, **Only lessons I’ve done** is checked by default across Mixed quiz, Explain it yourself, and Cases, so learners are not tested on unstudied material unless they turn it off.
 - Progress stays in the browser. It can be saved to a file and merged again: the exam and its plan come along, and with two different dates the page asks which one counts. “Reset progress” also deletes the settings and a saved AI key. A calendar file reminds the learner when the site is closed.
 
 These are defaults: change them in `memory.js` and `remind.js`.

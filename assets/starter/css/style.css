@@ -31,12 +31,12 @@
   --sans:var(--text); --side:17.5rem;
   /* Text has one width, about 70 characters. What the learner works on (--card) is wider by its own padding (--hang),
      so that the text inside it stands exactly under the text of the page: a lesson has one left edge */
-  --txt:38rem; --hang:1.5rem; --card:calc(var(--txt) + 2*var(--hang));
+  --txt:44rem; --wide:58rem; --hang:1.5rem; --card:calc(var(--txt) + 2*var(--hang)); --wide-card:calc(var(--wide) + 2*var(--hang));
   --s1:max(.85rem,12.75px); --s2:.9375rem; --s3:1.0625rem; --s4:1.15rem; --s5:1.3rem; --s6:1.65rem;      /* the only sizes, headings apart */
   --out:cubic-bezier(.2,.8,.2,1);
   --rs:calc(var(--r)*.6); --rx:calc(var(--r)*.4);
   --lift:0 1px 2px rgb(0 0 0/.08),0 12px 36px -8px rgb(0 0 0/.24);
-  --pad:clamp(1.1rem,4vw,3.5rem);
+  --pad:clamp(1.1rem,3vw,2.75rem);
 }
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark;--L: ;--D:initial}
@@ -110,7 +110,7 @@ main{margin-left:var(--side);min-height:100dvh;outline:none}
 .icon-btn{border:0;background:none;width:44px;height:44px;display:grid;place-items:center;border-radius:var(--rs)}
 .icon-btn:hover{background:var(--bg2)}
 .icon-btn svg{width:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.page{max-width:72rem;margin:0 auto;padding:2.75rem var(--pad) 6rem}
+.page{max-width:82rem;margin:0 auto;padding:2.75rem var(--pad) 6rem}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;max-width:100%;padding:.5rem 1.1rem;border-radius:var(--rs);border:1px solid var(--ink3);background:var(--panel);color:var(--ink);font-weight:650;font-size:var(--s3);text-decoration:none;line-height:1.25;transition:background-color .12s,border-color .12s,scale .12s var(--out)}
 :is(.btn,.pill,.opt,.seg button,.swatches button):active:not(:disabled){scale:.98}
@@ -163,6 +163,8 @@ textarea.inp{width:100%;min-height:7.5rem;resize:vertical;line-height:1.5;displa
 [data-space=wide] :is(code,.code,math,svg,kbd,.side,.topbar){letter-spacing:normal;word-spacing:normal}
 /* Two surfaces, and both mean “do something here”: filled to answer, outlined to explore. Whatever is only read stands on the page */
 :is(.lesson,.case)>:is(.ask,.quiz,.ex,.lab,.walk){max-width:var(--card);margin-inline:calc(-1*var(--hang))}
+:is(.lesson,.case)>:is(.tbl,.fig,.tabs,.code,.formula){max-width:var(--wide)}
+:is(.lesson,.case)>:is(.lab,.walk),:is(.lesson,.case)>:is(.ask,.quiz):has(.editor){max-width:var(--wide-card)}
 .lesson>h2{font-size:clamp(1.55rem,1.2rem + 1vw,1.9rem);margin:4.5rem 0 .9rem}
 .lesson>h2:first-child{margin-top:.5rem}
 .lesson>h3{font-size:var(--s5);margin:2.25rem 0 .5rem}
@@ -343,7 +345,8 @@ td.tn{white-space:nowrap}
 .tabs .panel{padding-top:1rem}
 .tabs .panel>.two{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:start}
 .tabs .panel p{margin:0 0 .8em;max-width:var(--txt)}
-@media (min-width:1600px){.lesson>.walk:has(.steps){max-width:62rem}.walk .cols,.tabs .panel>.two{grid-template-columns:minmax(0,5fr) minmax(0,8fr)}.walk .cols .code{order:0}.tabs .panel>.two{gap:1.75rem}}
+@media (min-width:1120px){body:not(.ai-dock) .walk .cols,body:not(.ai-dock) .tabs .panel>.two{grid-template-columns:minmax(0,5fr) minmax(0,8fr)}body:not(.ai-dock) .walk .cols .code{order:0}body:not(.ai-dock) .tabs .panel>.two{gap:1.75rem}}
+@media (min-width:1480px){.walk .cols,.tabs .panel>.two{grid-template-columns:minmax(0,5fr) minmax(0,8fr)}.walk .cols .code{order:0}.tabs .panel>.two{gap:1.75rem}}
 
 .lab>.body{padding:1.25rem var(--hang) var(--hang)}
 .lab>.body>:last-child{margin-bottom:0}
@@ -486,6 +489,10 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .spot-key{list-style:none;margin:.9rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.4rem 1.5rem;font-weight:600;font-size:var(--s2)}
 .spot-key li{display:flex;gap:.5rem;align-items:center;margin:0}
 
+.code-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.4rem .8rem;margin:0 0 .35rem}
+.code-head .lang{font:700 var(--s1)/1 var(--mono);padding:.22rem .55rem;border-radius:var(--rs);background:var(--bg3);color:var(--ink)}
+.code-phone{border:1px solid var(--rule);border-radius:var(--rs);background:var(--bg2);padding:.9rem 1rem}
+.code-phone>p{margin:0 0 .6rem}
 .editor{display:block;width:100%;resize:vertical;border:0;padding:.85rem 1.1rem;font-family:var(--mono);white-space:pre;border-radius:var(--rs);margin:0 0 .75rem;caret-color:#fff}
 .tests{list-style:none;margin:0 0 .25rem;padding:0}
 .tests li{display:flex;flex-wrap:wrap;gap:.25rem .6rem;align-items:center;margin:0;padding:.3rem 0;font-size:var(--s2)}
@@ -632,15 +639,15 @@ summary{color:var(--link);font-weight:600;font-size:var(--s2);padding:.3rem 0}
 
 /* ---------- lesson ---------- */
 /* the head stands on the page, in the column of the text: the colour of the topic is in its stop and in the line, nowhere else */
-.lesson-head,.cols-l .lesson{width:100%;max-width:calc(var(--card) + 2*var(--pad));margin-inline:auto;padding-inline:calc(var(--pad) + var(--hang))}
+.lesson-head,.cols-l .lesson{width:100%;max-width:calc(var(--wide-card) + 2*var(--pad));margin-inline:auto;padding-inline:calc(var(--pad) + var(--hang))}
 .lesson-head{padding-top:3.25rem}
 .lesson-head .crumb{display:flex;align-items:center;gap:.6rem;font-size:var(--s2);font-weight:600;color:var(--ink2);margin:0 0 .75rem}
 .lesson-head .crumb::before{content:"";width:16px;height:16px;border-radius:50%;border:4px solid var(--lane);flex:none}
 .lesson-head h1{font-size:clamp(2.1rem,1.5rem + 2vw,3rem);line-height:1.08}
-.lesson-head .idea{font-size:var(--s5);line-height:1.42;color:var(--ink2);margin:.8rem 0 0}
+.lesson-head .idea{font-size:var(--s5);line-height:1.42;color:var(--ink2);margin:.8rem 0 0;max-width:var(--txt)}
 .cols-l .lesson{padding-top:2.25rem}
 .secnav{position:sticky;top:0;z-index:12;background:var(--bg);border-bottom:1px solid var(--rule)}
-.secnav>div{max-width:calc(var(--card) + 2*var(--pad));margin:0 auto;padding:0 calc(var(--pad) + var(--hang));display:flex;gap:.25rem;overflow-x:auto;scrollbar-width:none}
+.secnav>div{max-width:calc(var(--wide-card) + 2*var(--pad));margin:0 auto;padding:0 calc(var(--pad) + var(--hang));display:flex;gap:.25rem;overflow-x:auto;scrollbar-width:none}
 .secnav a{flex:none;padding:.8rem .6rem;font-size:var(--s2);font-weight:600;color:var(--ink2);text-decoration:none;border-bottom:3px solid transparent}
 /* a shadow at the edge: there are more sections to the side */
 .secnav>div{background:linear-gradient(90deg,var(--bg) 30%,transparent) 0 0/40px 100% no-repeat local,linear-gradient(270deg,var(--bg) 30%,transparent) 100% 0/40px 100% no-repeat local,linear-gradient(90deg,rgb(0 0 0/.24),transparent) 0 0/12px 100% no-repeat scroll,linear-gradient(270deg,rgb(0 0 0/.24),transparent) 100% 0/12px 100% no-repeat scroll}
@@ -681,7 +688,7 @@ summary{color:var(--link);font-weight:600;font-size:var(--s2);padding:.3rem 0}
 .pill:hover{border-color:var(--ink)}
 .pill[aria-pressed=true]{background:var(--wash);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent2)}
 .filters select.inp{min-height:2.6rem;border-radius:99px;padding:.25rem .9rem;font-size:var(--s2);font-weight:600;max-width:100%}
-.fc{border:1px solid var(--rule);background:var(--panel);border-radius:calc(var(--r)*1.2);display:flex;flex-direction:column;overflow:clip;max-width:54rem;}
+.fc{border:1px solid var(--rule);background:var(--panel);border-radius:calc(var(--r)*1.2);display:flex;flex-direction:column;overflow:clip;max-width:58rem;}
 .fc .top{padding:.9rem 1.5rem;display:flex;gap:.65rem;align-items:center;font-size:var(--s2);color:var(--ink2);font-weight:600}
 .fc .top::before,.toast>header::before,.lane-h::before,.model h3::before{content:"";width:16px;height:16px;border-radius:50%;border:4px solid var(--lane);flex:none}
 .fc .qq{padding:.5rem 1.5rem 1.5rem;font:var(--display-weight) var(--s5)/1.35 var(--display);flex:1;text-wrap:pretty}
@@ -712,7 +719,7 @@ summary{color:var(--link);font-weight:600;font-size:var(--s2);padding:.3rem 0}
 .ros .list button{flex:none;border:1px solid var(--rule);background:none;text-align:start;padding:.55rem .85rem;border-radius:var(--rs);font-weight:600;font-size:var(--s3);line-height:1.3}
 .ros .list button:hover{background:var(--bg2)}
 .ros .list button[aria-pressed=true]{background:var(--wash);color:var(--accent2);border-color:var(--accent)}
-@media (min-width:1300px){.ros{grid-template-columns:16rem minmax(0,1fr);gap:2.25rem}.ros .list{position:sticky;top:1.25rem;display:grid;overflow:visible}.ros .list button{border-color:transparent}}
+@media (min-width:1100px){.ros{grid-template-columns:16rem minmax(0,1fr);gap:2.25rem}.ros .list{position:sticky;top:1.25rem;display:grid;overflow:visible}.ros .list button{border-color:transparent}}
 .ros .out h2{font-size:var(--s6);margin-bottom:.6rem}
 .ros .out>p{font-size:var(--s4);max-width:62ch}
 .model{margin-top:1.6rem}

@@ -64,12 +64,12 @@ Using the AI may involve costs, also for the questions that nobody clicked. The 
 - The saved copy of the progress never contains the key or the conversations. Conversations are not stored. Only the last questions of the AI are, in the browser, so that it does not repeat them.
 - The answer of the model is shown as text: no links, pictures or HTML from it reach the page.
 
-`local/ai.mjs` listens on 127.0.0.1 only, and answers only the page it opened: it checks host, origin, a header and a cookie that is new at each start. It accepts the fields of `ai-prompt.js`, not free prompts. The programs run without tools in an empty folder. `@` is replaced before a text reaches them, because Claude Code reads the file named after it even when its tools are off.
+`local/ai.mjs` listens on 127.0.0.1 only, and answers only the page it opened: it checks host, origin, a header and a cookie that is new at each start. It accepts the fields of `ai-prompt.js`, not free prompts. The programs run without tools in an empty folder. `@` is replaced before a text reaches them, because Claude Code reads the file named after it even when its tools are off. When a site includes non-JavaScript `make` exercises, `local/ai.mjs` also serves `/code/status` and `/code/run` using `local/code.mjs`: only trusted exercise definitions loaded from disk can execute (never arbitrary commands or tests from the browser), inside a fresh temporary directory with strict timeouts.
 
 ## 6. Private, published, for others
 
 - **Private, or published for the author:** as it is.
-- **Published for others, or handed to others:** delete the folder `local/`, `Open.command` and `Open.bat`. API keys and copying go on working. Everybody uses their own key. **Never put a key into the files of a site**: whoever opens the page can read it.
+- **Published for others, or handed to others:** delete the folder `local/`, `Open.command` and `Open.bat`. API keys, copying, and in-browser JavaScript `make` exercises go on working; non-JavaScript `make` exercises fall back to copy + self-check. Everybody uses their own key. **Never put a key into the files of a site**: whoever opens the page can read it.
 
 ## 7. The rules of the providers
 
