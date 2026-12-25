@@ -16,6 +16,7 @@ Turn a subject into a website after which somebody can do something they could n
 | [references/lesson-design.md](references/lesson-design.md) | you write or review lessons, questions, feedback, simulations |
 | [references/starter.md](references/starter.md) | you build with the starter: formats, review schedule, testing |
 | [references/design.md](references/design.md) | you choose the look, or change the interface |
+| [references/pretest.md](references/pretest.md) | the user wants a test of what they know before the path |
 | [references/learning-science.md](references/learning-science.md) | you want to add or drop a feature “because it helps learning”. Not needed to build |
 | [references/ai.md](references/ai.md) | the user asks about the AI inside the site, or publishes it, or wants to change it |
 | [references/phone.md](references/phone.md) | the user wants the site on a phone, as an app, or online |
@@ -41,12 +42,7 @@ Turn a subject into a website after which somebody can do something they could n
 
 If the user wants no questions, or nobody can answer, assume a curious adult who studies alone in half-hour sessions, a complete site and no test, and say so in one sentence.
 
-**The test**, only if they said yes. It happens in the chat, never in the site, after you have read the sources (section 2) and listed the ideas (section 3), and before you show the path.
-
-- One message, in the user’s language, with 8 to 12 questions: first the ideas on which the others rest. Ask them to use, predict or explain, not to define. “I don’t know” is a good answer, guessing is not: say so.
-- Then stop and wait. Ask a second time only where an answer leaves you in doubt, three questions at most.
-- Sort every idea into the plan: **known** (right, and with the right reason), **shaky** (right without a reason, or half right), **new** (wrong, unknown, or not asked). In doubt, shaky. One question can be answered by luck.
-- Show the result with the path, in three short lists (you know, not quite, new), and let them correct it: they know themselves better than ten questions do. Do not use these questions again in the site.
+**If they want the test**, read [pretest.md](references/pretest.md): it comes after the sources and before the path.
 
 **Only what they do not know**: leave out the known ideas, keep the shaky and the new ones, and name in the path what was left out. What a lesson needs from a known idea stands there in one or two sentences, so that no question loses its basis. Without the test, show the list of ideas and ask which ones they can already use. **The complete site** leaves nothing out: known ideas get a short section with a question, not a missing one.
 
@@ -79,7 +75,7 @@ Copy [assets/course-plan.md](assets/course-plan.md) next to the site and fill it
 
 1. **The final task, then the goals.** Write down what the learner will do afterwards on their own, and its steps as somebody who can do it performs them, also those that nobody mentions: noticing, hearing, choosing what to try first, knowing when it is right. Every step is either known already, or a goal, or named to the user as left out. A step is taught and practised in the medium in which it happens: by ear with sounds, by eye with pictures, by writing. Check that what a method gives them is something this learner can use with what they have. And the site shows the whole task once, worked from beginning to end on a realistic case. Goals are checkable. They determine the questions, questions determine the text.
 2. **Dependencies** between ideas. They set the order, which is often not that of the source.
-3. **Misconceptions**: what an intelligent beginner believes instead. They become wrong options, feedback, traps and simulations.
+3. **Misconceptions**: what an intelligent beginner believes instead. They become wrong options, feedback, traps and simulations. A wrong option without such a belief behind it is filler: whoever knows nothing rules it out.
 4. **Activity**, by kind of idea:
 
 | The idea is… | The learner… |
