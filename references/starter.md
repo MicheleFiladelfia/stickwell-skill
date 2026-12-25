@@ -47,6 +47,7 @@ rules: [
     all: () => positions(), when: c => c.rank <= 5, then: c => !wins(c),                         // every case; does the sentence speak of it?; does it hold?
     show: c => `White K${c.w}, pawn ${c.p}, Black K${c.b}` },
   { s: 'Raise the ISO last.', sec: 'order', tried: 'second reader: night sports and concerts, where the photographers cited start from the ISO; the text now says so' },
+  { s: 'Usually step forward on the other side when he steps aside.', sec: 'win', all, when, then, show, mostly: .9 },              // a habit: the share in which it holds, and a sentence that says so
   { s: '…', sec: '…', untested: 'why nobody could try' } ]                                       // the page tells the learner
 ```
 

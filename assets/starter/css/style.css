@@ -194,7 +194,8 @@ textarea.inp{width:100%;min-height:7.5rem;resize:vertical;line-height:1.5;displa
 .fig img,.canvas svg{width:100%;border-radius:var(--rs)}
 .fig img{width:auto}
 .canvas svg{height:auto}
-.canvas text{font-family:var(--text);fill:var(--ink)}
+.canvas text{font-family:var(--text)}
+.canvas text:not([fill],[style*=fill],[class]){fill:var(--ink)}
 .fig figcaption{margin-top:.6rem;font-size:var(--s2);line-height:1.5;color:var(--ink2);max-width:var(--txt)}
 .fig small{display:block;font-size:var(--s1)}
 

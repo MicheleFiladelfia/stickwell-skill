@@ -220,7 +220,7 @@ function twice(w, l) {
 
 /* A quiz question in the words of an example or a paragraph above it tests memory of that text */
 function repeats(w, q, blocks) {
-  const all = v => typeof v === 'string' ? v + ' ' : v && typeof v === 'object' ? Object.values(v).map(all).join(' ') : '';
+  const all = v => typeof v === 'string' ? v.replace(/<svg[\s\S]*?<\/svg>/g, ' ') + ' ' : v && typeof v === 'object' ? Object.values(v).map(all).join(' ') : '';      // the letters inside a drawing are not the words of the lesson
   const own = new Set([...stems([q.q, q.opts && q.opts[q.a], q.code, all((q.fill || []).map(f => f[0])), all((q.items || []).map(i => i[0])), all(q.order)].join(' '))].filter(x => !CODE_WORDS.has(x) && !TERM_WORDS.has(x))); if (own.size < 8) return;
   for (const b of blocks) { const t = stems(all(b.t === 'ask' ? [b.q.q, b.q.why, b.q.opts] : b)), k = [...own].filter(x => t.has(x)).length / own.size; if (k >= .55) return warn(w, `${Math.round(k * 100)}% of its words are in “${short(all(b.t === 'ask' ? b.q.q : b.title || b.s || b.given || b.intro || b), 60)}”: ask it about another case`); }
 }
@@ -294,7 +294,7 @@ const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 /* ---------- rules: what the lesson promises for every case, tried on every case ----------
    { s: the sentence as it stands in the lesson, sec, all: () => [cases], when: c => does it speak of this one?, then: c => does it hold?, show: c => 'the case in words' }
    or, where nothing can be computed, { s, sec, tried: 'who looked for which exceptions, and what they found' }, or { s, sec, untested: 'why' }: then the page tells the learner */
-const tested = [], untested = [];
+const tested = [], untested = [], MOSTLY = /\b(usually|mostly|most|often|nearly|almost|as a rule|habit|rule of thumb|start with|first try|exceptions?)\b/i;
 function rulesOf(l, w) {
   const list = l.rules || [], letters = s => plain(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), whole = letters(shownText([l, GLOSSARY.filter(g => g.lesson === l.id), l.blocks.filter(b => b.t === 'lab' && LABS[b.id]).map(b => [LABS[b.id].blurb, LABS[b.id].model])]));
   if (!Array.isArray(list)) return err(w, 'rules is a list: rules: [{ s: \'the sentence\', sec, all, when, then, show }]');
@@ -307,6 +307,7 @@ function rulesOf(l, w) {
     const say = c => { try { return r.show ? String(r.show(c)) : JSON.stringify(c); } catch (e) { return '?'; } }; let n = 0, out = 0, bad = 0, first, left; const began = Date.now();
     try { for (const c of r.all()) { if (r.when && !r.when(c)) { out++; if (left === undefined || out % 997 === 0) left = c; continue; } n++; if (!r.then(c)) { bad++; if (first === undefined) first = c; } } } catch (e) { return err(at, `its test breaks: ${e.message}`); }
     if (Date.now() - began > 15000) console.log(`${at}: its test took ${Math.round((Date.now() - began) / 1000)} seconds. Names such as Math are slow in here: take them into constants, compute tables once.`);
+    if (r.mostly != null) { const share = n ? (n - bad) / n : 0; if (!(r.mostly > 0 && r.mostly < 1)) err(at, 'mostly: the least share of cases in which it holds, such as 0.9'); else if (!n) err(at, 'its test never meets a case of which the sentence speaks'); else if (share < r.mostly) err(at, `holds in ${Math.floor(share * 100)}% of ${n} cases, less than its mostly says`); else { if (!MOSTLY.test(plain(r.s))) err(at, `holds in ${Math.floor(share * 100)}% of the cases, and the sentence does not say that there are exceptions (“usually”, “nearly always”, “a habit”), such as ${say(first)}`); tested.push(`  ${l.id}: “${short(r.s, 90)}” holds in ${Math.floor(share * 1000) / 10}% of ${n} cases.${bad ? ` Not for ${say(first)}: does the lesson say what to do there?` : ' No exception: say it without “usually”.'}`); } return; }
     if (bad) err(at, `is false in ${bad} of ${n} cases, for example: ${say(first)}. Correct the sentence, wherever it stands, not the test`);
     else if (!n) err(at, 'its test never meets a case of which the sentence speaks: it proves nothing');
     else { tested.push(`  ${l.id}: “${short(r.s, 90)}” holds in ${n === 1 ? 'its only case' : `all ${n} cases`}.${out ? ` Its condition leaves out ${out}, such as ${say(left)}: does the sentence say so?` : ''}`); if (n < 5) warn(at, `tried on ${plural(n, 'case', 'cases')} only: is that every case, or the examples of the lesson?`); }

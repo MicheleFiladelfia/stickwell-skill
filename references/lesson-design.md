@@ -4,7 +4,7 @@ How a lesson explains, asks and shows. Names in capitals (EX, YOU, LAB…) are b
 
 ## 1. First the explanation
 
-Before questions, simulations and claims, write what you would tell this learner at a whiteboard: the idea, why it holds, and each method as steps that work for every case, not only for the one in the example. The rest serves it.
+Before questions, simulations and claims, write what you would tell this learner at a whiteboard: the idea, why it holds, and each method as steps that work for every case, not only for the one in the example, from the first move to the last. Where no short list covers every case, a habit that usually works, with its exception, beats a gap and beats a list of twelve conditions. The rest serves it.
 
 Then the lists that hold the lesson together:
 

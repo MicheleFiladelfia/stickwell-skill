@@ -34,7 +34,7 @@ Into the plan: ideas and what they need, claims and numbers with their place, wh
 
 Without web access use the sources and what you can compute, and tell the user which claims wait for a search.
 
-**Rules.** “Inside the square the king catches the pawn”, “raise the ISO last”, “a key determines every attribute”: whatever the learner will follow without thinking. Write each one down as a sentence with its condition, and try to break it before you teach it: with a small program over all cases where they can be computed, otherwise by searching for the exception. If no short rule covers every case, say so, and teach landmarks and how far each one holds. The tests become `rules` of the lesson.
+**Rules.** “Inside the square the king catches the pawn”, “raise the ISO last”, “a key determines every attribute”: whatever the learner will follow without thinking. Write each one down as a sentence with its condition, and try to break it before you teach it: with a small program over all cases where they can be computed, otherwise by searching for the exception. **A learner needs something to follow at every step**, so a rule that turns out false is corrected, not dropped: give it the condition that makes it true, or teach it as a habit (“usually”) with how often it holds and what to do in the exception. A list of steps has to fit in the head, four or five short ones: a longer list that is never wrong helps nobody at the board. The tests become `rules` of the lesson.
 
 **Rights.** Own explanations, examples, figures and measurements. Notation, definitions and terms stay those of the source. If the site will be public, the source files stay out of it, and teachers, courses and private material are not named unless the user wants it.
 
