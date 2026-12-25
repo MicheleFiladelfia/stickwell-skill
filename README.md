@@ -1,4 +1,4 @@
-<img src="docs/images/tour.webp" width="100%" alt="A tour of five sites along one line. A cannon fires a satellite into orbit, a question is answered wrong and explained, a king moves to a winning square on a chess board, chords are tested against a key, and a missed question comes back and is answered.">
+<img src="docs/images/tour.webp" width="100%" alt="A tour of four sites in five stops along one line. A cannon fires a satellite into orbit, a question is answered wrong and explained, a king moves to a winning square on a chess board, chords are tested against a key, and a missed question comes back and is answered.">
 
 # Stickwell
 
