@@ -731,7 +731,7 @@ function traceEl({ a, b = null, frames }) {
 
 /* ---------- animation, step by step ----------
    playEl(n, i => { draw step i, from 0 to n - 1; return 'what is happening now'; }, { label: 'Year', show: i => 1789 + i, ms: 900 })
-   Play, pause, back, forward and a slider. For a smooth movement use many steps and a small ms.
+   Play, pause, back, forward and a slider. Many small steps only where each is a unit of time; movement between two steps: references/starter.md of the skill, section 6.
    It never starts by itself. Whoever asked the system for less motion gets the steps without “Play”. */
 function playEl(n, draw, { label = 'Step', show = i => `${i + 1} of ${n}`, ms = 900, start = 0 } = {}) {
   let i = start, timer = 0; const says = el('p', { class: 'caption', role: 'status' }), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;

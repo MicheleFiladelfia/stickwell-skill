@@ -74,7 +74,7 @@ The starter follows the [Web Interface Guidelines](https://github.com/vercel-lab
 - Empty states say what will appear here, and offer the first step.
 
 **Motion**
-- Only as an answer to an action, or started by the learner, only `opacity`, `translate`, `scale`, below 300 milliseconds, inside `@media (prefers-reduced-motion: no-preference)`. Never `transition: all`.
+- Only as an answer to an action, or started by the learner, only `opacity`, `translate`, `scale`, below 300 milliseconds, inside `@media (prefers-reduced-motion: no-preference)`. Never `transition: all`. This is for the interface: movement that explains something in a lesson follows [motion.md](motion.md).
 
 **Speed and privacy**
 - No framework, no fonts or scripts from other servers. Pictures with `w` and `h`, as WebP or AVIF, no wider than 1600 pixels.

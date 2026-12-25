@@ -2,7 +2,7 @@
 
 How a lesson explains, asks and shows. Names in capitals (EX, YOU, LAB…) are blocks: [starter.md](starter.md) has their formats. The checker (`check_content.mjs`) knows many more rules than this page and says them when one is broken: here stands what it cannot see.
 
-Contents: 1. First the explanation · 2. A section · 3. The words · 4. Worked examples · 5. Questions · 6. Simulations · 7. Outside the page · 8. What comes back
+Contents: 1. First the explanation · 2. A section · 3. The words · 4. Worked examples · 5. Questions · 6. Simulations and animations · 7. Outside the page · 8. What comes back
 
 ## 1. First the explanation
 
@@ -25,7 +25,7 @@ Typical size: 4 to 8 sections, 20 to 45 minutes, 6 to 11 quiz questions. A short
 3. **A prediction** (ASK) if the result is counterintuitive, or a **worked example** (EX) if there is a method.
 4. **The rule** (FORM, KEYP), and for a method its **steps in general words** (OL): complete, in order, with the case in which a shortcut does not work.
 5. **Your turn** (YOU): the same kind of problem, other numbers, another surface.
-6. **A simulation or animation** (LAB), if something changes, depends on something or happens in steps.
+6. **A simulation or animation** (LAB), if something changes, depends on something or happens in steps. Before the rule, if the learner is to find it there.
 7. **The trap** (TRAP): the mistake that people really make here.
 
 Not every section needs all seven. After 200 words at most, the learner does something.
@@ -86,7 +86,7 @@ Good: *“That is the sensitivity, P(positive | disease). The PPV conditions the
 
 One or two sentences, no blame, no cheering. A hint asks the question that leads to the answer.
 
-## 6. Simulations
+## 6. Simulations and animations
 
 **When.** Does the idea change over time, depend on something, happen in steps, or come from parts that act on each other? Then build one, in every subject:
 
@@ -101,15 +101,7 @@ One or two sentences, no blame, no cheering. A hint asks the question that leads
 | something to hear or see | change one element and compare |
 | a game, a negotiation, a skill with an opponent | play it against one that answers correctly |
 
-**The test.** Complete the sentence: “After moving [control], the learner has *seen* [change in the drawing] when [condition].” If it is really “has read that…”, redesign it, or make a table.
-
-- **Every control changes the drawing**, not only a number below it, and its range crosses the turn: works and fails, balanced and overloaded.
-- **It shows what the lesson asks about** (the pay, the date, the sound), and its controls reach both sides of the claim.
-- **It has a task** with a prediction first: “Set the prevalence to 1%. Which of the other two controls lifts the PPV above 50%?” The task is not solved already as it opens, and it can be solved.
-- **The sentence below it is worked out from the numbers of this state**, not from the position of the slider, and it knows three or four different situations.
-- **What it computes is a claim.** `model` says what is computed and from which source, what is left out, which numbers are invented. A constant chosen to make the picture come out is an invented fact.
-- A `mount` of your own, drawn for this mechanism, often teaches better than the ready-made `STEPS` and `SLIDERS`. `STEPS` with `flow` only lights up boxes with words: right for a chain of steps, wrong for whatever has a shape. A curve, a ray, a triangle or a texture is drawn. One good engine with several presets beats three shallow ones.
-- It returns in the review with another task (`challenges`).
+**How.** Read [motion.md](motion.md) before you write the text around the first one: which form, the plan in seven lines, the prediction, the steps, the controls. Three things matter most: the learner predicts before they see it, the drawing itself shows the change, and what it computes is a claim with a source (`model`).
 
 ## 7. Outside the page
 

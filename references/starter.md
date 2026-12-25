@@ -109,6 +109,8 @@ The comments in `js/content/shared.js` give the formats of `GLOSSARY` (every tec
 
 ## 6. Simulations
 
+What to build, and how it teaches: [motion.md](motion.md). Here stands the code.
+
 ```js
 LABS.curve = { title: '…', lesson: 'laws', blurb: 'the question, in one or two sentences', model: 'what it computes and from where, what it leaves out, which numbers are invented',
   mount(host, opts) { let p = 4; const out = el('div', { role: 'status' });
@@ -123,6 +125,7 @@ LABS.loan = SLIDERS({ title, lesson, blurb, model,
 ```
 
 - **Helpers:** `el(tag, attributes, …children)`, also for `svg`; `sliderEl(label, { min, max, step, value, set, show })`; `selectEl(label, [[value, text], …], value, set)`; `segEl([[value, text], …], value, set, label)`; `kpis([[number, label], …])`; `lineChart(host, () => ({ series, xl, yl, ymax, label, mark }))`; `playEl(n, i => { draw step i; return 'what happens now'; }, { label, show, ms })`; `ganttEl`, `traceEl` (formats above their code in `components.js`); `fmt`, `clamp`, `shuffle`, `TC(i)`. `onLeave(f)` stops timers.
+- **Movement between two steps:** set the final position at once and let CSS travel. In `mount`: `let was = 0; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;` and in the step, for a group `boat` that has no `transform` attribute of its own: ``boat.style.transition = !calm && Math.abs(i - was) === 1 ? 'transform 1.2s linear' : 'none'; boat.style.transform = `translateY(${y[i]}px)`; was = i;``
 - The sentence that says what the state means: `el('div', { class: 'verdict', role: 'status', html: md('**Balanced.** …') })`, with `good`, `bad` or `warn`. `--labs` prints what a simulation says in each state.
 - **One `LAB` of an id in a lesson.** For a second view of the same model, register a second simulation.
 - **One scope.** All scripts share it: helpers go inside `mount` or a block `{ … }`, or a name such as `line` or `pick` collides with the engine and nothing loads.
