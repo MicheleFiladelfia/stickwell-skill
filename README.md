@@ -1,28 +1,28 @@
+<img src="docs/images/tour.webp" width="100%" alt="A tour of five sites along one line. A cannon fires a satellite into orbit, a question is answered wrong and explained, a king moves to a winning square on a chess board, chords are tested against a key, and a missed question comes back and is answered.">
+
 # Stickwell
 
 A Claude skill that builds interactive websites that teach a topic so that people remember it and can use it.
 
 Give it a subject, or your own notes, slides, papers or code. It plans a course, writes the lessons with questions and simulations, checks them in a browser, and leaves you a folder that opens with a double click.
 
-<p align="center">
-  <img src="docs/images/tour.gif" width="860" alt="A recording of four sites in use. A cannon fires a satellite into orbit, a question is answered wrong and explained, a king moves to a winning square on a chess board, a worked example opens step by step, and a review question is answered.">
-</p>
-<p align="center"><em>Sites built with the skill: satellite orbits, health studies, chess endings and databases.</em></p>
-
 [Showcase](#showcase) · [Installation](#installation) · [Usage](#usage) · [How it works](#how-it-works) · [What a site contains](#what-a-site-contains) · [Limits](#limits) · [Credits](#credits)
 
 ## Showcase
 
-<table>
-<tr>
-<td width="50%" valign="top"><img src="docs/images/chords.webp" alt="Twelve notes in a circle. The chord D is drawn as a triangle, and its note F sharp is marked as outside the key of C."><br><b>Finding chords by ear.</b> Pick a home note and a chord, hear them, and see which note falls outside the key.</td>
-<td width="50%" valign="top"><img src="docs/images/health-studies.webp" alt="Twenty horizontal intervals around the true ratio of 1. One of them, in orange, misses it."><br><b>Judging health studies.</b> Run the same study 20 times when there is no effect, and watch for false alarms.</td>
-</tr>
-</table>
+The recording above and the pictures below show real sites built with the skill.
 
-A site can be one lesson or a whole course. This one, on parallel programming in C++, has 16 lessons in five groups.
+<img src="docs/images/sims.webp" width="100%" alt="Move a slider and see what changes. Two simulations: twenty runs of one health study with a single false alarm, and a camera with shutter speed, aperture and ISO.">
 
-<p align="center"><img src="docs/images/course-map.webp" width="700" alt="The home page of a course on parallel programming, with a simulation of processor cores and a map of the lessons."></p>
+Each simulation has a task, and says in a sentence what its current state means. It also names what the model leaves out.
+
+<img src="docs/images/course.webp" width="100%" alt="One lesson or a course of sixteen. The home page of a course on parallel programming in C++, with a simulation and a map of the lessons.">
+
+This course on parallel programming in C++ has 16 lessons in five groups. The one on satellite orbits is a single lesson.
+
+<img src="docs/images/phones.webp" width="100%" alt="The same lesson fits your phone. Three phones in the dark theme show the satellite site and the chess board.">
+
+Every site has a light and a dark theme, and works on a screen 375 pixels wide.
 
 ## Installation
 
@@ -74,7 +74,6 @@ The reasons behind the design, with their references, are in [learning-science.m
 - Ten kinds of question, among them multiple choice, numbers, sorting, ordering, pointing at a drawing and writing your own answer. A wrong answer gets an explanation of the mistake
 - Simulations, step-by-step animations, diagrams and sounds
 - Coding exercises with tests. JavaScript runs in the page, and other languages such as Python, SQL and C++ run on your computer
-- A light and a dark theme, on a computer or a phone
 - Spaced review that brings missed questions back sooner, a mixed quiz and progress saved in your browser
 - A timed practice exam and a plan by day, when there is an exam
 - Search, a glossary and settings for colours, fonts and text size
@@ -96,7 +95,7 @@ references/     one guide for each phase, read when it is needed
 assets/starter/ the engine that is copied into every site
 scripts/        checks for content, colours and pages
 evals/          test requests with their graders
-docs/images/    the recording and pictures on this page
+docs/images/    the pictures on this page
 ```
 
 ## Credits
