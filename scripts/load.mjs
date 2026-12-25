@@ -116,9 +116,9 @@ export function runLab({ ctx }, id) {
       const states = [], first = real(e).find(k => k.at['aria-pressed'] === 'true'); for (const b of real(e)) { run(`with “${b.textContent.trim()}” chosen`, () => b.click()); states.push(state()); } judge(label, states, 'choices'); if (first) run(`with “${first.textContent.trim()}” chosen`, () => first.click());
     } else if (e.tagName === 'BUTTON' && e.on.click && e.disabled !== true && !/\bseg\b/.test(classesOf(e.parentNode || {at: {}, classList: ''}))) run(`after “${(e.textContent || label).trim().slice(0, 30)}”`, () => e.click());
   }
-  /* letters on a phone: the drawing shrinks to about 330 pixels, and its letters with it */
-  const tiny = new Set(), letters = (n, w) => { if (!n || !n.kids) return; const box = n.tagName === 'SVG' && +String(n.at.viewBox || '').trim().split(/[\s,]+/)[2]; if (box) w = box; if (w && n.tagName === 'TEXT') { const f = parseFloat(n.at['font-size'] ?? n.style.fontSize ?? (String(n.at.style || '').match(/font-size:\s*([\d.]+)/) || [])[1]); if (f) tiny.add(f * Math.min(1, 330 / w)); } n.kids.forEach(k => typeof k === 'string' ? smallLetters(k, w).forEach(x => tiny.add(x)) : letters(k, w)); };
-  letters(host, 0); const least = Math.min(Infinity, ...tiny); if (least < 10) warns.add(`letters of about ${least.toFixed(1)} pixels on a phone: make the drawing narrower (viewBox about 360 wide, parts under each other) or the letters larger. 11 pixels or more: font-size = viewBox width / 30`);
+  /* letters on a phone: the drawing shrinks to about 310 pixels, and its letters with it */
+  const tiny = new Set(), letters = (n, w) => { if (!n || !n.kids) return; const box = n.tagName === 'SVG' && +String(n.at.viewBox || '').trim().split(/[\s,]+/)[2]; if (box) w = box; if (w && n.tagName === 'TEXT') { const f = parseFloat(n.at['font-size'] ?? n.style.fontSize ?? (String(n.at.style || '').match(/font-size:\s*([\d.]+)/) || [])[1]); if (f) tiny.add(f * Math.min(1, 310 / w)); } n.kids.forEach(k => typeof k === 'string' ? smallLetters(k, w).forEach(x => tiny.add(x)) : letters(k, w)); };
+  letters(host, 0); const least = Math.min(Infinity, ...tiny); if (least < 10) warns.add(`letters of about ${least.toFixed(1)} pixels on a phone: make the drawing narrower (viewBox about 360 wide, parts under each other) or the letters larger. 11 pixels or more: font-size = viewBox width / 28`);
   for (const [k, [o, v]] of Object.entries(was)) if (v === undefined) delete o[k]; else o[k] = v;
   return { errors: [...bad].slice(0, 5), warnings: [...warns].slice(0, 5) };
 }
@@ -147,7 +147,7 @@ export const flat = t => t.normalize('NFKC').replace(/[‐‑‒–—−]/g, '-
 /* The size that the letters of a drawing in a string have on a phone, for each size it uses */
 export function smallLetters(svg, w = 0) {
   const box = +(String(svg).match(/viewBox="[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)/) || [])[1] || w; if (!box) return [];
-  return [...String(svg).matchAll(/<(?:text|tspan|g)\b[^>]*?font-size\s*[=:]\s*["']?\s*([\d.]+)/g)].map(m => +m[1] * Math.min(1, 330 / box));
+  return [...String(svg).matchAll(/<(?:text|tspan|g)\b[^>]*?font-size\s*[=:]\s*["']?\s*([\d.]+)/g)].map(m => +m[1] * Math.min(1, 310 / box));
 }
 /* Runs an exercise in which the learner writes code, as the page does it, with a limit of 3 seconds */
 export function runCode(RUNNER, code, tests, setup) {

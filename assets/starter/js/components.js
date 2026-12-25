@@ -790,7 +790,7 @@ function lineChart(host, get) {
     const m = { l: 48, r: 14, t: 14, b: 42 };
     const xs = series.flatMap(s => s.pts.map(p => p[0])), x0 = Math.min(...xs), x1 = Math.max(...xs);
     const own = Math.max(0, ...series.filter(s => !s.ref).flatMap(s => s.pts.map(p => p[1]))), refs = series.filter(s => s.ref).flatMap(s => s.pts.map(p => p[1])).filter(v => v <= own * 3), top = ymax || Math.max(own, ...refs) * 1.1;      // a limit above the curve is seen, unless it lies so high that the curve would vanish      // when everything lies below zero, the zero line is the top
-    const low = Math.min(0, ...series.flatMap(s => s.pts.map(p => p[1]))) * 1.1, fx = /\b(year|date)s?\b/i.test(xl) && !/\b(after|since|from|of)\b/i.test(xl) ? v => String(+v.toFixed(2)) : fmt; const st = nice((top - low) / 4), X = v => m.l + (v - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = v => Hh - m.b - (v - low) / (top - low || 1) * (Hh - m.t - m.b);
+    const low = Math.min(0, ...series.flatMap(s => s.pts.map(p => p[1]))) * 1.1, fx = (/\b(year|date|decade|century|time)s?\b/i.test(xl) || x0 >= 1000 && x1 <= 2100 && x1 - x0 >= 5 && !/[,(]/.test(xl)) && !/\b(after|since|from|of)\b/i.test(xl) ? v => String(+v.toFixed(2)) : fmt; const st = nice((top - low) / 4), X = v => m.l + (v - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = v => Hh - m.b - (v - low) / (top - low || 1) * (Hh - m.t - m.b);
     let h = '';
     for (let k = Math.ceil(low / st), v = k * st || 0; v <= top + 1e-9; v = ++k * st) h += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 8}" y="${Y(v) + 4.5}" text-anchor="end">${fmt(v)}</text>`;
     const xst = nice((x1 - x0) / (W < 480 ? 5 : 6));

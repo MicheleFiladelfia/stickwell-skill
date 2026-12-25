@@ -246,7 +246,7 @@ function claimsOf(l, w) {
     if (url ? !/^https?:\/\//.test(url) && !has(url) : !/\d/.test(from)) err(at, url ? 'the address does not work' : 'needs an address, or the page or paragraph of the book');
     if (/^https?:\/\/[^/]+\/?$/.test(url || '')) warn(at, `${url} is the front page of a site: give the page that says it`);
     if (url && !c[4]) warn(at, 'say in a few words what the source says about it (fifth place): whoever cannot has not opened it');
-    const lost = numbersIn(plain(s).replace(/\b[A-Z][A-Za-z]*-?\d+\S*/g, ' ').replace(/\b\d{1,2}(?= (January|February|March|April|May|June|July|August|September|October|November|December)\b)|\b(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}\b/g, ' ')).filter(x => (x > 12 || x % 1) && !nums.some(y => Math.abs(x - y) <= 1e-9 * Math.abs(x))); if (lost.length) warn(at, `${lost.join(', ')} is not in the lesson: which number was checked?`);
+    const lost = /[“"].{8,}[”"]/.test(c[4] || '') ? [] : numbersIn(plain(s).replace(/\b[A-Z][A-Za-z]*-?\d+\S*/g, ' ').replace(/\b\d{1,2}(?= (January|February|March|April|May|June|July|August|September|October|November|December)\b)|\b(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}\b/g, ' ')).filter(x => (x > 12 || x % 1) && !nums.some(y => Math.abs(x - y) <= 1e-9 * Math.abs(x))); if (lost.length) warn(at, `${lost.join(', ')} is not in the lesson: which number was checked?`);
   });
   /* one encyclopedia page behind most of the lesson: its errors become the errors of the lesson */
   { const web = list.map(c => c[3]).filter(u => /^https?:/.test(u || '')), ency = web.filter(u => /\bwikipedia\.org|britannica\.com|investopedia\.com/.test(u)), n = {}; web.forEach(u => { const k = u.split('#')[0]; n[k] = (n[k] || 0) + 1; }); const [top, k] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] || ['', 0];
@@ -453,7 +453,7 @@ const head = ['lesson', 'sections', 'questions', 'examples', 'real', 'labs', 'sa
 const wide = head.map((h, i) => Math.max(h.length, ...rows.map(r => String(r[i]).length)));
 console.log([head, ...rows].map(r => r.map((c, i) => String(c)[i ? 'padStart' : 'padEnd'](wide[i])).join('  ')).join('\n') + '\n');
 /* a warning that stays for a reason: a line of accepted-warnings.txt beside the site, “part of the warning  # why it stays” */
-const accepted = has('accepted-warnings.txt') ? fs.readFileSync(path.join(root, 'accepted-warnings.txt'), 'utf8').split('\n').map(l => l.match(/^([^#].*?)\s+#\s*(\S.*)$/)).filter(Boolean).map(m => m[1]) : [];
+const accepted = [root, path.dirname(root)].map(d => path.join(d, 'accepted-warnings.txt')).filter(f => fs.existsSync(f)).map(f => fs.readFileSync(f, 'utf8')).join('\n').split('\n').map(l => l.match(/^([^#].*?)\s+#\s*(\S.*)$/)).filter(Boolean).map(m => m[1]);
 const stays = [...warnings].filter(w => accepted.some(a => w.includes(a)));
 stays.forEach(w => warnings.delete(w));
 errors.forEach(e => console.log('ERROR    ' + e));
@@ -464,4 +464,5 @@ const doubt = LESSONS.flatMap(l => (Array.isArray(l.claims) ? l.claims : []).fil
 const unverified = [...warnings].filter(w => /nobody but the author has checked the facts/.test(w)).length, otherWarns = warnings.size - unverified;
 if (errors.size || warnings.size) console.log('\nRepair the errors, and every warning that is serious or can be repaired, then run this again. One that stays needs a reason: a line in accepted-warnings.txt.');
 console.log(`${errors.size} errors, ${warnings.size} warnings${unverified ? ` (${unverified} missing second reader, ${otherWarns} content/lab)` : ''}.`);
-process.exit(errors.size || (args.includes('--strict') && warnings.size) ? 1 : 0);
+if (unverified) console.log(`Tell the user: nobody but you has checked the facts${unverified > 1 ? ` of ${unverified} lessons` : ''}. Better: find a second reader (SKILL.md, section 7).`);
+process.exit(errors.size || (args.includes('--strict') && otherWarns) ? 1 : 0);      // a reader who cannot be had is no reason to fail, but it is said every time

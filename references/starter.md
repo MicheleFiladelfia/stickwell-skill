@@ -97,7 +97,7 @@ addLesson({
 | `WALK({ title, intro, code, steps: [{ h, lines: [1, [3, 5]], d }] })` | source and explanation side by side |
 | `TABS([{ name, s, code }])` | variants of one thing |
 | `LAB(id, { task: '…', … })` | a simulation. `task` stands above it, the other options go to its `mount` |
-| `TRY({ title, cmd, files, intro, steps: [[word, text, what you see]] })` | something to do outside the site—can point to ready-to-use files in a `practice/` folder (distinct from in-site `make` snippets). Inside a section that has a question or a card, not under a heading of its own |
+| `TRY({ title, cmd, files, intro, steps: [[word, text, what you see]] })` (leave the third out where the result is open) | something to do outside the site—can point to ready-to-use files in a `practice/` folder (distinct from in-site `make` snippets). Inside a section that has a question or a card, not under a heading of its own |
 | `REAL([[where, what, url, name]], habit)` | real applications, in every lesson: who used the idea and what came of it. Each with a source in `claims` |
 | `RAW(html)` | last resort; scripts do not run in it |
 
@@ -198,7 +198,7 @@ Helpers for your own: `el(tag, attributes, …children)`, also for `svg` and wha
 
 `verdict` and other texts of your own go through `md()`: `el('div', { class: 'verdict', role: 'status', html: md('**Balanced.** …') })`. Set with `textContent`, the asterisks stay visible.
 
-**Letters on a phone.** The drawing shrinks to about 330 pixels, and its letters with it: `font-size="14"` in a `viewBox` 800 wide is 6 pixels there. So draw for the phone, with a `viewBox` about 360 wide and letters of 12 to 14, and put two such drawings, or a drawing and its numbers, into `.split`: beside each other on a computer, under each other on a phone. The checker computes the size. Text in HTML stays at 13 pixels or more.
+**Letters on a phone.** The drawing shrinks to about 310 pixels, and its letters with it: `font-size="14"` in a `viewBox` 800 wide is 5 pixels there. So draw for the phone, with a `viewBox` about 360 wide and letters of 13 to 15, and put two such drawings, or a drawing and its numbers, into `.split`: beside each other on a computer, under each other on a phone. The checker computes the size. Text in HTML stays at 13 pixels or more.
 
 Keep the model separate from the drawing: a pure function from parameters to numbers can be tested with Node. `el('div', { class: 'split' }, visual, panel)` makes the two columns.
 

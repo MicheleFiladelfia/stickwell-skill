@@ -61,7 +61,7 @@ Keep the notes in the plan, outside the published folder: concepts and their pre
 **Every claim is checked, none is assumed.** A claim is any statement about the world that could be false: a date, a number, a cause, a name, a law, what a study found, what a program does, a “real life” example. Also those in the sources, and above all those you “know”. A rule (“always”, “never”, “as soon as”) is a claim too, also one that you derived: try extreme values, and every example of the lesson and of its sources, and look for a counterexample. So is what a task at home is said to show. The learner cannot spot an error, and the site will make them remember it.
 
 1. Compare it with the user’s sources. Recompute numbers, run code.
-2. If they do not contain it, disagree, or may be outdated, **search the web** and open a reliable page: the original paper, law, dataset, manual or institution. A search result that you have not opened confirms nothing, and neither does a tool that summarises the page: `node <skill>/scripts/source.mjs <address> "words"` shows the sentences themselves, also of a PDF. Copy the one that carries the claim. Two sources for what a lesson rests on: two pages that repeat the same original are one. If only one opens, say in the text whose finding it is.
+2. If they do not contain it, disagree, or may be outdated, **search the web** and open a reliable page: the original paper, law, dataset, manual or institution. A search result that you have not opened confirms nothing, and neither does a tool that summarises the page: `node <skill>/scripts/source.mjs <address> "words"` shows the sentences themselves, also of a PDF. Copy the one that carries the claim. Two sources for what a lesson rests on: two pages that repeat the same original are one. What somebody holds in a dispute, their own work shows. If only one opens, say in the text whose finding it is.
 3. What is still not confirmed is left out. If the lesson needs it, the text says beside it that it is not confirmed.
 4. What informed people dispute is not settled by a source for one side. Say who holds what, by name, why, and how far apart they are in numbers, and never make one side the right answer of a question. A work behind a paywall often has a free version in the archive of a university: look for it before you leave the dispute out.
 
@@ -179,7 +179,7 @@ The tools cannot judge the teaching. Read the request of the user once more: doe
 2. **Truth**: run the programs. Read the lesson sentence by sentence: is each statement about the world in `claims`, and does the page behind it say this, with this number and this condition? The checker finds only those that look like facts. Options, feedback, cards and the texts of simulations count too, and so does what the simulations show as they open and at both ends of each control. Do each task and challenge yourself with the controls: can the answer be reached? Then a second reader: the same fresh agent, after the blind test, for **every lesson** (not only Lesson 1). Give them the lesson and this task: list every statement and every rule, also those in no claim, open each source with `source.mjs` and quote its sentence, check the direction of every comparison (which side is larger, earlier, stronger), what the source leaves open, and each constant of a simulation, look for a counterexample and for an independent account of each real case. Correct what they find and write it into `second`. Without one, say that nobody else has checked the facts.
 3. **Wrong options**: is each one tempting for a reason, and does its feedback address that reason?
 4. **Brevity**: which sentence can go? Which term was watered down?
-5. **Pictures**: look at every picture in `<site>-pictures`, the phone first. Can you read each label? Does the drawing alone show the idea, without the sentence below it? The script sees neither.
+5. **Pictures**: look at the pictures in `<site>-pictures`: every simulation and drawing at both sizes, the rest at the size of a phone. Can you read each label? Does the drawing alone show the idea, without the sentence below it? The script sees neither.
 
 **What the checks and readers find, you repair, without asking.** Before you hand over:
 
@@ -194,7 +194,7 @@ The user hears only of what is left and matters to them: section 8.
 
 At most six lines, in this order:
 
-1. what the site is, and how to open it: a double click on `Open.command` (Mac) or `Open.bat` (Windows) in its folder, which also lets the AI use their own plan and runs exercises in other languages than JavaScript. Without Node: `index.html`;
+1. what the site is, for whom you made it if nobody answered your questions, and how to open it: a double click on `Open.command` (Mac) or `Open.bat` (Windows) in its folder, which also lets the AI use their own plan and runs exercises in other languages than JavaScript. Without Node: `index.html`;
 2. what not to rely on yet: facts that nobody could confirm or that only you have checked, errors in their sources, something that you could not repair;
 3. one thing to do now: “Study the first lesson, then tell me which question you got wrong although you had understood the text.” Usually its basis was missing.
 
