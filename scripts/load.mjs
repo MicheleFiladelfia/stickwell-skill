@@ -39,7 +39,7 @@ export function load(root, err = () => {}) {
 
 /* Runs a simulation without a browser: opens it, moves every control to its ends, presses every button. Returns what went wrong.
    The page is imitated. What it does not know answers with something harmless, so that only errors of the simulation remain. */
-export function runLab({ ctx }, id) {
+export function runLab({ ctx }, id, tell) {
   const any = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'length' ? 0 : any, set: () => true, apply: () => any, construct: () => any });
   const made = [], bad = new Set(), warns = new Set(), strip = s => String(s).replace(/<[^>]*>/g, ' ');
   /* the selectors that simulations use: tag, .class, #id, [attribute], with spaces and >. Text set with innerHTML has no nodes here */
@@ -115,6 +115,13 @@ export function runLab({ ctx }, id) {
     } else if (/\bseg\b/.test(classesOf(e)) && real(e).length > 1 && real(e).every(k => k.tagName === 'BUTTON')) {      // a choice of a few: pressing each one has to change something
       const states = [], first = real(e).find(k => k.at['aria-pressed'] === 'true'); for (const b of real(e)) { run(`with “${b.textContent.trim()}” chosen`, () => b.click()); states.push(state()); } judge(label, states, 'choices'); if (first) run(`with “${first.textContent.trim()}” chosen`, () => first.click());
     } else if (e.tagName === 'BUTTON' && e.on.click && e.disabled !== true && !/\bseg\b/.test(classesOf(e.parentNode || {at: {}, classList: ''}))) run(`after “${(e.textContent || label).trim().slice(0, 30)}”`, () => e.click());
+  }
+  /* tell(where, words): what the simulation says in each state, for somebody who reads it: a message chosen by position is often wrong in one of them */
+  if (tell && !bad.size) {
+    const bare = s => s.replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(), spoken = n => typeof n === 'string' ? bare(n.slice(Math.max(0, n.search(/<[^>]*class="[^"]*\b(verdict|kpis|caption)\b/)), n.search(/\b(verdict|kpis|caption)\b/) < 0 ? 0 : undefined)) : !n || !n.kids ? '' : n.tagName !== 'LABEL' && (words(n) || n.at.role === 'status') ? texts(n) : n.kids.map(spoken).filter(Boolean).join(' · '), texts = n => bare(typeof n === 'string' ? n : (n?.kids || []).map(texts).join(' '));
+    const shown = () => [...made].filter(e => onPage(host, e)), ranges = () => shown().filter(e => e.at.type === 'range'), segs = shown().filter(e => /\bseg\b/.test(classesOf(e)) && real(e).every(k => k.tagName === 'BUTTON'));
+    const sweep = where => { const r = ranges(); if (!r.length) tell(where || 'as it opens', spoken(host)); for (const e of r) { const old = e.value, lo = +(e.at.min ?? 0), hi = +(e.at.max ?? 100), step = +e.at.step || 1, n = Math.min(10, Math.floor((hi - lo) / step + 1e-9)), at = [...new Set(Array.from({ length: n + 1 }, (_, i) => +(lo + Math.round(i * (hi - lo) / n / step) * step).toFixed(8)))]; for (const v of [...at, old]) { run('', () => { e.value = String(v); send(e, 'input'); send(e, 'change'); }); if (v !== old) tell(`${where}${where && ', '}${e.at['aria-label'] || 'control'} ${e.at['aria-valuetext'] || v}`, spoken(host)); } } };
+    sweep(''); for (const g of segs) { const first = real(g).find(k => k.at['aria-pressed'] === 'true'); for (const b of real(g)) if (b !== first) { run('', () => b.click()); sweep(texts(b)); } if (first) run('', () => first.click()); }
   }
   /* letters on a phone: the drawing shrinks to about 310 pixels, and its letters with it */
   const tiny = new Set(), letters = (n, w) => { if (!n || !n.kids) return; const box = n.tagName === 'SVG' && +String(n.at.viewBox || '').trim().split(/[\s,]+/)[2]; if (box) w = box; if (w && n.tagName === 'TEXT') { const said = v => typeof v === 'string' || typeof v === 'number' ? String(v) : '', f = pixels(said(n.at['font-size']) || said(n.style.fontSize) || (`${said(n.at.style)};${said(n.style.cssText)}`.match(/font-size:\s*([\d.]+\w*)/) || [])[1]); if (f) tiny.add(f * Math.min(1, 310 / w)); } n.kids.forEach(k => typeof k === 'string' ? smallLetters(k, w).forEach(x => tiny.add(x)) : letters(k, w)); };

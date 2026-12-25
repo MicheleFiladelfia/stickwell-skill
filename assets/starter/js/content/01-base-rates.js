@@ -80,8 +80,8 @@ addLesson({
         ['A dog barks at 99% of all burglars. Tonight it barks.', 'a burglar', 'burglars', 'harmless visitors', 'P(bark | burglar), not P(burglar | bark)'],
         ['A gate stops 99% of all stolen cards. It has stopped this card.', 'stolen', 'stolen cards', 'valid cards', 'P(stopped | stolen), not P(stolen | stopped)']]);
       return { q: `${thing} What must you still know to say how likely it is ${ask}?`,
-        opts: [`How common ${bad} are, and how often it reacts to ${good}`, `How often it reacts to ${good}, and nothing else about them`, `How common ${bad} are among all cases, and nothing else`, 'Nothing else: the probability is 99%, as the maker promises'],
-        no: ['', `If ${bad} are very rare, even a few wrong alarms outnumber the right ones.`, `Something that reacts every time also finds all ${bad}. The errors on ${good} count too.`, `99% is ${share}.`],
+        opts: [`How common ${bad} are, and how often it reacts to ${good}`, `How common ${bad} are, and how often it misses them`, `How often it misses ${bad}, and how often it reacts to ${good}`, 'The 99% is enough: it is the probability asked for'],
+        no: ['', `It misses 1%, that is known already. How often do ${good} set it off? Something that always reacts also finds 99%.`, `It misses 1%, that is known already. If ${bad} are very rare, even a few wrong alarms outnumber the right ones.`, `99% is ${share}.`],
         why: '99% is the sensitivity. The PPV also needs the prevalence and the false positive rate.' };
     } },
     { id: 'flu', sec: 'count', tol: 1, unit: '%', vary: r => {      // other numbers each time it comes back: the method is what stays
