@@ -64,7 +64,14 @@ One file, used for the headlines only, below about 60 KB.
 
 One sentence says what people will be able to do. Then the engine shows the learning path, also to people who return: you write the names of the lessons, `short` and `SITE.map`. No statistics about the site, no list of features, no picture of a laptop.
 
-`SITE.heroLab` shows one simulation of the lessons to whoever is new: one that shows the subject at work, in a state that somebody understands who knows no term of the course yet. Do not build one for this page only, and leave it empty if none fits. It must not settle a prediction of the first lesson: leave out that control when `mount` gets `{ hero: true }`, as the example does. `STEPS` and `SLIDERS` do not know `hero`.
+`SITE.preview`, in `js/labs.js`, is a short film for whoever is new: it shows what the course is about. **Make it for the whole course. Never take a simulation of a lesson:** out of its lesson, with its sliders and terms, it looks like a random piece of the site.
+
+- **It shows the thing itself**, the object or the event that people come to understand, as somebody sees it who knows no term of the course: not a chart, not boxes with words, not a list of the lessons.
+- **It plays by itself in 5 to 9 seconds**, with one movement that the eye can follow, and nothing to operate. The engine adds “Pause”, the rest at the end and the still picture for people who want less motion: `still` names that moment, and it has to make sense alone.
+- **It ends on the question that the course answers**, and `caption` asks it in one plain sentence. It must not settle a prediction of a lesson.
+- It is an illustration: no invented numbers, no text in the drawing beyond a label or two.
+
+Make it with lesson 1. When the last lesson is done, look again: does it still show the whole course, or only its beginning? The test: somebody who sees only the drawing and the caption says what the course teaches. The example in the starter shows the form, not an idea to copy.
 
 The title says plainly what the site teaches (“How tides work, and how to read a tide table”), at most ten words, without the answer to a question of the lessons. Not “Welcome” or “Master X”, no slogan and no invented name: [plan.md](plan.md), section 3.
 

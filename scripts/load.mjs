@@ -33,11 +33,12 @@ export function load(root, err = () => {}) {
   /* all scripts share one space for names: a const in labs.js with a name of the engine leaves the page empty */
   const all = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => path.join(root, m[1])).filter(p => fs.existsSync(p)).map(p => fs.readFileSync(p, 'utf8'));
   try { new vm.Script(all.join('\n;')); } catch (e) { if (/already been declared/.test(e.message)) err('js/labs.js or js/content', `${e.message} by another file, and the page stays empty: choose another name`); }
-  vm.runInContext('globalThis.LAB_TO_RUN = (id, host) => LABS[id].mount(host, {})', ctx);
+  vm.runInContext('globalThis.LAB_TO_RUN = (id, host) => { if (id !== null) return LABS[id].mount(host, {}); const at = SITE.preview.mount(host); at(.5); host.append(el("input", { type: "range", min: 0, max: 1, value: .5, "aria-label": "the moment", oninput: e => at(+e.target.value) })); }', ctx);
   return { html, files, ctx, D: vm.runInContext(`({ ${NAMES} })`, ctx) };
 }
 
 /* Runs a simulation without a browser: opens it, moves every control to its ends, presses every button. Returns what went wrong.
+   With null in the place of the id it runs the preview of the home page, whose only control is the moment.
    The page is imitated. What it does not know answers with something harmless, so that only errors of the simulation remain. */
 export function runLab({ ctx }, id, tell) {
   const any = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'length' ? 0 : any, set: () => true, apply: () => any, construct: () => any });

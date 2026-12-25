@@ -59,7 +59,7 @@ try {
     const p = await page(w, t); await p.go('#home'); await p.run(check); const said = await p.run('await pageCheck()');
     if (shots && (w > 640) === (t === 'light')) {              // the wide pages light, the narrow ones dark: each once
       const { labs, lessons } = await p.run('({ labs: Object.keys(LABS), lessons: LESSONS.map(l => l.id) })');
-      for (const h of ['home', ...labs.map(x => 'lab/' + x), ...lessons]) { await p.go('#' + h); await p.run('document.querySelectorAll(".ex button, details").forEach(b => b.tagName === "DETAILS" ? b.open = true : b.click()); scrollTo(0, 0)'); await wait(250); await p.shot(h.replace('/', '-')); }
+      for (const h of ['home', ...labs.map(x => 'lab/' + x), ...lessons]) { await p.go('#' + h); await p.run('document.querySelectorAll(".ex button, details").forEach(b => b.tagName === "DETAILS" ? b.open = true : b.click()); document.querySelector(".preview")?.show(); scrollTo(0, 0)'); await wait(250); await p.shot(h.replace('/', '-')); }
     }
     await p.close(); return said;
   }));

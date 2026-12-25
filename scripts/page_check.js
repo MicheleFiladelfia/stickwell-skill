@@ -51,7 +51,9 @@ window.pageCheck = async () => {
   };
   /* one cause often gives fifty lines: five of each kind are enough to find it */
   const shorten = list => { const n = {}, kind = x => x.split(':')[0]; list.forEach(x => { n[kind(x)] = (n[kind(x)] || 0) + 1; }); const seen = {}; return list.flatMap(x => { const k = kind(x), i = seen[k] = (seen[k] || 0) + 1; return i < 6 ? [x] : i === 6 ? [`${k}: … and ${n[k] - 5} more`] : []; }); };
-  const go = async h => { page = h; location.hash = '#' + h; await wait(320); look(); if (h === 'home') path(); };
+  const go = async h => { page = h; location.hash = '#' + h; await wait(320); look(); if (h === 'home') { path(); await film(); } };
+  /* the preview on the home page, at five moments */
+  const film = async () => { const f = document.querySelector('.preview'); if (f) for (const t of [0, .25, .5, .75, 1]) { f.show(t); await wait(20); look(); } };
   /* the learning path is the first thing on the home page after the title: every lesson, in order */
   const path = () => { const m = document.querySelector('main .hero + .path .map'), to = m && [...m.querySelectorAll('a.stop')].map(a => a.hash.slice(1).split('/')[0]); if (!m) return add('learning path', 'not at the top of the home page'); const gone = LESSONS.filter(l => !to.includes(l.id)); if (gone.length) add('learning path', 'without ' + gone.map(l => l.id).join(', ')); };
   for (const h of ['home', 'review', ...(ROSETTA.length ? ['forms'] : []), 'test', ...(EXPLAIN.length ? ['test/explain'] : []), ...CASES.map(c => 'test/cases/' + c.id), ...(typeof EXAMS === 'undefined' ? [] : EXAMS.map(x => 'test/exam/' + x.id)), 'progress', 'settings', 'glossary', ...LESSONS.map(l => l.id)]) await go(h);

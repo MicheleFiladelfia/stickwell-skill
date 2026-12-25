@@ -8,7 +8,6 @@ const SITE = {
   lead: 'What is inside and what you do with it, in one or two sentences.',
   map: 'In which order to go, and where you can begin if you already know something.',
   apply: ['Apply', 'What the learner does outside the site: run a program, measure something, write a page, explain it to a friend.'],
-  heroLab: 'screening',                    // a simulation for the home page, below the learning path, or ''. Its mount gets { hero: true }
   forms: 'One idea, several forms',        // title of the side-by-side page, for example “Concept to code”
 
   real: false,                             // real applications (REAL) in every lesson: true only if the user asked for them

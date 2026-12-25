@@ -253,6 +253,24 @@ function labEl(id, opts, h = 'h3') {
   return w;
 }
 
+/* ---------- the preview on the home page ----------
+   SITE.preview = { caption, alt, ms, still, mount(host) }, in js/labs.js: a short film of what the course is about, not a simulation of a lesson.
+   mount draws the scene once and returns t => { draw the moment t, from 0 to 1 }. It plays by itself, rests at the end and starts again.
+   Whoever asked the system for less motion sees the moment “still” (1, the end, if nothing is said) and can press Play. */
+function previewEl({ caption, alt, ms = 7000, still = 1, mount }) {
+  const scene = el('div', { class: 'scene', role: 'img', 'aria-label': alt }), at = mount(scene), REST = 2500;
+  let id = 0, from = 0, now = 0;                       // now: milliseconds since the beginning
+  const show = t => { now = t * ms; at(t); };
+  const tick = time => { now = Math.max(0, time - from); if (now > ms + REST) { from = time; now = 0; } at(Math.min(1, now / ms)); id = requestAnimationFrame(tick); };
+  const stop = () => { cancelAnimationFrame(id); id = 0; b.textContent = 'Play'; };
+  const play = () => { from = performance.now() - (now >= ms ? 0 : now); b.textContent = 'Pause'; id = requestAnimationFrame(tick); };
+  const b = el('button', { class: 'btn quiet sm', type: 'button', onclick: () => id ? stop() : play() }, 'Play');
+  const w = el('figure', { class: 'preview' }, scene, el('figcaption', {}, el('p', { html: md(caption) }), b));
+  onLeave(() => cancelAnimationFrame(id)); w.show = t => { stop(); show(t ?? still); };       // for the checks: one moment, standing still
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) show(still); else { show(0); play(); }
+  return w;
+}
+
 /* ---------- questions ----------
    { q, opts: [...], a: index, why }                   multiple choice
    { q, num: value, tol, unit, why }                   type a number

@@ -11,7 +11,7 @@ Contents: 1. Start a site · 2. A lesson (with rules and claims) · 3. Blocks ·
 1. `js/content/site.js`: name, key, title, lead, lanes, `map`, `apply`, code words, and `real` (`true` only if the user wants real applications). `key` never changes afterwards: the progress of the learners is stored under it.
 2. `index.html`: `<title>`, description, the name in `.brand`, and one `<script>` line for each lesson, added when its file exists. The same name and description in `manifest.webmanifest`.
 3. `css/theme.css` and `icon.svg` ([design.md](design.md)), then `node <skill>/scripts/make_icons.mjs <new-folder>`.
-4. Read the example lesson for its rhythm and feedback, then delete it: `01-base-rates.js`, the lab in `js/labs.js`, the entries in `shared.js`, `heroLab` in `site.js`.
+4. Read the example lesson for its rhythm and feedback, then delete it: `01-base-rates.js`, the lab in `js/labs.js`, the entries in `shared.js`. Replace `SITE.preview` in `js/labs.js` by one for your course ([design.md](design.md), section 3).
 5. Write one lesson, `js/content/NN-name.js`, and run `node <skill>/scripts/check_content.mjs <new-folder>` as often as you like while you write.
 
 A warning that stays for a good reason goes into `accepted-warnings.txt` beside the site: `part of the warning  # reason`.
@@ -127,4 +127,13 @@ LABS.loan = SLIDERS({ title, lesson, blurb, model,
 - **One `LAB` of an id in a lesson.** For a second view of the same model, register a second simulation.
 - **One scope.** All scripts share it: helpers go inside `mount` or a block `{ … }`, or a name such as `line` or `pick` collides with the engine and nothing loads.
 - **For the phone first.** A drawing shrinks to about 310 pixels, and its letters with it: a `viewBox` about 360 wide, letters of 13 to 15. Two parts side by side: `el('div', { class: 'split' }, visual, panel)`.
-- `mount` gets `{ hero: true }` on the home page. The model is a pure function, apart from the drawing, so that Node can test it.
+- The model is a pure function, apart from the drawing, so that Node can test it.
+
+**The preview of the home page** is no simulation. It has no controls and belongs to no lesson:
+
+```js
+SITE.preview = { caption: 'one plain sentence, best the question that the course answers', alt: 'what is seen and what happens', ms: 7000, still: 1,
+  mount(host) { const ball = el('circle', { r: 9, cy: 60, fill: 'var(--t0)' });          // draw the scene once
+    host.append(el('svg', { viewBox: '0 0 360 240' }, ball));
+    return t => { ball.setAttribute('cx', 20 + 320 * t); }; } };                              // the moment t, from 0 to 1
+```

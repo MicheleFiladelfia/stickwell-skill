@@ -49,7 +49,7 @@ Do not wait for the group to be full before you write the next lesson. What the 
 
 ## 4. Hand over
 
-**First the plan.** Put the approved path beside the finished site, lesson by lesson: is each goal taught and asked, each named topic there, each simulation the one that was promised? What is missing you add, or you name it to the user as left out, with the reason. Never drop it silently: they approved it. Bring the state of the lessons and the table of checks up to date, and write a check as done only if it was run.
+**First the plan.** Put the approved path beside the finished site, lesson by lesson: is each goal taught and asked, each named topic there, each simulation the one that was promised? Does the preview on the home page still show the whole course? What is missing you add, or you name it to the user as left out, with the reason. Never drop it silently: they approved it. Bring the state of the lessons and the table of checks up to date, and write a check as done only if it was run.
 
 At most six lines, in this order:
 
