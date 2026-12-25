@@ -483,15 +483,16 @@ const wide = head.map((h, i) => Math.max(h.length, ...rows.map(r => String(r[i])
 console.log([head, ...rows].map(r => r.map((c, i) => String(c)[i ? 'padStart' : 'padEnd'](wide[i])).join('  ')).join('\n') + '\n');
 /* a warning that stays for a reason: a line of accepted-warnings.txt beside the site, “part of the warning  # why it stays” */
 const accepted = [root, path.dirname(root)].map(d => path.join(d, 'accepted-warnings.txt')).filter(f => fs.existsSync(f)).map(f => fs.readFileSync(f, 'utf8')).join('\n').split('\n').map(l => l.match(/^([^#].*?)\s+#\s*(\S.*)$/)).filter(Boolean).map(m => m[1]);
-const stays = [...warnings].filter(w => !/nobody but the author has checked the facts/.test(w) && accepted.some(a => w.includes(a)));      // a missing reader is no matter of taste: it stays visible, and does not make --strict fail
+const READER = /nobody but the author has checked the facts|nobody has opened its source/, LATER = /the course ends without a task|the course has no end/;
+const stays = [...warnings].filter(w => !READER.test(w) && accepted.some(a => w.includes(a)));      // a missing reader is no matter of taste: it stays visible, and does not make --strict fail
 stays.forEach(w => warnings.delete(w));
 errors.forEach(e => console.log('ERROR    ' + e));
 warnings.forEach(e => console.log('WARNING  ' + e));
 stays.forEach(e => console.log('ACCEPTED ' + e));
 if (quiet.length) console.log('\nWithout a simulation, by decision. Read each reason again:\n' + quiet.map(q => '  ' + q).join('\n') + '\n');
 const doubt = LESSONS.flatMap(l => (Array.isArray(l.claims) ? l.claims : []).filter(c => !c[2]).map(c => `  ${l.id}: ${plain(c[0])}`)); if (doubt.length) console.log('\nNot confirmed. Tell the user:\n' + doubt.join('\n') + '\n');
-const unverified = [...warnings].filter(w => /nobody but the author has checked the facts/.test(w)).length, otherWarns = warnings.size - unverified;
+const unverified = [...warnings].filter(w => /nobody but the author has checked the facts/.test(w)).length, shut = [...warnings].filter(w => /nobody has opened its source/.test(w)).length, later = [...warnings].filter(w => LATER.test(w)).length, otherWarns = warnings.size - unverified - shut - later;
 if (errors.size || warnings.size) console.log('\nRepair the errors, and every warning that is serious or can be repaired, then run this again. One that stays needs a reason: a line in accepted-warnings.txt.');
-console.log(`${errors.size} errors, ${warnings.size} warnings${unverified ? ` (${unverified} missing second reader, ${otherWarns} content/lab)` : ''}.`);
+console.log(`${errors.size} errors, ${warnings.size} warnings${unverified || shut || later ? ` (${unverified} missing second reader, ${shut ? `${shut} source${shut > 1 ? 's' : ''} not opened, ` : ''}${later ? `${later} for the end of the course, ` : ''}${otherWarns} content/lab)` : ''}.`);
 if (unverified) console.log(`Tell the user: nobody but you has checked the facts${unverified > 1 ? ` of ${unverified} lessons` : ''}. Better: find a second reader (SKILL.md, section 7).`);
 process.exit(errors.size || (args.includes('--strict') && otherWarns) ? 1 : 0);      // a reader who cannot be had is no reason to fail, but it is said every time

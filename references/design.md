@@ -28,17 +28,17 @@ The starter comes in a plain blue on neutral greys, which stands for no subject.
 | `--hue` | the colour, 0 to 360. Accent, greys, washes and code follow it at fixed lightness, so the contrast holds for every hue |
 | `--tint` | how much of it reaches the greys: 0 neutral, 1 a trace, 2 clearly |
 | `--vivid` | strength of the accent: .3 sober, 1 normal, 1.2 bright |
-| `--r` | corners: 0 to 4 for instruments, law, engineering; 14 neutral; 20 for children |
+| `--r` | corners: 0px to 4px for instruments, law, engineering; 14px neutral; 20px for children. Always with `px` |
 | `--display`, `--display-weight`, `--display-track` | the headline face, its weight, its letter spacing |
 
 Examples, to show the way of thinking and not to copy:
 
 | Subject | Theme | Reason |
 |---|---|---|
-| Tides and navigation | hue 215, tint 1.5, r 4, DIN-like face | the blue of deep water on charts, lettering of instruments |
-| Contract law | hue 285, vivid .5, r 2, old-style serif | the violet black of old ink, the page |
+| Tides and navigation | hue 215, tint 1.5, r 4px, DIN-like face | the blue of deep water on charts, lettering of instruments |
+| Contract law | hue 285, vivid .5, r 2px, old-style serif | the violet black of old ink, the page |
 | Plant identification | hue 145, tint 1.5, slab face | herbarium labels |
-| Music theory | hue 330, vivid .8, r 0, high-contrast serif | engraved scores |
+| Music theory | hue 330, vivid .8, r 0px, high-contrast serif | engraved scores |
 
 Avoid hues 10 to 40: they are the red of wrong answers. With a warm hue (40 to 110) keep `--tint` at .5 or below, or the page turns cream, which is the look of half the generated web.
 
@@ -70,7 +70,7 @@ One file, used for the headlines only, below about 60 KB.
 
 ## 3. The home page
 
-One sentence says what people will be able to do. Then comes the learning path, always, also for people who return: every lesson in order, where they are, what is done. The engine draws it; you write the names of the lessons, `short` and `SITE.map`. Above it, whoever returns finds today’s work in one button; beside the title on desktop (and right below it on smaller screens), whoever is new finds the simulation named in `SITE.heroLab`: one that shows the subject at work, in an interesting but neutral state, and that somebody understands who knows no term of the course yet. If there is none, leave it empty. Right below the learning path, `IDEAS` sits as the recurring conceptual compass for multi-lesson courses. Do not build one only for this page. It must not settle a prediction of the first lesson: leave out that control when `mount` gets `{ hero: true }`, as the example does, or use another simulation. `STEPS` and `SLIDERS` do not know `hero`: with these, leave `heroLab` empty if a control would settle it. No statistics about the site, no list of features, no picture of a laptop.
+One sentence says what people will be able to do. Then comes the learning path, always, also for people who return: every lesson in order, where they are, what is done. The engine draws it; you write the names of the lessons, `short` and `SITE.map`. Above it, whoever returns finds today’s work in one button; beside the title on desktop (and right below it on smaller screens), whoever is new finds the simulation named in `SITE.heroLab`: one that shows the subject at work, in an interesting but neutral state, and that somebody understands who knows no term of the course yet. If there is none, leave it empty. Right below the learning path, `IDEAS` sits as the recurring conceptual compass for multi-lesson courses. Do not build a simulation only for this page. The one named in `heroLab` must not settle a prediction of the first lesson: leave out that control when `mount` gets `{ hero: true }`, as the example does, or use another simulation. `STEPS` and `SLIDERS` do not know `hero`: with these, leave `heroLab` empty if a control would settle it. No statistics about the site, no list of features, no picture of a laptop.
 
 The title says plainly what the site teaches (“How tides work, and how to read a tide table”), at most ten words, without the answer to a question of the lessons. Not “Welcome” or “Master X”, no slogan and no invented name: [lesson-design.md](lesson-design.md), “Titles”.
 

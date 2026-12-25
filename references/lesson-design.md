@@ -29,7 +29,7 @@ And one line that ties it to the course: **the question that the lesson leaves o
 
 Typical size: 4 to 8 sections, 20 to 55 minutes; one or two predictions; for each main method an example and a “your turn”; one to three simulations or animations; one or two answers in the learner’s own words (`write`), about different things; 6 to 11 quiz questions. A short lesson has 3 to 5 sections, 15 to 25 minutes and 4 to 6 quiz questions. A TRY adds about 8 minutes.
 
-Every lesson needs goals, a question before the main surprise, a worked example (`EX`) with a “your turn” (`YOU`) for **each distinct method or calculation** (not one example for the whole lesson), a `WALK` when teaching from a multi-step artifact (code, proof, clause, derivation), a simulation or animation (section 7), at least one `challenge` for every lesson with a `LAB`, a quiz, cards, real applications (REAL), and the list of its claims. Do not overuse `still:` to excuse sections that describe a change, trade-off, or visual mechanism. The last lesson, also when it is the only one, has a TRY. Everything else (`IDEAS`, `ROSETTA`) only where the subject asks for it: a short course can do without, while `IDEAS` is strongly recommended for multi-lesson courses as the recurring conceptual compass on the home page. The checker estimates the minutes.
+Every lesson needs goals, a question before the main surprise, a worked example (`EX`) with a “your turn” (`YOU`) for **each distinct method or calculation** (not one example for the whole lesson), a `WALK` when teaching from a multi-step artifact (code, proof, clause, derivation), a simulation or animation (section 7), at least one entry in `challenges` for every lesson with a `LAB`, a quiz, cards, real applications (REAL), and the list of its claims. Do not overuse `still:` to excuse sections that describe a change, trade-off, or visual mechanism. The last lesson, also when it is the only one, has a TRY. Everything else (`IDEAS`, `ROSETTA`) only where the subject asks for it: a short course can do without, while `IDEAS` is strongly recommended for multi-lesson courses as the recurring conceptual compass on the home page. The checker estimates the minutes.
 
 ## 2. The rhythm of a section
 
@@ -118,8 +118,6 @@ Short, technical, human.
 
 **Mixed kinds.** At most half of the quiz questions are options. Producing an answer trains more than recognising it.
 
-**Prose vs code.** In `write` and `order`, text containing formulas or markup is rendered as prose automatically. If a prompt mixes text and code, set `prose: true` or `prose: false` explicitly.
-
 **Small-snippet coding (`make`).** Use only when the learner opted in during the brief and the goal requires writing code. Keep each snippet focused and short (5–25 lines: one function, query, or small block) with 3–6 tests including edge cases, tucking boilerplate/imports into `setup`. In C a test expects a number, a boolean or a string. The editor is **desktop web only**: on phones and touch devices the engine hides it, offers a skip with the solution, and leaves these questions out of the quiz and the review, so never rely on `make` alone: each idea also needs a question that a phone can ask.
 
 **Variation.** The quiz asks the ideas of the text with other stories and numbers. If recognising the example is enough, it tests memory of the example. For every method let the page choose the numbers or the case (`vary`): in the review the learner meets the method again, not the result. Where nothing is calculated, `vary` picks one of three or four situations that need the same reason: the same question word for word is soon answered by its look. At least the two ideas that matter most in a lesson get it.
@@ -148,7 +146,7 @@ One or two sentences. No blame, no cheering. A hint asks the question that leads
 | chance, a sample, a rare event | draw a hundred times and watch the share settle |
 | something to hear or to see | change one element and compare |
 
-**When not.** Complete the sentence: “After moving [control], the learner has seen [visual change] when [condition].” If you cannot, or if the sentence is really “has read that…”, or if a table shows the same, redesign the simulation or make a table/drawing and write the reason into `still`: `still: { lesson: '…' }`, or for one section `{ section: '…' }`. “Not a scientific subject” is no reason. Neither is decoration one for having it: movement that shows nothing costs attention.
+**When not.** Complete the sentence: “After moving [control], the learner has seen [visual change] when [condition].” If you cannot, or if the sentence is really “has read that…”, or if a table shows the same, redesign the simulation, or make a table or a drawing and write the reason into `still`: `{ lesson: 'why' }` for the whole lesson, `{ 'the-section-id': 'why' }` for one section. “Not a scientific subject” is no reason. Neither is decoration one for having it: movement that shows nothing costs attention.
 
 **Mechanism and curve.** Where the idea is a relation between two quantities, the learner sees its curve once, beside or after the mechanism: the squares that vanish explain the halving, and only the curve shows how flat it becomes.
 
@@ -159,7 +157,7 @@ One or two sentences. No blame, no cheering. A hint asks the question that leads
 4. **The outcome is on the screen:** what the lesson asks about (the pay, the date, the sound) is what the controls change, not only a step on the way to it. And the simulation can test the sentence it illustrates: its controls reach both sides of the claim.
 5. **“Has seen”, not “has read”:** If removing the verdict text would leave the learner unable to tell what changed, rebuild the visual representation.
 
-**Build custom simulations when they teach better.** Do **not** limit yourself to the `STEPS` and `SLIDERS` presets. Building bespoke, custom visual simulations (`mount(host, opts)`) tailored specifically to the topic—with SVG, Canvas, interactive grids, state machines, or step-by-step traces—is allowed and **strongly recommended** whenever a custom interactive representation illuminates the mechanism better than a preset.
+**Build your own when it teaches better.** `STEPS` and `SLIDERS` are shortcuts, not a limit: [starter.md](starter.md), section 8.
 
 **High-impact simulation archetypes** (adapt to any subject):
 1. **Break it / Broken vs Correct:** Let the learner manipulate or step through the system to trigger the failure mode or paradox, then toggle (`segEl`) to the fixed/correct version to see what prevents it.
@@ -177,11 +175,11 @@ What it computes or shows is a claim like any other. `model` says it below the s
 - Test the model with every example of the lesson and with extreme values: what it prints is what the exact calculation gives. Round only what is shown, never a value that is used again: “1 in 1000” for 1.5 contradicts the text. Every printed number says of whom or of what.
 - On a phone the control and what it changes are on the screen together.
 - Keyboard, phone, both themes, reduced motion. Colour is never the only sign.
-- **Reuse it in the review as a challenge:** every lesson with a `LAB` includes at least one `challenge`, another task than the one above it (“bring the efficiency below 50%, in two ways”).
+- **Reuse it in the review as a challenge:** every lesson with a `LAB` has at least one entry in `challenges`, another task than the one above it (“bring the efficiency below 50%, in two ways”).
 
 For data charts, follow the dataviz skill if it is available.
 
-**Structure** (an order, a chain of causes, parts, sizes, a course) has ready-made pictures: the table in [starter.md](starter.md), section 4, says which one. Use `STEPS` and `SLIDERS` only when a simple sequence or pure curve genuinely fits; otherwise build a custom `mount` simulation—see [starter.md](starter.md), section 8.
+**Structure** (an order, a chain of causes, parts, sizes, a course) has ready-made pictures: the table in [starter.md](starter.md), section 4, says which one.
 
 **Drawings** (FIG) for what has a shape or a place. Labels stand in the drawing, next to what they name. The caption says what to look at, not what it is. A picture without a task or an explanation goes.
 
@@ -208,7 +206,7 @@ For data charts, follow the dataviz skill if it is available.
 - **From different fields**, and from more than one country where the subject allows it, if possible one close to this learner. One of them a failure, where somebody ignored the idea, if there is one: successes alone make every method look safe.
 - **In subjects without a method**, such as history: what still works this way, or who later used, copied or cited it.
 - **With a source** in `claims`, one for each case. Search for the case first and write afterwards. The maker’s own story is not enough: find an independent or technical account, and check that the idea really worked there. A celebrated case can have failed. If you find only one that holds, show one.
-- **Test the habit actively:** tie the lesson’s `habit` to at least one realistic diagnostic or transfer question (in `quiz`, `cards`, or `write`) so the learner practices applying it in spaced repetition rather than only reading `REAL`.
+- **The habit is practised**: at least one question of the quiz asks for it in a new case.
 
 ## 10. The last read
 

@@ -384,11 +384,11 @@ function questionEl(q0, done, { sure = false } = {}) {
       });
     });
     box.append(pre); if (row) box.append(row);
-  } else if (q.order) { if (q.code) box.append(codeEl(q.code)); orderEl(q, box, finish, commit); }
+  } else if (q.order) { if (q.code) box.append(codeEl(q.code, '', q.prose)); orderEl(q, box, finish, commit); }
   else if (q.fill) fillEl(q, box, finish, commit);
   else if (q.sort) { if (q.code) box.append(codeEl(q.code, '', q.prose)); sortEl(q, box, finish, commit); }
   else if (q.make != null) makeEl(q, box, finish);
-  else if (q.write != null) { if (q.code) box.append(codeEl(q.code)); writeEl(q, box, finish); }
+  else if (q.write != null) { if (q.code) box.append(codeEl(q.code, '', q.prose)); writeEl(q, box, finish); }
   else if (q.text != null) {
     const same = s => { const t = String(s).normalize('NFC').trim().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').replace(/[.!]$/, ''); return q.exact ? t : t.toLowerCase(); };
     const inp = el('input', { class: 'inp', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-labelledby': id, placeholder: 'Your answer…' });
@@ -489,7 +489,7 @@ function orderEl(q, box, finish, commit) {
 }
 /* Choose what goes in the gaps of the code */
 function fillEl(q, box, finish, commit) {
-  const MARKS = '①②③④⑤⑥', pre = codeEl(q.code, 'Code with gaps');
+  const MARKS = '①②③④⑤⑥', pre = codeEl(q.code, q.prose ? 'Text with gaps' : 'Code with gaps', q.prose);
   const sel = q.fill.map((o, k) => el('select', { class: 'gap', 'aria-label': 'Gap ' + (k + 1) }, el('option', { value: '' }, '?'), shuffle(o).map(t => el('option', { value: t }, t))));
   pre.innerHTML = pre.innerHTML.replace(/[①-⑥]/g, c => `<span class="slot" data-k="${MARKS.indexOf(c)}"></span>`);
   const again = sel.map(() => []);                        // the same gap in a second place repeats the choice

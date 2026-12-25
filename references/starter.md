@@ -22,8 +22,8 @@ Contents
 cp -R <skill>/assets/starter <new-folder>
 ```
 
-1. `js/content/site.js`: name, key, title, lead, lanes, code words.
-2. `index.html`: `<title>`, description, the name in `.brand`, and one `<script>` line for each lesson, in the order of study. The same name and description in `manifest.webmanifest`. Then `css/theme.css` and `icon.svg` ([design.md](design.md)).
+1. `js/content/site.js`: name, key, title, lead, lanes, `map`, `apply`, code words.
+2. `index.html`: `<title>`, description, the name in `.brand`, and one `<script>` line for each lesson, in the order of study, added when its file exists. The same name and description in `manifest.webmanifest`. Then `css/theme.css` and `icon.svg` ([design.md](design.md)), and `node <skill>/scripts/make_icons.mjs <new-folder>`.
 3. Read the example for its rhythm and feedback, then delete it: `01-base-rates.js`, the lab in `js/labs.js`, the entries in `shared.js`, `heroLab` in `site.js`.
 4. Write one lesson, then run `node <skill>/scripts/check_content.mjs <new-folder> --strict`. Errors are broken references, wrong numbers and missing parts. Warnings are weak feedback, dead or non-visual simulation controls, raw Markdown syntax, more than 200 words without an activity, sentences over 32 words, filler: repair them too, unless the text is better as it is. `--strict` exits non-zero on warnings as well, except those listed with a reason in `accepted-warnings.txt` beside the site.
 
@@ -35,7 +35,7 @@ Interface and lessons are in English.
 |---|---|
 | `js/content/site.js` | configuration, loaded first. `ai: false` leaves the AI out |
 | `js/content/NN-name.js` | one lesson each, with its quiz and cards |
-| `js/content/shared.js` | glossary, explanations, cases, forms, recurring ideas |
+| `js/content/shared.js` | glossary, cases, practice exams, forms, recurring ideas |
 | `js/labs.js` | simulations; split it when it grows |
 | `js/core.js` | saved progress, text markup, formulas, code highlighting |
 | `js/components.js` | building blocks, questions, charts, sliders |
@@ -47,7 +47,7 @@ Interface and lessons are in English.
 | `manifest.webmanifest`, `sw.js`, `icon.svg`, `icon-*.png` | installing, offline use, icon. The pictures come from `make_icons.mjs`: [phone.md](phone.md) |
 | `Open.command`, `Open.bat` | open the site by a double click, with the plan of the learner: [ai.md](ai.md) |
 
-The files from `core.js` down to `style.css` are the engine, the same in every site. Edit them for one site only if the user wants something that content cannot give, and write it into the plan: `update_site.mjs` would replace it.
+The files from `core.js` down to `style.css` are the engine, the same in every site. Do not edit them. Only if the user wants something that content cannot give, change them for this site and write it into the plan: `update_site.mjs` would replace it.
 
 Lessons are data, without logic: a new kind of activity becomes a block that every lesson can use.
 
@@ -55,7 +55,7 @@ Lessons are data, without logic: a new kind of activity becomes a block that eve
 
 ```js
 addLesson({
-  id: 'laws',                              // not the name of a page: home, review, forms, lab, test, progress, settings, glossary, main
+  id: 'laws',                              // not the name of a page: home, review, forms, lab, labs, test, progress, settings, glossary, main
   lane: 'basics', title: '…', mins: 40,
   short: 'one line for the map and the top of the lesson: topics, not results', idea: 'the lesson in two sentences, shown after the quiz',
   leads: 'the question this lesson leaves open, for the next one to answer',   // shown at the end, and as the reason to go on. Not in the last lesson
@@ -139,14 +139,14 @@ A new block needs a constructor, a case in `renderBlock`, its style, and, if the
 { q, write: 'SELECT ', solution: 'SELECT …', points: ['joins on the customer id', …], why }   // anything the page cannot run: a query, a clause, a formula, a paragraph
 ```
 
-- `hint` works everywhere: a question that leads towards the answer. `sound` too, for whatever has to be recognised by ear, a chord, a word, a heart murmur: a file, `'audio/x.mp3'`, or `(ctx, t) => { … }`, which makes it with Web Audio, most easily with `tones`. `code` can accompany every kind that does not use it itself, `fig` options.
+- `hint` works everywhere: a question that leads towards the answer. `sound` too, for whatever has to be recognised by ear, a chord, a word, a heart murmur: a file, `'audio/x.mp3'`, or `(ctx, t) => { … }`, which makes it with Web Audio, most easily with `tones`. `code` can accompany every kind that does not use it itself, except `spots`; `fig` goes with options.
 - `calc` is the same number as a computation. The checker compares the two, so a typing error cannot survive.
 - `vary: r => ({ q, num, no, why, … })` makes the question again each time it is asked, with `r.int(a, b)`, `r.pick([…])` and `r.shuffle([…])`. Use it for every method in quizzes and “your turn”: numbers, but also the scale to build, the sentence to parse. Return everything that contains the numbers. The checker tries 300 versions, also for wrong answers that happen to be right.
 - A test of `make` can check the method: `['/power\\(/.test(String(power).split("{").slice(1).join())', true, 'it calls itself']`. The third part is what the learner reads.
 - `prose: true` beside `code`, in questions and in `WALK`, shows a contract, a poem or a letter as a text with numbered lines instead of a program. Keep one clause to a line.
 - **In the learner’s own words there is one form, `write`**: in the text, in the quiz, wherever somebody explains, justifies or decides.
 - `order` and `write` automatically treat text containing LaTeX or markup (`$…$`, `‹…›`, `**…**`) as prose rather than code; set `prose: true` or `false` explicitly whenever a prompt mixes text and code.
-- `make` accepts numbers, strings, lists and objects as results (with `1e-9` float tolerance). JavaScript runs directly in a browser Web Worker; other languages (`ts`, `py`, `sql`, `cpp`, `c`, `java`, `go`, `rust`, `ruby`, `bash`, or any custom language configured in `SITE.runners` with optional `harness` containing `{{CODE}}`) run locally through `local/code.mjs` when the site is opened with `Open.command` / `Open.bat`. On phones and touch devices `make` shows the tests, a skip and the solution instead of the editor, and the quiz and the review leave it out there. Without the local program, the learner of another language compares with the solution and says whether theirs does the same. `check_content.mjs` verifies both starter failure and solution pass across all installed runtimes (warning cleanly if a compiler/runtime is missing). For non-executable prompts or conceptual explanations, use `write`: the learner writes, compares with your version and ticks the points; a connected AI can check it. Each point has to be visible in the text, and says what does not count (“a number of rounds, not ‘reasonable’”). What the learner wrote is kept on the progress page, to copy or save. `order`, `fill` and `lines` prepare for it, they do not replace it.
+- `make` accepts numbers, strings, lists and objects as results, with a tolerance of `1e-9` for numbers (C: no lists; C++: no objects; Bash: text and exit codes). JavaScript runs directly in a browser Web Worker; other languages (`ts`, `py`, `sql`, `cpp`, `c`, `java`, `go`, `rust`, `ruby`, `bash`, or your own in `SITE.runners`: `lua: { ext: 'lua', run: ['lua', '{file}'] }`, with `compile` if needed, and a `harness` on the question that holds `{{CODE}}` and prints `PASS 0` or `FAIL 1 what it gave` for each test) run locally through `local/code.mjs` when the site is opened with `Open.command` / `Open.bat`. That code is a real program with the rights of the user, not in a sandbox: say so when a site has such exercises, and that a site from somebody they do not trust is not opened this way. On phones and touch devices `make` shows the tests, a skip and the solution instead of the editor, and the quiz and the review leave it out there. Without the local program, the learner of another language compares with the solution and says whether theirs does the same. `check_content.mjs` verifies both starter failure and solution pass across all installed runtimes (warning cleanly if a compiler/runtime is missing). For non-executable prompts or conceptual explanations, use `write`: the learner writes, compares with your version and ticks the points; a connected AI can check it. Each point has to be visible in the text, and says what does not count (“a number of rounds, not ‘reasonable’”). What the learner wrote is kept on the progress page, to copy or save. `order`, `fill` and `lines` prepare for it, they do not replace it.
 - Put `spots` beside the labels of a drawing, not on them, and leave the answer out of the drawing.
 
 ## 6. Markup inside texts
@@ -157,7 +157,7 @@ A new block needs a constructor, a case in `renderBlock`, its style, and, if the
 
 ## 7. Shared material
 
-The comments in `js/content/shared.js` give the formats of `GLOSSARY` (`{ term, lesson, def, aliases: [] }`), `CASES`, `ROSETTA` (one idea in several forms) and `IDEAS`. An empty list removes its page from the menu. `GLOSSARY` holds every technical term, acronym, law and named method of the course. An alias that differs from its term only in capitals counts as a duplicate.
+The comments in `js/content/shared.js` give the formats of `GLOSSARY` (`{ term, lesson, def, aliases: [] }`), `CASES`, `ROSETTA` (one idea in several forms) and `IDEAS`. An empty list removes its page from the menu. An alias that differs from its term only in capitals counts as a duplicate.
 
 **Practice exams** (`EXAMS`), only for somebody who has an exam: all tasks at once, a clock, no answers until it is handed in. Then the learner gives the points with the solution beside their own text, and the sections of the tasks that lost more than half of them come back the next day. Take form, time, points and rules from the past paper, and let `points` say what earns them, as the teacher grades: only what the task asks for, so that a perfect answer gets all of them. Every task is new: other numbers, another situation.
 
@@ -179,6 +179,8 @@ LABS.curve = { title: '…', lesson: 'laws', blurb: 'the question, in one or two
     const draw = () => { out.replaceChildren(kpis([[fmt(speedup(p)), 'speedup']])); };
     host.append(el('div', { class: 'ctl' }, sliderEl('Workers', { min: 1, max: 64, value: p, set: v => { p = v; draw(); } })), out); draw(); } };
 ```
+
+All scripts of a site share one scope: put the helpers of a simulation inside its `mount`, or in a block `{ … }`, or a name such as `line` or `pick` collides with the engine and nothing loads.
 
 **Choose the right tool:** `STEPS` and `SLIDERS` are convenience shortcuts, **not** a ceiling. Writing custom visual `mount(host, opts)` simulations tailored specifically to the subject—using SVG, Canvas, interactive grids, `traceEl`, `ganttEl`, `playEl`, `.split`, `segEl` broken-vs-correct toggles, and reusable `opts` presets—is **strongly recommended** whenever the idea is spatial, geometric, structural, comparative, or has a visible failure mode. Use `STEPS` for simple discrete step sequences, and `SLIDERS` only for pure curve trade-offs where *every* slider moves the plotted curve, marker, or dynamic `limit: [v => …, 'label']`.
 
@@ -212,7 +214,7 @@ The quiz finishes a lesson, if it went well (60%) or once the missed questions w
 - A wrong answer in the review returns in the same session, and again the next day. Once it is known then, the pause goes on from a quarter of what it was. In a lesson quiz a wrong answer returns tomorrow.
 - Answering again on the same day does not lengthen the pause. An early answer counts only for the days that have passed.
 - “Memory” is an estimate: 90% on the due day, then falling along a power curve.
-- With “Not sure”, with a hint, or on the second try, a right answer returns tomorrow. So does a `write` answer with at least 60% of its points, which counts as right; below that it is a miss. If it is right again, the old pause goes on, slowly while the doubt lasts. The progress page compares both feelings with the results, after ten answers. The question can be switched off in the settings.
+- With “Not sure”, with a hint, or on the second try, a right answer returns tomorrow. So does a `write` answer with 60% of its points or more, but not all; below that it is a miss. If it is right again, the old pause goes on, slowly while the doubt lasts. The progress page compares both feelings with the results, after ten answers. The question can be switched off in the settings.
 - What is missed three times in one session rests until tomorrow. What is missed on four days in a row rests for a week, and the site sends the learner back to the section: asking again does not repair an explanation. Missed twice more after that, it rests for three weeks, then for two months.
 - The items of a section take turns. A right answer recalls the idea of its section, so the others wait, at most twice their own pause. A card makes only other cards wait: knowing the sentence does not show that a new case is solved. After a break, when more than two days of review are waiting, each section first gets one question. If it is known, the others wait again; if not, they come the next day.
 - The daily limit is 20 items (10 or 40 on request), the weakest first, neighbours from different lessons. Only due items count towards it, not the quiz of a new lesson. When more than two days of review are waiting, the site advises to do them before a new lesson.
@@ -223,7 +225,7 @@ The quiz finishes a lesson, if it went well (60%) or once the missed questions w
 - In **Test yourself**, **Only lessons I’ve done** is checked by default across Mixed quiz, Explain it yourself, and Cases, so learners are not tested on unstudied material unless they turn it off.
 - Progress stays in the browser. It can be saved to a file and merged again: the exam and its plan come along, and with two different dates the page asks which one counts. “Reset progress” also deletes the settings and a saved AI key. A calendar file reminds the learner when the site is closed.
 
-These are defaults: change them in `memory.js` and `remind.js`.
+These are the defaults of the engine, in `memory.js` and `remind.js`.
 
 ## 10. Look
 
@@ -255,7 +257,7 @@ localStorage.setItem(SITE.key, JSON.stringify(s)); location.reload();
 
 Do this in a test browser: it changes the progress that is stored there.
 
-**The first lesson as a reader.** `blind_test.mjs`, described in [lesson-design.md](lesson-design.md), section 10.
+**Every lesson as a reader.** `blind_test.mjs`, described in [lesson-design.md](lesson-design.md), section 10.
 
 ## 12. After the release
 
