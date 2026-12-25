@@ -11,7 +11,7 @@ const ENGINE = /^js\/(look|memory|remind|ai-prompt|ai|settings|app)\.js$/;
 /* The files that are the same in every site. outdated() names those that differ from the starter of this skill */
 export const ENGINE_FILES = ['css/style.css', ...['look', 'core', 'components', 'memory', 'remind', 'ai-prompt', 'ai', 'settings', 'app'].map(f => `js/${f}.js`), 'local/ai.mjs', 'local/code.mjs', 'Open.command', 'Open.bat', 'sw.js'];
 export const outdated = root => ENGINE_FILES.filter(f => { const ours = fileURLToPath(new URL('../assets/starter/' + f, import.meta.url)), it = path.join(root, f); return !fs.existsSync(it) || !fs.readFileSync(it).equals(fs.readFileSync(ours)); });
-export const NAMES = 'SITE, LESSONS, LABS, GLOSSARY, ROSETTA, EXPLAIN, CASES, IDEAS, TEX, INERT, plain, RANDOM, RUNNER, madeText, pointsOf, moment, EXAMS: typeof EXAMS === "undefined" ? [] : EXAMS';
+export const NAMES = 'SITE, LESSONS, LABS, GLOSSARY, ROSETTA, EXPLAIN, CASES, IDEAS, TEX, INERT, plain, RANDOM, RUNNER, madeText, pointsOf, moment, pitch: typeof pitch === "undefined" ? null : pitch, EXAMS: typeof EXAMS === "undefined" ? [] : EXAMS';
 
 /* The scripts read only sites made with the starter: say so, instead of failing somewhere inside */
 export function starterOnly(root) {

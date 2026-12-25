@@ -34,6 +34,7 @@ function block(b) {
     case 'ul': case 'ol': return b.items.map(i => '- ' + text(i)).join('\n');
     case 'form': return text(b.f) + (b.note ? '\n' + text(b.note) : '');
     case 'fig': return `[Figure: ${b.alt}] ${text(b.cap)}`;
+    case 'sound': return `[Sounds to compare: ${b.list.map(x => x[0]).join(', ')}] ${text(b.cap)}`;
     case 'table': return [b.head, ...b.rows].map(r => r.map(text).join(' | ')).join('\n');
     case 'code': return numbered(b.src);
     case 'walk': return [text(b.title), text(b.intro), numbered(b.code), ...b.steps.map(s => `- lines ${s.lines.map(r => [].concat(r).join('–')).join(', ')}: ${text(s.h)}. ${text(s.d)}`)].join('\n');

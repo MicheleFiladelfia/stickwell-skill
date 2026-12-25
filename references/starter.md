@@ -88,6 +88,7 @@ addLesson({
 | `FORM('$…$', note)` | formula in LaTeX, with a note that names the symbols |
 | `FIG({ src or svg, alt, cap, credit, w, h })` | picture or drawing. `alt` says what it shows, `cap` what to look at. In an `svg` string use `var(--ink)`, `var(--accent)`, `var(--t0)`; `w` limits its width. Letters of 11 pixels or more on a phone: with a `viewBox` 560 wide that is `font-size="20"` |
 | `TIME`, `FLOW`, `TREE`, `BARS`, `LINES` | ready-made pictures, below |
+| `SOUND([[name, sound], …], cap)` | things to hear side by side, also in a step of `EX`: a file, or `(ctx, t) => tones(ctx, t, ['C3', 'E3', 'G3'])`, which plucks notes (`{ gap: .4 }` one after the other, numbers are Hz). `cap` says what to listen for |
 | `CODE(src)` | code without steps |
 | `KEYP(s)` | the sentence to keep |
 | `TRAP(title, s)` | the mistake that people really make |
@@ -138,7 +139,7 @@ A new block needs a constructor, a case in `renderBlock`, its style, and, if the
 { q, write: 'SELECT ', solution: 'SELECT …', points: ['joins on the customer id', …], why }   // anything the page cannot run: a query, a clause, a formula, a paragraph
 ```
 
-- `hint` works everywhere: a question that leads towards the answer. `sound` too, for whatever has to be recognised by ear, a chord, a word, a heart murmur: a file, `'audio/x.mp3'`, or `(ctx, t) => { … }`, which makes it with Web Audio. `code` can accompany options and numbers, `fig` options.
+- `hint` works everywhere: a question that leads towards the answer. `sound` too, for whatever has to be recognised by ear, a chord, a word, a heart murmur: a file, `'audio/x.mp3'`, or `(ctx, t) => { … }`, which makes it with Web Audio, most easily with `tones`. `code` can accompany options and numbers, `fig` options.
 - `calc` is the same number as a computation. The checker compares the two, so a typing error cannot survive.
 - `vary: r => ({ q, num, no, why, … })` makes the question again each time it is asked, with `r.int(a, b)`, `r.pick([…])` and `r.shuffle([…])`. Use it for every method in quizzes and “your turn”: numbers, but also the scale to build, the sentence to parse. Return everything that contains the numbers. The checker tries 300 versions, also for wrong answers that happen to be right.
 - A test of `make` can check the method: `['/power\\(/.test(String(power).split("{").slice(1).join())', true, 'it calls itself']`. The third part is what the learner reads.

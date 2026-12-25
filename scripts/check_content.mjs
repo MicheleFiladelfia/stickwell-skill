@@ -324,6 +324,7 @@ for (const l of LESSONS) {
     if (ACTIVE.has(b.t)) { flush(); acts.set(sec, (acts.get(sec) || 0) + 1); }
     else run += count([b.title, words(b)].flat().join(' '));
     if (b.t === 'ask') { question(at, b.q); kindsOf(b.q).forEach(k => kinds.add(k)); if (!b.tag) { reveals(at, b.q, heads); toldAbove(at, b.q, l.blocks.slice(Math.max(0, i - 3), i).filter(x => ['p', 'key', 'trap', 'ul', 'ol'].includes(x.t)).map(words)); } }
+    if (b.t === 'sound') { if (!Array.isArray(b.list) || b.list.some(x => !Array.isArray(x) || !x[0] || !x[1])) err(at, "SOUND([[name, 'audio/x.mp3' or (ctx, t) => …], …], what to listen for)"); else b.list.forEach(([n, s]) => { if (typeof s === 'string' && !has(s)) err(at, `the sound ${s} does not exist`); if (typeof s === 'function') { const any = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : any, set: () => true, apply: () => any }); try { s(any, 0); } catch (e) { err(at, `the sound “${n}” fails: ${e.message}`); } } }); }
     if (b.t === 'fig') figure(at, b); if (MADE.includes(b.t)) picture(at, b);
     if (b.t === 'lab' && !LABS[b.id]) err(at, `the simulation “${b.id}” does not exist`);
     if (b.t === 'ex') b.steps.forEach(([, d], k) => [].concat(d).forEach(x => { if (x && x.t === 'ask') { question(`${at}, step ${k + 1}`, x.q); if (x.q.make != null) err(`${at}, step ${k + 1}`, 'code to write has no place in a worked example: put it below, as a “your turn”'); } }));

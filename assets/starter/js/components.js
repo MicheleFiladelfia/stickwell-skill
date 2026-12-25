@@ -12,6 +12,7 @@ const TRAP = (title, s) => ({ t: 'trap', title, s });
 const FORM = (f, note) => ({ t: 'form', f, note });                  // f: '$…$' in LaTeX, or HTML with frac(a, b)
 const FIG  = o => Object.assign({ t: 'fig' }, o);                    // a picture or drawing: { src or svg, alt, cap, credit, w, h }
 const TABLE = (head, rows) => ({ t: 'table', head, rows });
+const SOUND = (list, cap) => ({ t: 'sound', list, cap });            // things to hear side by side: [[name, 'audio/x.mp3' or (ctx, t) => { … }], …]. Also inside a step of EX
 const CODE = src => ({ t: 'code', src });
 const WALK = o => Object.assign({ t: 'walk' }, o);
 const TABS = tabs => ({ t: 'tabs', tabs });
@@ -45,6 +46,7 @@ function renderBlock(b) {
     case 'table': return tableEl(b.head, b.rows);
     case 'time': case 'flow': case 'tree': case 'bars': case 'lines': return madeEl(b);
     case 'code': return codeEl(b.src);
+    case 'sound': return el('figure', { class: 'fig sounds' }, el('div', { class: 'row' }, b.list.map(([n, s]) => soundEl(s, n))), b.cap ? el('figcaption', { html: md(b.cap) }) : null);
     case 'walk': return walkEl(b);
     case 'tabs': return tabsEl(b.tabs);
     case 'lab':  return labEl(b.id, b.opts);
@@ -271,12 +273,17 @@ let ids = 0;
 const newId = p => p + '-' + ++ids;
 let sounding = null;
 const quiet = () => { if (sounding) { sounding(); sounding = null; } };
-function soundEl(s) {
+/* Notes for a sound: tones(ctx, t, ['A2', 'E3', 'C#4'], { gap: .03, length: 2 }) plucks them from the time t on, gap seconds apart, 0 for all at once. Numbers are frequencies in Hz */
+const pitch = n => { if (typeof n === 'number') return n; const m = /^([A-G])([#b]?)(-?\d)$/.exec(n); if (!m) throw new Error(`“${n}” is not a note: A4, C#3, Bb2`); return 440 * 2 ** ((({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 })[m[1]] + (m[2] === '#' ? 1 : m[2] ? -1 : 0) + 12 * (+m[3] + 1) - 69) / 12); };
+function tones(ctx, t, notes, { gap = .03, length = 2, type = 'triangle', loud = .5 } = {}) {
+  notes.forEach((n, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), at = t + i * gap; o.type = type; o.frequency.value = pitch(n); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(loud / Math.sqrt(notes.length), at + .012); g.gain.exponentialRampToValueAtTime(.001, at + length); o.connect(g); g.connect(ctx.destination); o.start(at); o.stop(at + length + .05); });
+}
+function soundEl(s, name = 'Listen') {
   return el('button', { class: 'btn sm listen', type: 'button', onclick: () => {
     quiet(); onLeave(quiet);
     if (typeof s === 'string') { const a = new Audio(s); sounding = () => a.pause(); return a.play().catch(() => {}); }
     const ctx = new AudioContext(); sounding = () => ctx.close().catch(() => {}); s(ctx, ctx.currentTime + .05);
-  } }, '▶ Listen');
+  } }, '▶ ' + name);
 }
 /* What appears after an answer must be on the screen: the page moves just as far as it takes, and never past the question */
 /* the height that the bars at the top of a small screen take away */
