@@ -170,8 +170,6 @@ While you write, `check_content.mjs <site>` alone is enough. If a sandbox stops 
 
 It fails on warnings too. A warning that stays for a good reason goes into `accepted-warnings.txt` beside the site, one per line, `part of the warning  # reason`; without a reason the line does not count.
 
-If a sandbox stops the browser or the network, ask for the permission to run that command outside it. Without a browser of any kind: [starter.md](references/starter.md), section 11.
-
 The tools cannot judge the teaching. Do these passes one at a time:
 
 1. **Fairness**: the blind test, on **every lesson**. It cannot see a quiz question that retells an example of the text: look for those yourself, and change the case. It needs a reader who has not seen the lesson being written: start a fresh agent, this skill asks for it. If you cannot, a person. Without either, say that nobody has tested it.

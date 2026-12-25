@@ -448,6 +448,7 @@ const see = x => { x.focus({ preventScroll: true }); x.scrollIntoView({ block: '
 function looksLikeCode(s) {
   const t = String(s ?? '');
   if (t.search(INERT) >= 0 || /\*\*[^*\n]+\*\*/.test(t)) return false;
+  if (/[a-z)][.!?]\s*$/.test(t) && /(?:\b[a-z]{2,}\b[ ,:;]+){5}/i.test(t.replace(/\([^)]*\)/g, ' '))) return false;      // five words in a row and a full stop: a sentence, even if it speaks of {A, B}
   return /[{}]\s*$|[\])'"\d];\s*$|^\s*\}|=>|::|!=|==|<=|>=|\+=|-=|^\s*[A-Za-z_][\w.\[\]]*\s*=(?!=)|(?:^|[\s=:(.])(?!(?:log|ln|exp|sin|cos|tan|max|min|lim)\()[a-z_]\w{2,}\((?!s\))[^)]*\)|^\s{2,}\S/m.test(t)
     || /^\s*(?:(?:for|while|if|elif)\b.*(?:[<>\[\]()]| in | True| False).*|(?:if|while)\s+(?:not\s+)?[\w.]+|else|try|finally|except\b[^:]*)\s*:\s*$|^\s*(?:return|import)\s+[\w.]+\s*$|^\s*(?:const|let|var)\s+[\w\[{].*=|^\s*(?:def|class)\s+\w+.*[:({]|^\s*#\s*(?:include|pragma)|\b(?:SELECT|INSERT INTO|DELETE FROM|UPDATE \w+ SET|CREATE TABLE|WHERE|GROUP BY|ORDER BY)\b/m.test(t);
 }
@@ -522,7 +523,7 @@ function writeEl(q, box, finish) {
     msg.remove(); row.remove(); t.used(); t.readOnly = true; S.own[key] = { q: q.q, t: t.value.trim().slice(0, 4000), d: today() }; save();
     const h = el('b', { class: 'h', tabindex: -1 }, 'One good version'), ticks = el('ul', { class: 'rubric' }, q.points.map(p => el('li', {}, el('label', {}, el('input', { type: 'checkbox' }), el('span', { html: md(p) })))));
     const end = el('button', { class: 'btn primary', type: 'button', onclick: () => { const all = $$('input', ticks), left = q.points.filter((_, i) => !all[i].checked), n = all.length - left.length, most = left.length > 0 && n / all.length >= .6; all.forEach(x => { x.disabled = true; }); end.remove(); finish(!left.length || most, most ? 'Still missing: ' + left.join('; ') : n ? `Yours has ${n} of ${all.length} points.` : '', undefined, most ? `Mostly right: ${n} of ${all.length} points` : undefined); } }, 'Done');
-    box.insertBefore(el('div', { class: 'written' }, h, prose ? el('p', { html: md(q.solution) }) : codeEl(q.solution, 'One good version'), el('p', { class: 'small muted' }, 'Another way can be right too. Tick what yours really has.'), ticks, el('div', { class: 'row' }, end)), $('.why', box)); h.focus({ preventScroll: true });
+    box.insertBefore(el('div', { class: 'written' }, h, prose ? el('p', { html: mdLines(q.solution) }) : codeEl(q.solution, 'One good version'), el('p', { class: 'small muted' }, 'Another way can be right too. Tick what yours really has.'), ticks, el('div', { class: 'row' }, end)), $('.why', box)); h.focus({ preventScroll: true });
   } }, 'Compare'), row = el('div', { class: 'row commit' }, compare, aiTools('write', box, q, t));
   box.append(t, msg, row);
 }

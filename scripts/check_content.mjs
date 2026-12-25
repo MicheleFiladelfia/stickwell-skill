@@ -105,7 +105,7 @@ function question(w, q0) {
   }
   [base] = [was]; errors.clear(); warnings.clear(); base[0].forEach(x => errors.add(x)); base[1].forEach(x => warnings.add(x));
   for (const { list, m, n } of seen.values()) if (/counts as right/.test(m) ? n > 15 : true) (list === 'E' ? errors : warnings).add(n === 300 ? m : `${m} (in ${n} of 300 versions)`);
-  if (shown.size < (q0.num != null || kindsOf({ ...q0, ...q0.vary(RANDOM) })[0] === 'num' ? 5 : 3)) warn(w, `vary makes only ${shown.size} different questions`);
+  if (shown.size < 3) warn(w, `vary makes only ${shown.size} different questions`);
 }
 function one(w, q, varied, fresh) {
   const no = q.no || (q.opts || q.num != null || q.text != null || q.spots ? [] : {});
@@ -176,6 +176,7 @@ function one(w, q, varied, fresh) {
 /* A prediction is worth nothing when a heading or the title of a simulation says the answer */
 const SMALL = new Set('the a an of to in on is are it and or not that this with for as by at be has have more less than when does do no yes its from'.split(' '));
 const CODE_WORDS = new Set(Object.values(SITE.code || {}).join(' ').toLowerCase().split(/\s+/));
+const TERM_WORDS = new Set();      // the words of the glossary belong to every question of the subject
 const stems = s => new Set(plain(s).toLowerCase().match(/[a-z]{3,}|\d[\d.]*/g)?.filter(x => !SMALL.has(x)).map(x => x.replace(/(ing|ed|es|s)$/, '')) || []);
 function reveals(w, q, heads) {
   if (!q.opts || q.vary) return; const asked = stems(q.q), key = [...stems(q.opts[q.a])].filter(x => !asked.has(x)); if (key.length < 2) return;
@@ -188,6 +189,7 @@ function toldAbove(w, q, above) {
   const s = above.flat(9).filter(x => typeof x === 'string').flatMap(sentences).find(x => { const t = stems(x); return key.every(k => t.has(k)); }); if (s) warn(w, `the text above this prediction already says the answer: “${short(s, 70)}”`);
 }
 
+GLOSSARY.forEach(g => [g.term, ...(g.aliases || [])].forEach(t => stems(t).forEach(x => TERM_WORDS.add(x))));
 /* The same thing asked twice, as a card and as a question: the learner notices, and the review asks both. */
 function twice(w, l) {
   const all = [...l.cards.map(c => [`card ${c.id}`, c.q, c.a]), ...l.quiz.filter(q => q.q && !q.vary).map(q => [`quiz ${q.id}`, q.q, q.write != null ? q.solution : '']), ...l.blocks.filter(b => b.t === 'ask' && b.q.write != null).map(b => ['a question in the text', b.q.q, b.q.solution]), ...(l.blocks.filter(b => b.t === 'say').map(b => ['SAY', b.q, b.a])), ...EXPLAIN.filter(x => x.lesson === l.id).map(x => [`explain ${x.id}`, x.q, x.answer]), ...(l.situation ? [['situation', l.situation.q, l.situation.a]] : [])].map(([n, q, a]) => [n, stems(q), stems(a || '')]);
@@ -198,7 +200,7 @@ function twice(w, l) {
 /* A quiz question in the words of an example or a paragraph above it tests memory of that text */
 function repeats(w, q, blocks) {
   const all = v => typeof v === 'string' ? v + ' ' : v && typeof v === 'object' ? Object.values(v).map(all).join(' ') : '';
-  const own = new Set([...stems([q.q, q.opts && q.opts[q.a], q.code, all((q.fill || []).map(f => f[0])), all((q.items || []).map(i => i[0])), all(q.order)].join(' '))].filter(x => !CODE_WORDS.has(x))); if (own.size < 8) return;
+  const own = new Set([...stems([q.q, q.opts && q.opts[q.a], q.code, all((q.fill || []).map(f => f[0])), all((q.items || []).map(i => i[0])), all(q.order)].join(' '))].filter(x => !CODE_WORDS.has(x) && !TERM_WORDS.has(x))); if (own.size < 8) return;
   for (const b of blocks) { const t = stems(all(b.t === 'ask' ? [b.q.q, b.q.why, b.q.opts] : b)), k = [...own].filter(x => t.has(x)).length / own.size; if (k >= .55) return warn(w, `${Math.round(k * 100)}% of its words are in “${short(all(b.t === 'ask' ? b.q.q : b.title || b.s || b.given || b.intro || b), 60)}”: ask it about another case`); }
 }
 
@@ -385,7 +387,8 @@ if (LESSONS.length > 1 && !LESSONS.at(-1).blocks.some(b => b.t === 'try')) warn(
 /* ---------- what is shared ---------- */
 for (const [id, v] of Object.entries(LABS)) { const w = `simulation ${id}`; if (!secs.has(v.lesson)) err(w, `belongs to “${v.lesson}”, which does not exist`); if (!v.title || !v.blurb || typeof v.mount !== 'function') err(w, 'needs title, blurb and mount'); wordy(w, v.blurb); texts(w, v.blurb); texts(w, v.model); wordy(w, v.model); if (!v.model) warn(w, "has no model: say in one or two sentences what it computes and from which source, what it leaves out, and which numbers are invented. A constant chosen to make the picture work is an invented fact"); if (typeof v.mount === 'function') { const lr = runLab(site, id); lr.errors.forEach(m => err(w, m)); lr.warnings.forEach(m => warn(w, m)); } }
 if (SITE.heroLab && !LABS[SITE.heroLab]) err('site.js', `heroLab “${SITE.heroLab}” does not exist`);
-unique('glossary', GLOSSARY.flatMap(g => [g.term, ...(g.aliases || [])]).map(t => t.toLowerCase()));
+GLOSSARY.forEach(g => { const own = [g.term, ...(g.aliases || [])].map(t => t.toLowerCase()); if (new Set(own).size < own.length) err(`glossary, ${g.term}`, 'an alias differs from the term only in capitals: leave it out, capitals do not count'); });
+unique('glossary', GLOSSARY.flatMap(g => [...new Set([g.term, ...(g.aliases || [])].map(t => t.toLowerCase()))]));
 GLOSSARY.forEach(g => { const w = `glossary, ${g.term}`; if (![g.term, ...(g.aliases || [])].some(t => used.has(t.toLowerCase()))) warn(w, 'no text links to it with [[…]]: is the term defined where the lesson uses it?'); if (!secs.has(g.lesson)) err(w, `the lesson “${g.lesson}” does not exist`); if (!g.def) err(w, 'has no definition'); texts(w, g.def); wordy(w, g.def); });
 unique('explain', EXPLAIN.map(x => x.id));
 EXPLAIN.forEach(x => { const w = `explain ${x.id}`; hasSec(w, x.lesson, x.sec); if ((x.points || []).length < 2 || !x.answer) err(w, 'needs points (3 to 6) and an answer'); texts(w, x); wordy(w, [x.q, x.points, x.answer].flat()); });

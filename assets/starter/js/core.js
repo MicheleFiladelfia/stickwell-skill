@@ -207,6 +207,8 @@ function md(s) {
     .replace(/\{([a-z0-9-]+)(?::([a-z0-9-]+))?\|([^}]+)\}/g, (_, id, sec, w) => `<a class="to" href="#${id}${sec ? '/s-' + sec : ''}">${w}</a>`)
     .replace(/\u0001(\d+)\u0002([.,;:!?)]*)/g, (_, k, end) => end && kept[k].startsWith('<math') ? `<span class="nb">${kept[k]}${end}</span>` : kept[k] + end);
 }
+/* A text of several lines, such as a model solution: the lines stay */
+const mdLines = s => md(s).replace(/\n+/g, '<br>');
 /* The same text without markup, for titles, labels and the search */
 const plain = s => { const kept = []; return String(s ?? '').replace(/(`|‹[^›]*›|\$[^$\n]+\$)|(^|[^\w*])\*(?![\s*])([^*\n]*?[^\s*])\*(?![\w*])/g, (m, kept, a, b) => kept ?? a + b).replace(INERT, (_, code, tex) => '\u0001' + (kept.push(code ?? tex.replace(/\\hue\{?\d\}?(?:\{([^{}]*)\})?/g, '$1').replace(/\\(?:text|math[a-z]+)\{([^{}]*)\}/g, '$1').replace(/\s*\\mid\s*/g, ' | ').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2').replace(/\\(?:cdot|times)\b/g, '·').replace(/\\[,;! ]/g, ' ').replace(/\\([a-zA-Z]+)/g, '$1').replace(/[{}\\]/g, '')) - 1) + '\u0002').replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, '$1').replace(/\{[#a-z0-9:-]+\|([^}]+)\}/g, '$1').replace(/\*\*|<[^>]*>/g, '').replace(/\u0001(\d+)\u0002/g, (_, k) => kept[k]); };      // <div> in code is text, <b> around it is not
 const frac = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;
