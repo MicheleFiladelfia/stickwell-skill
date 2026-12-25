@@ -74,7 +74,7 @@ addLesson({
 });
 ```
 
-**Claims.** One line for each statement that could be false, with the section in which it stands. A book needs no address, but its page. A number in a claim also stands in the lesson. A statement that nobody could confirm: `['statement', 'section', '', '', 'where you looked']`, and the text of the section says “not confirmed” beside it, or the checker refuses. The fifth place quotes the words that carry the claim, in “…”, copied from the page that you opened: `--links` looks for them there, and without a quote for the numbers. `claims: []` is for a lesson in which everything is defined, derived or computed. The learner can open the list at the end of the lesson, so name no private material in it when the site is public. The checker cannot judge whether a source says what you wrote.
+**Claims.** One line for each statement that could be false, with the section in which it stands. A book needs no address, but its page. A number in a claim also stands in the lesson. A statement that nobody could confirm: `['statement', 'section', '', '', 'where you looked']`, and the text of the section says “not confirmed” beside it, or the checker refuses. The fifth place quotes the words that carry the claim, in “…”, copied from the page that you opened (quotation marks inside it as ‘…’): `--links` looks for them there, and without a quote for the numbers. `claims: []` is for a lesson in which everything is defined, derived or computed. The learner can open the list at the end of the lesson, so name no private material in it when the site is public. The checker cannot judge whether a source says what you wrote.
 
 `sec` is the section that explains the answer: a mistake links there. Progress is saved under the ids of sections, questions and cards.
 
@@ -159,7 +159,7 @@ A new block needs a constructor, a case in `renderBlock`, its style, and, if the
 
 The comments in `js/content/shared.js` give the formats of `GLOSSARY` (`{ term, lesson, def, aliases: [] }`), `CASES`, `ROSETTA` (one idea in several forms) and `IDEAS`. An empty list removes its page from the menu. `GLOSSARY` holds every technical term, acronym, law and named method of the course. An alias that differs from its term only in capitals counts as a duplicate.
 
-**Practice exams** (`EXAMS`), only for somebody who has an exam: all tasks at once, a clock, no answers until it is handed in. Then the learner gives the points with the solution beside their own text, and the sections of the tasks that lost more than half of them come back the next day. Take form, time, points and rules from the past paper, and let `points` say what earns them, as the teacher grades. Every task is new: other numbers, another situation.
+**Practice exams** (`EXAMS`), only for somebody who has an exam: all tasks at once, a clock, no answers until it is handed in. Then the learner gives the points with the solution beside their own text, and the sections of the tasks that lost more than half of them come back the next day. Take form, time, points and rules from the past paper, and let `points` say what earns them, as the teacher grades: only what the task asks for, so that a perfect answer gets all of them. Every task is new: other numbers, another situation.
 
 ```js
 EXAMS.push({ id: 'mock', title: 'Practice exam', mins: 90, note: 'No books. A calculator is allowed.', tasks: [
@@ -201,7 +201,7 @@ Helpers for your own: `el(tag, attributes, …children)`, also for `svg` and wha
 
 **Letters on a phone.** The drawing shrinks to about 310 pixels, and its letters with it: `font-size="14"` in a `viewBox` 800 wide is 5 pixels there. So draw for the phone, with a `viewBox` about 360 wide and letters of 13 to 15, and put two such drawings, or a drawing and its numbers, into `.split`: beside each other on a computer, under each other on a phone. The checker computes the size. Text in HTML stays at 13 pixels or more.
 
-Keep the model separate from the drawing: a pure function from parameters to numbers can be tested with Node. `el('div', { class: 'split' }, visual, panel)` makes the two columns.
+Add a simulation together with its lesson: one that names a lesson which does not exist yet leaves every page empty. Keep the model separate from the drawing: a pure function from parameters to numbers can be tested with Node. `el('div', { class: 'split' }, visual, panel)` makes the two columns.
 
 ## 9. The review
 
