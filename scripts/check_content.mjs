@@ -32,7 +32,9 @@ const secs = new Map(LESSONS.map(l => [l.id, l.blocks.filter(b => b.t === 'h').m
 const terms = new Set(GLOSSARY.flatMap(g => [g.term, ...(g.aliases || [])]).map(t => t.toLowerCase())), used = new Set();
 const hasSec = (w, lesson, sec) => { if (!secs.has(lesson)) err(w, `points at the lesson “${lesson}”, which does not exist`); else if (!secs.get(lesson).includes(sec)) err(w, `points at the section “${sec}” of “${lesson}”, which does not exist (${secs.get(lesson).join(', ')})`); };
 const unique = (w, list) => { const s = new Set(); for (const x of list) { if (!x) err(w, 'something has no id'); else if (s.has(x)) err(w, `the id “${x}” is used twice`); s.add(x); } };
-const formula = (w, src, block) => { try { TEX(src, block); } catch (e) { err(w, `the formula “${src.slice(0, 50)}” does not work: ${e.message}`); } };
+/* '\text' and '\rho' in a JavaScript string are a tab and a line break, '\cdot' is the letters cdot: TEX draws what is left without an error */
+const LOST = /[\b\f\v]|\t(?:ext|heta|imes|au|an|op|ilde|o\b)|\r(?:ho|ight|angle|ceil|floor)|\n(?:eq|abla|otin|u\b|e\b|eg\b)|cdot|approx|frac|sqrt|mathbf|mathrm|infty|partial|qquad|[lgn]eq(?![a-z])|alpha|beta|gamma|delta|lambda|sigma|theta|omega|epsilon/;
+const formula = (w, src, block) => { const bare = src.replace(/\\(?:text|mathrm|operatorname|begin|end)\s*\{[^}]*\}/g, ' ').replace(/\\[a-zA-Z]+/g, ' '); if (LOST.test(bare)) return err(w, `the formula “${short(src.replace(/\s/g, ' '), 50)}” has lost its backslashes: in a JavaScript string each one is written twice, '$\\\\frac{1}{n}$'`); try { TEX(src, block); } catch (e) { err(w, `the formula “${src.slice(0, 50)}” does not work: ${e.message}`); } };
 
 /* every text inside a value: links, terms and formulas have to work */
 const NOT_TEXT = new Set(['code', 'html', 'cmd', 'src', 'svg', 'make', 'solution', 'tests', 'vary', 'calc', 'id', 't', 'lab', 'lesson', 'sec']);
@@ -99,15 +101,16 @@ function question(w, q0) {
   if (!q0.vary) { one(w, q0, false); return; }
   if (args.includes('--vary')) try { versions(w, q0); } catch (e) {}
   /* made again each time it is asked: try it 300 times, and say how often something goes wrong */
-  const was = [new Set(errors), new Set(warnings)], seen = new Map(), shown = new Set(); let base;
+  const was = [new Set(errors), new Set(warnings)], seen = new Map(), shown = new Set(), keys = new Set(); let base;
   for (let k = 0; k < 300; k++) {
     let v; try { v = q0.vary(RANDOM); } catch (e) { errors.clear(); warnings.clear(); was[0].forEach(x => errors.add(x)); was[1].forEach(x => warnings.add(x)); return err(w, 'vary fails: ' + e.message); }
-    const q = { ...q0, ...v }; shown.add(plain(q.q) + JSON.stringify([q.code, q.opts, q.items, q.order, q.fill, q.write])); errors.clear(); warnings.clear(); one(w, q, true, v);
+    const q = { ...q0, ...v }; shown.add(plain(q.q) + JSON.stringify([q.code, q.opts, q.items, q.order, q.fill, q.write])); keys.add(String(q.opts ? q.opts[q.a] : q.num ?? q.text ?? k)); errors.clear(); warnings.clear(); one(w, q, true, v);
     for (const [list, t] of [['E', errors], ['W', warnings]]) for (const m of t) { const key = list + m.replace(/-?[\d.]+/g, '#'); const e = seen.get(key) || { list, m, n: 0 }; e.n++; seen.set(key, e); }
   }
   [base] = [was]; errors.clear(); warnings.clear(); base[0].forEach(x => errors.add(x)); base[1].forEach(x => warnings.add(x));
   for (const { list, m, n } of seen.values()) if (/counts as right/.test(m) ? n > 15 : true) (list === 'E' ? errors : warnings).add(n === 300 ? m : `${m} (in ${n} of 300 versions)`);
   if (shown.size < 3) warn(w, `vary makes only ${shown.size} different questions`);
+  else if (keys.size === 1) warn(w, `vary changes the words, but the answer is “${short(plain([...keys][0]), 40)}” in all 300 versions: in the review the learner remembers it without reading. Add situations or numbers that lead to another answer`);
 }
 /* node check_content.mjs path/to/site --labs: what each simulation says in each state, to be read: does the sentence fit the numbers beside it?
    node check_content.mjs path/to/site --vary: four versions of each question that is made anew, to be read: a script does not hear that “Reading novels protects against life” is no sentence */
@@ -140,6 +143,7 @@ function one(w, q, varied, fresh) {
     if (!(q.a >= 0 && q.a < list.length)) return err(w, 'a is not the position of an answer');
     if (new Set(list).size !== list.length) err(w, 'two answers are the same');
     list.forEach((o, i) => { if (i !== q.a && !no[i]) warn(w, `no feedback for the wrong answer “${short(o)}”`); });
+    if (Array.isArray(no) && no.length > list.length) err(w, `no has ${no.length} texts for ${list.length} answers: one is too many, and those after it stand beside the wrong answer`);
     if (no[q.a]) err(w, 'no has a text at the position of the right answer: the list has to follow the order of the answers');
   }
   if (q.opts) {
@@ -406,7 +410,7 @@ for (const l of LESSONS) {
   l.quiz.filter(q => !q.vary).forEach(q => repeats(`${w}, quiz ${q.id}`, q, l.blocks));
   const fixed = l.quiz.filter(q => q.num != null && q.calc && !q.vary), moving = l.quiz.some(q => q.vary); if (fixed.length && !moving) warn(w, `${fixed.map(q => q.id).join(', ')}: calculations with fixed numbers, and nothing in this quiz varies. In the review the learner recognises the result: give vary to the main method`);
   const same = l.quiz.filter(q => !q.vary && q.num == null && q.make == null), moves = l.quiz.some(q => { try { return q.vary && kindsOf({ ...q, ...q.vary(RANDOM) })[0] !== 'num'; } catch (e) { return true; } });
-  if (l.quiz.length > 3 && same.length > 2 && !moves) warn(w, `none of the ${same.length} quiz questions about ideas has vary, so the review asks each in the same words every time, and after some weeks its look gives the answer. Give the two that matter most three or four situations that need the same reason (${same.slice(0, 5).map(q => q.id).join(', ')})`);
+  if (l.quiz.length > 3 && same.length > 2 && !moves) warn(w, `none of the ${same.length} quiz questions about ideas has vary, so the review asks each in the same words every time, and after some weeks its look gives the answer. Give the two that matter most three or four situations that need the same idea and do not all have the same answer (${same.slice(0, 5).map(q => q.id).join(', ')})`);
   const picks = quiz.filter(q => q.opts).length; if (l.quiz.length > 3 && picks > l.quiz.length / 2) warn(w, `${picks} of ${l.quiz.length} quiz questions are multiple choice: at most half, because producing an answer trains more than recognising it`);
   if (kinds.size === 1 && kinds.has('opts')) warn(w, 'every question is multiple choice: ask for a number, an order, a group or a sentence somewhere');
   wordy(`${w}, cards`, l.cards.flatMap(c => [c.q, c.a]));
@@ -440,6 +444,8 @@ if (LESSONS.length > 1 && !LESSONS.at(-1).blocks.some(b => b.t === 'try')) warn(
 
 /* ---------- what is shared ---------- */
 for (const [id, v] of Object.entries(LABS)) { const w = `simulation ${id}`; if (!secs.has(v.lesson)) err(w, `belongs to “${v.lesson}”, which does not exist`); if (!v.title || !v.blurb || typeof v.mount !== 'function') err(w, 'needs title, blurb and mount'); wordy(w, v.blurb); texts(w, v.blurb); texts(w, v.model); wordy(w, v.model); if (!v.model) warn(w, "has no model: say in one or two sentences what it computes and from which source, what it leaves out, and which numbers are invented. A constant chosen to make the picture work is an invented fact"); if (typeof v.mount === 'function') { if (args.includes('--labs')) { let last = '', n = 0; console.log(`\nsimulation ${id}`); runLab(site, id, (where, said) => { if (n++ < 80 && said !== last) console.log(`  ${where}: ${said || '(no words)'}`); last = said; }); } const lr = runLab(site, id); lr.errors.forEach(m => err(w, m)); lr.warnings.forEach(m => warn(w, m)); } }
+/* boxes with arrows, lit one after the other: fine for a real chain of steps, but nothing is seen of a curve, a ray or a texture */
+{ const all = Object.keys(LABS).length, boxes = files.map(f => has(f) ? fs.readFileSync(path.join(root, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '') : '').join('\n').split(/\bLABS(?=[.[])/).slice(1).filter(s => /^(?:\.\w+|\[[^\]]+\])\s*=\s*STEPS\(/.test(s) && /\bflow:/.test(s)).length; if (boxes > 2 && boxes > all / 2) warn('simulations', `${boxes} of ${all} only light up boxes with words (STEPS with flow). Whoever moves them reads, and sees nothing change. Draw the thing itself with a mount of your own: the curve with its points, the ray and what it hits`); }
 if (SITE.heroLab && !LABS[SITE.heroLab]) err('site.js', `heroLab “${SITE.heroLab}” does not exist`);
 GLOSSARY.forEach(g => { const own = [g.term, ...(g.aliases || [])].map(t => t.toLowerCase()); if (new Set(own).size < own.length) err(`glossary, ${g.term}`, 'an alias differs from the term only in capitals: leave it out, capitals do not count'); });
 unique('glossary', GLOSSARY.flatMap(g => [...new Set([g.term, ...(g.aliases || [])].map(t => t.toLowerCase()))]));

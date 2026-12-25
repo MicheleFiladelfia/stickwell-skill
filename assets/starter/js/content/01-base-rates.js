@@ -105,14 +105,15 @@ addLesson({
     { id: 'lever', sec: 'rare', q: 'Of 1000 people, 10 have the disease. The test finds 8 of them and gives 100 false positives. You can improve one thing. Which improvement gives the highest PPV?', opts: ['50 false positives instead of 100', 'All 10 of the ill are found', '2000 people are tested instead of 1000'], a: 0,
       no: ['', '10 / 110 ≈ 9%, hardly more than 8 / 108 ≈ 7%.', 'Both kinds of positives double: 16 / 216 is the same 7%.'],
       why: '8 / 58 ≈ **14%**, almost twice as much as before. The false positives make up most of the denominator.' },
-    { id: 'repeat', sec: 'again', a: 0, vary: r => {
+    { id: 'repeat', sec: 'again', vary: r => {      // not the same answer each time: whoever remembers “hardly” from last week still has to look for the shared cause
       const [q, cause] = r.pick([
         ['A sensor reports a leak whenever humidity is above 90%. It does so twice in the same humid room. How much does the second report change the probability of a leak?', 'the humidity'],
         ['A scale shows too much whenever it stands on carpet. You weigh the parcel twice on the same carpet, and both times it is too heavy. How much does the second result change the probability that the parcel is too heavy?', 'the carpet'],
-        ['A translation program confuses two similar words. You let it check the same sentence a second time, and it reports the same mistake. How much does the second report change the probability of a mistake?', 'the confusion of the two words'],
-        ['Two newspapers report a resignation. Both copied it from the same agency. How much does the second article change the probability that it is true?', 'the agency']]);
-      return { q, opts: ['Hardly at all', 'As much as the first', 'More than the first'], no: ['', `Only if the errors were conditionally independent. Here ${cause} stands behind both.`, 'That would need stronger evidence than the first report.'],
-        why: `Both results share a cause of error, ${cause}, so they are not conditionally independent.` };
+        ['Two newspapers report a resignation. Both copied it from the same agency. How much does the second article change the probability that it is true?', 'the agency'],
+        ['A gas sensor reports a leak. A technician then brushes soapy water on the pipe, and it bubbles. How much does the second result change the probability of a leak?', ''],
+        ['Two newspapers report a resignation. Each sent its own reporter, and they spoke to different people. How much does the second article change the probability that it is true?', '']]);
+      return { q, a: cause ? 0 : 1, opts: ['Hardly at all', 'Clearly: it is new evidence', 'It makes it certain'], no: [cause ? '' : 'Only if one cause of error stood behind both. Here the two can go wrong for different reasons.', cause ? `Only if the errors were conditionally independent. Here ${cause} stands behind both.` : '', 'Two results can both be wrong, so some doubt stays.'],
+        why: cause ? `Both results share a cause of error, ${cause}, so they are not conditionally independent.` : 'The two have no obvious common cause of error, so the second one counts almost like an independent test.' };
     } },
     { id: 'letter', sec: 'rare', q: 'A screening test calls people back, and most of them turn out to be healthy. A friend asks: “So the test is bad?” Answer in three or four sentences.', write: '',   // in the learner's own words: they compare, and tick the points
       solution: 'No. Few people in a screened population have the disease, so even a small false positive rate gives more positives than there are real cases. The sensitivity can be high and the predictive value low at the same time. Being called back still raises the probability, and that justifies a second examination of another kind.',

@@ -105,7 +105,7 @@ One or two sentences, no blame, no cheering. A hint asks the question that leads
 - **It has a task** with a prediction first: “Set the prevalence to 1%. Which of the other two controls lifts the PPV above 50%?” The task is not solved already as it opens, and it can be solved.
 - **The sentence below it is worked out from the numbers of this state**, not from the position of the slider, and it knows three or four different situations.
 - **What it computes is a claim.** `model` says what is computed and from which source, what is left out, which numbers are invented. A constant chosen to make the picture come out is an invented fact.
-- A `mount` of your own, drawn for this mechanism, often teaches better than the ready-made `STEPS` and `SLIDERS`. One good engine with several presets beats three shallow ones.
+- A `mount` of your own, drawn for this mechanism, often teaches better than the ready-made `STEPS` and `SLIDERS`. `STEPS` with `flow` only lights up boxes with words: right for a chain of steps, wrong for whatever has a shape. A curve, a ray, a triangle or a texture is drawn. One good engine with several presets beats three shallow ones.
 - It returns in the review with another task (`challenges`).
 
 ## 7. Outside the page

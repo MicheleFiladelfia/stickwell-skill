@@ -80,7 +80,7 @@ rules: [
 
 One picture for one idea, at most seven elements, and beside it a sentence or a question that uses it.
 
-**Markup in texts.** `‹code›` · `$formula$` · `**bold**` · `*italic*` · `[[term]]` or `[[term|shown words]]` for the glossary · `{lesson:section|words}` for links · `{#1|words}` underlines a part in the colour `TC(1)` of a drawing. No Markdown backticks, no `$$`. HTML works, so a literal `<` outside `‹…›` is `&lt;`. Formulas are a subset of LaTeX; in a JavaScript string every backslash is written twice: `'$\\frac{1}{n}$'`.
+**Markup in texts.** `‹code›` · `$formula$` · `**bold**` · `*italic*` · `[[term]]` or `[[term|shown words]]` for the glossary · `{lesson:section|words}` for links · `{#1|words}` underlines a part in the colour `TC(1)` of a drawing. No Markdown backticks, no `$$`. HTML works, so a literal `<` outside `‹…›` is `&lt;`. Formulas are a subset of LaTeX; in a JavaScript string every backslash is written twice, `'$\\frac{1}{n}$'`: with one, the formula appears as loose letters.
 
 ## 4. Questions
 
@@ -97,7 +97,7 @@ One picture for one idea, at most seven elements, and beside it a sentence or a 
 ```
 
 - `hint` and `sound` work everywhere, `code` beside every kind but `spots`, `fig` beside options.
-- **`vary: r => ({ q, num, no, why, … })`** makes the question again each time, with `r.int(a, b)`, `r.pick([…])`, `r.shuffle([…])`. Return everything that contains the numbers. Where nothing is calculated, pick one of three or four situations that need the same reason. The checker tries 300 versions; `--vary` prints four of each, to be read.
+- **`vary: r => ({ q, num, no, why, … })`** makes the question again each time, with `r.int(a, b)`, `r.pick([…])`, `r.shuffle([…])`. Return everything that contains the numbers. Where nothing is calculated, pick one of three or four situations that need the same idea and do not all have the same answer: with other nouns and one answer, the learner remembers the answer. The checker tries 300 versions; `--vary` prints four of each, to be read.
 - `prose: true` shows a contract, a poem or a letter instead of a program, one clause to a line.
 
 ## 5. Shared material

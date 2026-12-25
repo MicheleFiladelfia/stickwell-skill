@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Can somebody who has only the site answer its questions? The author cannot tell: they know the subject.
-   A reader without your context (a fresh agent, or a person) works through a lesson one question at a time:
+   A reader without your context (a fresh agent that has not been given this conversation, or a person) works through a lesson one question at a time:
 
      node blind_test.mjs path/to/site                    the lessons and their number of parts
      node blind_test.mjs path/to/site LESSON 1           the text up to the first question, and the question. Then 2, 3, … to the quiz
