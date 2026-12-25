@@ -110,7 +110,7 @@ Then build. **Plain titles.** The site is called what it teaches (“Tides”, �
 
 Read [lesson-design.md](references/lesson-design.md) first. In one line: short, technical, human, and after 200 words at most the learner does something.
 
-**First the explanation.** Before questions, simulations and claims, write what you would tell this learner at a whiteboard: the idea, why it holds, and each method as steps that work for every case, not only for the one in the example. The rest serves it. When room or time is short, this is the order: true, explained, practised with feedback, brought back, shown in motion, and only then everything else. A lesson that passes all checks and explains thinly has failed.
+**First the explanation.** Before questions, simulations and claims, write what you would tell this learner at a whiteboard: the idea, why it holds, and each method as steps that work for every case, not only for the one in the example. Where no short method does, say so, and give the landmarks and how far each one holds. The rest serves it. When room or time is short, this is the order: true, explained, practised with feedback, brought back, shown in motion, and only then everything else. A lesson that passes all checks and explains thinly has failed.
 
 **Rules that matter most:**
 
