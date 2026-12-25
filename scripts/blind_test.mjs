@@ -39,7 +39,7 @@ function block(b) {
     case 'walk': return [text(b.title), text(b.intro), numbered(b.code), ...b.steps.map(s => `- lines ${s.lines.map(r => [].concat(r).join('–')).join(', ')}: ${text(s.h)}. ${text(s.d)}`)].join('\n');
     case 'tabs': return b.tabs.map(t => `${t.name}: ${text(t.s)}${t.code ? '\n' + numbered(t.code) : ''}`).join('\n\n');
     case 'ex': return [`Worked example: ${text(b.title)}`, list(b.given), ...b.steps.map(([h, d], i) => `${i + 1}. ${text(h)}: ${list(d)}`), text(b.end)].filter(Boolean).join('\n');
-    case 'lab': return LABS[b.id] ? `[Simulation, not available here: ${LABS[b.id].title}. ${text(LABS[b.id].blurb)}]` : '';
+    case 'lab': return LABS[b.id] ? `[Simulation, not available here: ${LABS[b.id].title}. ${text(LABS[b.id].blurb)}${b.opts?.task ? ' Task: ' + text(b.opts.task) : ''}]` : '';
     case 'try': return [`To do outside the site: ${text(b.title)}`, text(b.intro), b.cmd || '', ...b.steps.map(([w, t, see]) => `- ${w}. ${text(t)}${see ? ' (The expected result stays closed on the page.)' : ''}`)].join('\n');
     case 'real': return b.items.map(([n, s]) => `- ${n}: ${text(s)}`).join('\n') + '\n' + text(b.habit);
     case 'time': case 'flow': case 'tree': case 'bars': case 'lines': return madeText(b).map(text).join('\n');
@@ -74,7 +74,9 @@ function parts(l) {
   const out = [], n = { q: 0 }; let buf = [`# ${text(l.title)}`, text(l.short), 'After this lesson you can:\n' + (l.goals || []).map(g => '- ' + text(g[0])).join('\n')];
   const add = (q, note) => { n.q++; return { n: n.q, note, ...sheet(q, `${l.id} ${n.q}`) }; };
   const free = (note, c) => ({ n: ++n.q, note, k: 'open', q: { q: c.q, why: c.a, id: c.id }, ask: c.lab && LABS[c.lab] ? `[The learner has the simulation ${LABS[c.lab].title}. If you need it, answer “?”]\n` : '', how: 'one or two sentences on one line. If the lesson does not give the basis, add “ ? ” and what is missing' });
-  l.blocks.forEach(b => { if (b.t === 'say') { out.push({ text: buf.join('\n\n'), qs: [free('own words', b)] }); buf = [`(One way to say it: ${text(b.a)})`]; return; } if (b.t !== 'ask') return buf.push(block(b)); const s = add(b.q, b.tag ? 'practice' : 'prediction'); out.push({ text: buf.join('\n\n'), qs: [s] }); buf = [`(The lesson then explains: ${text(s.q.why)})`]; });
+  /* a worked example in which the learner solves a step: the text up to that step, then the question */
+  const steps = b => b.t !== 'ex' || !b.steps.some(s => [].concat(s[1]).some(x => x && x.t === 'ask')) ? [b] : [{ t: 'p', s: `Worked example: ${b.title}` }, ...[].concat(b.given || []).map(x => typeof x === 'string' ? { t: 'p', s: x } : x), ...b.steps.flatMap(([h, d], i) => [{ t: 'p', s: `${i + 1}. ${h}` }, ...[].concat(d).map(x => typeof x === 'string' ? { t: 'p', s: x } : x)]), ...(b.end ? [{ t: 'p', s: b.end }] : [])];
+  l.blocks.flatMap(steps).forEach(b => { if (b.t === 'say') { out.push({ text: buf.join('\n\n'), qs: [free('own words', b)] }); buf = [`(One way to say it: ${text(b.a)})`]; return; } if (b.t !== 'ask') return buf.push(block(b)); const s = add(b.q, b.tag ? 'practice' : 'prediction'); out.push({ text: buf.join('\n\n'), qs: [s] }); buf = [`(The lesson then explains: ${text(s.q.why)})`]; });
   out.push({ text: buf.join('\n\n'), qs: l.quiz.map(q => add(q, 'quiz')) });
   const open = [...l.cards.map(c => ['card', c]), ...(l.challenges || []).map(c => ['challenge', c]), ...EXPLAIN.filter(x => x.lesson === l.id).map(x => ['explain', { q: x.q, a: [...x.points.map(p => '- ' + p), x.answer].join('\n') }]), ...(l.situation ? [['situation', l.situation]] : [])];
   if (!l.quiz.length) out.pop();

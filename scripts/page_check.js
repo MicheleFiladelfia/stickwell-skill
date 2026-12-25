@@ -70,7 +70,7 @@ window.pageCheck = async () => {
     if (!box.classList.contains('done')) add('question', `no answer possible: “${box.querySelector('.q').textContent.slice(0, 40)}”`); look(); return true;
   };
   for (const l of LESSONS) {
-    await go(l.id); page = l.id + ', answered'; for (const box of document.querySelectorAll('.ask .qz[role=group]')) await answer(box);
+    await go(l.id); page = l.id + ', answered'; for (const box of document.querySelectorAll('.ask .qz[role=group]')) { const shut = box.closest('.ex li.shut'); if (shut) [...shut.closest('.ex').querySelectorAll('.row > .link-btn')].pop()?.click(); await answer(box); }
     const quiz = document.querySelector('section.quiz'); if (quiz) quiz.scrollIntoView();
     for (let k = 0; quiz && k < l.quiz.length; k++) {
       const box = quiz.querySelector('.qz'); if (!box || !await answer(box)) break; const nx = quiz.querySelector('.foot .btn.primary'); if (!nx) break; nx.scrollIntoView({ block: 'end' }); await press(nx, quiz); await wait(60);

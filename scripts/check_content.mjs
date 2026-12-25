@@ -105,7 +105,7 @@ function question(w, q0) {
   }
   [base] = [was]; errors.clear(); warnings.clear(); base[0].forEach(x => errors.add(x)); base[1].forEach(x => warnings.add(x));
   for (const { list, m, n } of seen.values()) if (/counts as right/.test(m) ? n > 15 : true) (list === 'E' ? errors : warnings).add(n === 300 ? m : `${m} (in ${n} of 300 versions)`);
-  if (shown.size < 5) warn(w, `vary makes only ${shown.size} different questions`);
+  if (shown.size < (q0.num != null || kindsOf({ ...q0, ...q0.vary(RANDOM) })[0] === 'num' ? 5 : 3)) warn(w, `vary makes only ${shown.size} different questions`);
 }
 function one(w, q, varied, fresh) {
   const no = q.no || (q.opts || q.num != null || q.text != null || q.spots ? [] : {});
@@ -318,6 +318,8 @@ for (const l of LESSONS) {
     if (b.t === 'ask') { question(at, b.q); kindsOf(b.q).forEach(k => kinds.add(k)); if (!b.tag) reveals(at, b.q, heads); }
     if (b.t === 'fig') figure(at, b); if (MADE.includes(b.t)) picture(at, b);
     if (b.t === 'lab' && !LABS[b.id]) err(at, `the simulation “${b.id}” does not exist`);
+    if (b.t === 'ex') b.steps.forEach(([, d], k) => [].concat(d).forEach(x => { if (x && x.t === 'ask') { question(`${at}, step ${k + 1}`, x.q); if (x.q.make != null) err(`${at}, step ${k + 1}`, 'code to write has no place in a worked example: put it below, as a “your turn”'); } }));
+    if (b.t === 'lab' && !b.opts?.task) warn(at, "a simulation without a task is only moved about: LAB('id', { task: 'what to find or to bring about, and to predict first' })");
     if (b.t === 'ex' && b.steps.length < 2) warn(at, 'a worked example with a single step hides the reasoning');
     if (b.t === 'table') b.rows.forEach(r => { if (r.length !== b.head.length) err(at, `a row has ${r.length} cells, the head has ${b.head.length}`); });
     if (b.t === 'walk') { const max = lines(b.code).length; b.steps.forEach(s => s.lines.flat().forEach(x => { if (x < 1 || x > max) err(at, `line ${x} is not in the code (${max} lines)`); })); }
@@ -342,6 +344,8 @@ for (const l of LESSONS) {
   const quiz = l.quiz.map(q => { try { return q.vary ? { ...q, ...q.vary(RANDOM) } : q; } catch (e) { return q; } });
   l.quiz.filter(q => !q.vary).forEach(q => repeats(`${w}, quiz ${q.id}`, q, l.blocks));
   const fixed = l.quiz.filter(q => q.num != null && q.calc && !q.vary), moving = l.quiz.some(q => q.vary); if (fixed.length && !moving) warn(w, `${fixed.map(q => q.id).join(', ')}: calculations with fixed numbers, and nothing in this quiz varies. In the review the learner recognises the result: give vary to the main method`);
+  const same = l.quiz.filter(q => !q.vary && q.num == null && q.make == null), moves = l.quiz.some(q => { try { return q.vary && kindsOf({ ...q, ...q.vary(RANDOM) })[0] !== 'num'; } catch (e) { return true; } });
+  if (l.quiz.length > 3 && same.length > 2 && !moves) warn(w, `none of the ${same.length} quiz questions about ideas has vary, so the review asks each in the same words every time, and after some weeks its look gives the answer. Give the two that matter most three or four situations that need the same reason (${same.slice(0, 5).map(q => q.id).join(', ')})`);
   const picks = quiz.filter(q => q.opts).length; if (l.quiz.length > 3 && picks > l.quiz.length / 2) warn(w, `${picks} of ${l.quiz.length} quiz questions are multiple choice: at most half, because producing an answer trains more than recognising it`);
   if (kinds.size === 1 && kinds.has('opts')) warn(w, 'every question is multiple choice: ask for a number, an order, a group or a sentence somewhere');
   wordy(`${w}, cards`, l.cards.flatMap(c => [c.q, c.a]));

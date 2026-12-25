@@ -198,12 +198,14 @@ function exEl({ title, given, steps, end }) {
   const tail = end ? el('p', { class: 'end', html: md(end) }) : null;
   const next = el('button', { class: 'btn sm', type: 'button', onclick: () => open(k + 1) }, 'Next step');
   const bar = el('div', { class: 'row' }, next, el('button', { class: 'link-btn', type: 'button', onclick: () => open(steps.length) }, 'Show all'));
+  /* a step that the learner solves: the next one opens after the answer */
+  const waits = () => { next.disabled = !!$('.qz:not(.done)', items[k - 1]); }; items.forEach(li => li.addEventListener('answered', waits));
   function open(n) {
     const from = k; k = n;
     items.forEach((li, i) => li.classList.toggle('shut', i >= k));
     if (tail) tail.hidden = k < steps.length;
     if (k >= steps.length) { bar.remove(); if (n > from) items[from].focus({ preventScroll: true }); }
-    else next.textContent = `Next step (${k + 1} of ${steps.length})`;
+    else { next.textContent = `Next step (${k + 1} of ${steps.length})`; waits(); if (next.disabled) items[from].focus({ preventScroll: true }); }
   }
   open(1);
   return el('section', { class: 'ex', 'aria-label': 'Worked example: ' + plain(title) },
@@ -242,7 +244,7 @@ function labEl(id, opts, h = 'h3') {
   if (L.bare) { const d = el('div', { id: 'lab-' + id }); L.mount(d, opts || {}); return d; }
   const body = el('div', { class: 'body' });
   const w = el('section', { class: 'lab', id: 'lab-' + id, 'aria-label': L.title },
-    el('header', {}, el('div', { class: 'tag' }, 'Simulation'), el(h, {}, L.title), el('p', { html: md(L.blurb) })), body);
+    el('header', {}, el('div', { class: 'tag' }, 'Simulation'), el(h, {}, L.title), el('p', { html: md(L.blurb) }), opts && opts.task ? el('p', { class: 'lab-task', html: '<b>Your task.</b> ' + md(opts.task) }) : null), body);
   const fit = () => $$('.canvas > svg[viewBox]', body).forEach(s => { const n = s.viewBox.baseVal.width; if (n && !s.style.maxWidth) s.style.maxWidth = n + 'px'; });      // the same for drawings of a simulation, each time it draws
   if (window.MutationObserver) new MutationObserver(fit).observe(body, { childList: true, subtree: true });
   L.mount(body, opts || {}); fit();
@@ -323,7 +325,7 @@ function questionEl(q0, done, { sure = false } = {}) {
     why.className = 'why ' + (ok ? 'ok' : 'no');
     const head = ok ? helped ? helped === true ? 'Correct, on the second try' : helped : conf === false ? 'Correct, though you were not sure' : 'Correct' : conf ? 'Not quite, and you were sure' : 'Not quite';
     why.innerHTML = `<b class="h">${head}</b>` + (said && (!ok || helped) ? `<p>${md(said)}</p>` : '') + md(q.why); const more = ok ? null : aiTools('wrong', box); if (more) why.append(more);
-    if (done) done(ok, conf, helped); reveal(box); const now = document.activeElement; if (mine && (now === document.body || box.contains(now))) why.focus({ preventScroll: true }); else if (now.tagName === 'BUTTON') now.setAttribute('aria-describedby', why.id);      // “Next” is read together with the explanation
+    if (done) done(ok, conf, helped); box.dispatchEvent(new Event('answered', { bubbles: true })); reveal(box); const now = document.activeElement; if (mine && (now === document.body || box.contains(now))) why.focus({ preventScroll: true }); else if (now.tagName === 'BUTTON') now.setAttribute('aria-describedby', why.id);      // “Next” is read together with the explanation
     why.after(noteEl(() => { const it = q0.rid && ITEM.get(q0.rid); return { id: q0.rid || 't:' + plain(q.q).slice(0, 80), q: q.q, a: answerIn(box), ...(it ? { l: it.lesson.id, s: it.sec.slice(2) } : placeOf(box)) }; }));
   };
   /* The button that commits to an answer. In a quiz there are two: they also say how sure you are */
@@ -617,7 +619,12 @@ function makeEl(q, box, finish) {
   draftOf('m:' + exId + plain(q.q).slice(0, 80), ed);
   box.append(head, ed, el('ul', { class: 'tests' }, rows), msg, log, note || '', bar);
 }
-const askEl = (q, tag = q.make != null || q.write != null || q.order || q.fill || q.lines ? 'Your turn' : 'Predict before you read on') => el('div', { class: 'ask' }, el('div', { class: 'tag' }, tag), questionEl(q));
+const askEl = (q, tag = q.make != null || q.write != null || q.order || q.fill || q.lines ? 'Your turn' : 'Predict before you read on') => {
+  const box = el('div', { class: 'ask' }, el('div', { class: 'tag' }, tag), questionEl(q)); if (!q.vary || tag !== 'Your turn') return box;
+  /* a method is practised until it works: the same question with other numbers, as often as somebody likes */
+  box.addEventListener('answered', () => { const z = $('.qz', box), ok = $('.why.ok', z); box.append(el('div', { class: 'row again' }, el('button', { class: ok ? 'link-btn small' : 'btn sm', type: 'button', onclick: e => { e.currentTarget.parentNode.remove(); const n = questionEl(q); z.replaceWith(n); $('.q', n).focus({ preventScroll: true }); reveal(n); } }, ok ? 'One more, with another case' : 'Try another one'))); });
+  return box;
+};
 
 /* A run of questions, one at a time, with a second pass on the ones you missed.
    The focus moves to each new question, so that keyboard and screen reader users do not start from the top of the page */

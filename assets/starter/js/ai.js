@@ -106,6 +106,8 @@ const AI = (() => {
   function openOnes(l, but = '') {
     if (!l) return []; const live = location.hash.startsWith('#' + l.id), asks = live ? $$('.lesson > .ask', main) : [], list = []; let k = -1;
     l.blocks.forEach(b => { if (b.t !== 'ask' && b.t !== 'say') return; k++; const d = asks[k]; if (b.t === 'say') { if (!d || $('.why[hidden]', d)) list.push(source(b.q)); } else if (!d || !$('.qz.done', d)) list.push(d ? wholeOf($('.qz', d)) : whole(b.q)); });
+    /* the steps of a worked example that the learner solves */
+    if (live) $$('.lesson > .ex .qz:not(.done)', main).forEach(z => list.push(wholeOf(z))); else l.blocks.forEach(b => { if (b.t === 'ex') b.steps.forEach(s => [].concat(s[1]).forEach(x => { if (x && x.t === 'ask') list.push(whole(x.q)); })); });
     /* a quiz question is open until it was answered today; the one on the page counts as it stands there */
     l.quiz.forEach(q => { const id = `q:${l.id}:${q.id}`, c = S.cards[id], on = $$('.qz', main).find(x => x.dataset.rid === id); if (on) { if (!on.classList.contains('done')) list.push(wholeOf(on)); } else if (!(c && c.n && c.last === today())) list.push(whole(q)); }); return list.filter(q => q && !but.includes(q.split('\n')[0].slice(0, 60)));
   }

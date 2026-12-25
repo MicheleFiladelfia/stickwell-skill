@@ -91,12 +91,12 @@ addLesson({
 | `CODE(src)` | code without steps |
 | `KEYP(s)` | the sentence to keep |
 | `TRAP(title, s)` | the mistake that people really make |
-| `EX({ title, given, steps: [[title, text or blocks]], end })` | worked example, one step at a time |
+| `EX({ title, given, steps: [[title, text or blocks]], end })` | worked example, one step at a time. A step can be a question, `[title, YOU({ … })]`: the learner does it, then the next one opens. Any kind but `make` |
 | `ASK(question)` | “Predict before you read on” |
-| `YOU(question)` | “Your turn”, after an example. With a `write` question: in the learner’s own words |
+| `YOU(question)` | “Your turn”, after an example. With `vary`, a button gives another one after the answer. With a `write` question: in the learner’s own words |
 | `WALK({ title, intro, code, steps: [{ h, lines: [1, [3, 5]], d }] })` | source and explanation side by side |
 | `TABS([{ name, s, code }])` | variants of one thing |
-| `LAB(id, opts)` | a simulation |
+| `LAB(id, { task: '…', … })` | a simulation. `task` stands above it, the other options go to its `mount` |
 | `TRY({ title, cmd, files, intro, steps: [[word, text, what you see]] })` | something to do outside the site—can point to ready-to-use files in a `practice/` folder (distinct from in-site `make` snippets). Inside a section that has a question or a card, not under a heading of its own |
 | `REAL([[where, what, url, name]], habit)` | real applications, in every lesson: who used the idea and what came of it. Each with a source in `claims` |
 | `RAW(html)` | last resort; scripts do not run in it |
@@ -143,7 +143,7 @@ A new block needs a constructor, a case in `renderBlock`, its style, and, if the
 - `vary: r => ({ q, num, no, why, … })` makes the question again each time it is asked, with `r.int(a, b)`, `r.pick([…])` and `r.shuffle([…])`. Use it for every method in quizzes and “your turn”: numbers, but also the scale to build, the sentence to parse. Return everything that contains the numbers. The checker tries 300 versions, also for wrong answers that happen to be right.
 - A test of `make` can check the method: `['/power\\(/.test(String(power).split("{").slice(1).join())', true, 'it calls itself']`. The third part is what the learner reads.
 - `prose: true` beside `code`, in questions and in `WALK`, shows a contract, a poem or a letter as a text with numbered lines instead of a program. Keep one clause to a line.
-- **In the learner’s own words there is one form, `write`**: in the text, in the quiz, wherever somebody explains, justifies or decides. Older sites also have `SAY`, `EXPLAIN` and `situation`, which asked the same in other clothes. The engine still shows them, and the checker names them: do not use them in a new lesson.
+- **In the learner’s own words there is one form, `write`**: in the text, in the quiz, wherever somebody explains, justifies or decides.
 - `order` and `write` automatically treat text containing LaTeX or markup (`$…$`, `‹…›`, `**…**`) as prose rather than code; set `prose: true` or `false` explicitly whenever a prompt mixes text and code.
 - `make` accepts numbers, strings, lists and objects as results (with `1e-9` float tolerance). JavaScript runs directly in a browser Web Worker; other languages (`ts`, `py`, `sql`, `cpp`, `c`, `java`, `go`, `rust`, `ruby`, `bash`, or any custom language configured in `SITE.runners` with optional `harness` containing `{{CODE}}`) run locally through `local/code.mjs` when the site is opened with `Open.command` / `Open.bat`. On phones and touch devices `make` shows the tests, a skip and the solution instead of the editor, and the quiz and the review leave it out there. Without the local program, the learner of another language compares with the solution and says whether theirs does the same. `check_content.mjs` verifies both starter failure and solution pass across all installed runtimes (warning cleanly if a compiler/runtime is missing). For non-executable prompts or conceptual explanations, use `write`: the learner writes, compares with your version and ticks the points; a connected AI can check it. Each point has to be visible in the text, and says what does not count (“a number of rounds, not ‘reasonable’”). What the learner wrote is kept on the progress page, to copy or save. `order`, `fill` and `lines` prepare for it, they do not replace it.
 - Put `spots` beside the labels of a drawing, not on them, and leave the answer out of the drawing.
@@ -156,7 +156,7 @@ A new block needs a constructor, a case in `renderBlock`, its style, and, if the
 
 ## 7. Shared material
 
-The comments in `js/content/shared.js` give the formats of `GLOSSARY` (`{ term, lesson, def, aliases: [] }`), `CASES`, `ROSETTA` (one idea in several forms) and `IDEAS`. An empty list removes its page from the menu. Populate `GLOSSARY` with **every** technical term, keyword, acronym, law, or named method used across the course (not just the top few), with `aliases` for plurals, abbreviations, and synonyms and `[[term]]` at first use; the Glossary page sorts entries alphabetically with a live count.
+The comments in `js/content/shared.js` give the formats of `GLOSSARY` (`{ term, lesson, def, aliases: [] }`), `CASES`, `ROSETTA` (one idea in several forms) and `IDEAS`. An empty list removes its page from the menu. `GLOSSARY` holds every technical term, acronym, law and named method of the course. An alias that differs from its term only in capitals counts as a duplicate.
 
 **Practice exams** (`EXAMS`), only for somebody who has an exam: all tasks at once, a clock, no answers until it is handed in. Then the learner gives the points with the solution beside their own text, and the sections of the tasks that lost more than half of them come back the next day. Take form, time, points and rules from the past paper, and let `points` say what earns them, as the teacher grades. Every task is new: other numbers, another situation.
 
@@ -212,7 +212,7 @@ The quiz finishes a lesson, if it went well (60%) or once the missed questions w
 - “Memory” is an estimate: 90% on the due day, then falling along a power curve.
 - With “Not sure”, with a hint, or on the second try, a right answer returns tomorrow. So does a `write` answer with at least 60% of its points, which counts as right; below that it is a miss. If it is right again, the old pause goes on, slowly while the doubt lasts. The progress page compares both feelings with the results, after ten answers. The question can be switched off in the settings.
 - What is missed three times in one session rests until tomorrow. What is missed on four days in a row rests for a week, and the site sends the learner back to the section: asking again does not repair an explanation. Missed twice more after that, it rests for three weeks, then for two months.
-- The items of a section take turns. A right answer recalls the idea of its section, so the others wait, at most twice their own pause. After a break, when more than two days of review are waiting, each section first gets one question. If it is known, the others wait again; if not, they come the next day.
+- The items of a section take turns. A right answer recalls the idea of its section, so the others wait, at most twice their own pause. A card makes only other cards wait: knowing the sentence does not show that a new case is solved. After a break, when more than two days of review are waiting, each section first gets one question. If it is known, the others wait again; if not, they come the next day.
 - The daily limit is 20 items (10 or 40 on request), the weakest first, neighbours from different lessons. Only due items count towards it, not the quiz of a new lesson. When more than two days of review are waiting, the site advises to do them before a new lesson.
 - A question with `vary` returns with other numbers. No label says which lesson a question comes from until it is answered.
 - While reading, a small card sometimes asks about an earlier lesson, at a pause between two sections, at most every 12 minutes. It waits as a button and covers nothing. Three refusals in a row silence it until tomorrow. It shares its clock with the questions of the AI, so that only one of them asks.

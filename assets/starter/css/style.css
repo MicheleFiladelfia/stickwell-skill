@@ -440,6 +440,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .why.ok b.h{color:var(--good)}
 .why.no b.h{color:var(--bad)}
 .why p{margin:0 0 .5em}
+.ask .again{margin-top:.8rem}
+.lab .lab-task{margin-top:.5rem;color:var(--ink)}
 .paper-ex .task{margin:2rem 0;padding-top:1.25rem;border-top:1px solid var(--rule)}
 .paper-ex .task h3{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin-top:0}
 .paper-ex textarea{width:100%;margin-top:.8rem}

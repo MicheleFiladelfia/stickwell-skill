@@ -96,10 +96,11 @@ const STUCK = 4, RESTS = [7, 21, 60], resting = c => c.rest > today();
 function settleMiss(c, before) { delete c.rest; if (before.last < today() || !before.n) c.run = (before.run || 0) + 1; if (c.run >= STUCK) { c.rests = (before.rests || 0) + 1; c.due = c.rest = today() + RESTS[Math.min(c.rests, RESTS.length) - 1]; c.run = STUCK - 2; } return c; }
 /* One question for each idea: a right answer also recalls what its section is about, so the other items of the section wait,
    at most as long again as their own pause. They take turns, and the idea returns in another form.
+   A card covers only cards: who knows the sentence can still fail on a new case.
    After a break they are long overdue: then they wait one pause of their own from today, so that one question a section shows what is still there */
 function cover(it, c) {
   const now = today(), to = now + Math.ceil(c.ivl / 2);
-  itemsOf(it.lesson.id).forEach(i => { const o = S.cards[i.id]; if (i === it || i.sec !== it.sec || !o || !o.ivl || o.last >= now || o.due >= to) return; const end = o.last + 2 * o.ivl; o.due = Math.max(o.due, Math.min(to, end < now ? now + o.ivl : end)); });
+  itemsOf(it.lesson.id).forEach(i => { const o = S.cards[i.id]; if (i === it || i.sec !== it.sec || it.kind === 'card' && i.kind !== 'card' || !o || !o.ivl || o.last >= now || o.due >= to) return; const end = o.last + 2 * o.ivl; o.due = Math.max(o.due, Math.min(to, end < now ? now + o.ivl : end)); });
 }
 function grade(id, g) {
   countDay(id); const before = stateOf(id), c = S.cards[id] = plan(before, g), it = ITEM.get(id);

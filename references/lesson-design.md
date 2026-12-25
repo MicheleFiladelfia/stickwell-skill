@@ -27,7 +27,7 @@ Order the ideas so that each one uses only what precedes it.
 
 And one line that ties it to the course: **the question that the lesson leaves open** (`leads`), which the next one takes up in its first section. “The king has lost the vote. Why did he try to flee two years later?”, not “Next: the flight to Varennes”.
 
-Typical size: 4 to 9 sections, 20 to 55 minutes; one or two predictions; for each main method an example and a “your turn”; one to three simulations or animations; one or two answers in the learner’s own words (`write`), about different things; 6 to 11 quiz questions. A short lesson has 3 to 5 sections, 15 to 25 minutes and 4 to 6 quiz questions. A TRY adds about 8 minutes.
+Typical size: 4 to 8 sections, 20 to 55 minutes; one or two predictions; for each main method an example and a “your turn”; one to three simulations or animations; one or two answers in the learner’s own words (`write`), about different things; 6 to 11 quiz questions. A short lesson has 3 to 5 sections, 15 to 25 minutes and 4 to 6 quiz questions. A TRY adds about 8 minutes.
 
 Every lesson needs goals, a question before the main surprise, a worked example (`EX`) with a “your turn” (`YOU`) for **each distinct method or calculation** (not one example for the whole lesson), a `WALK` when teaching from a multi-step artifact (code, proof, clause, derivation), a simulation or animation (section 7), at least one `challenge` for every lesson with a `LAB`, a quiz, cards, real applications (REAL), and the list of its claims. Do not overuse `still:` to excuse sections that describe a change, trade-off, or visual mechanism. The last lesson, also when it is the only one, has a TRY. Everything else (`IDEAS`, `ROSETTA`) only where the subject asks for it: a short course can do without, while `IDEAS` is strongly recommended for multi-lesson courses as the recurring conceptual compass on the home page. The checker estimates the minutes.
 
@@ -83,10 +83,11 @@ Short, technical, human.
 - One new idea per step, with its reason if it is not obvious. A step that the learner must repeat is also said as a rule, conversions of units included.
 - End with what is easy to miss, in one sentence.
 - Clean numbers: attention belongs to the method.
-- Follow with the same kind of problem and other numbers. Otherwise the example was only read.
+- Follow with the same kind of problem and other numbers. Otherwise the example was only read. Give it `vary`: whoever misses it then gets a button for another one, and goes on after a success, not after a solution they have read.
+- **Fading.** The second example of a method, or of one built like it, leaves the last step or two to the learner: `['Divide by all positives', YOU({ … })]`. The next step opens after the answer.
 - No “explain why” prompt inside the example (learning-science.md, section 15). Put it after.
 
-**Contrasting anti-patterns (`TABS`).** Alongside a worked example, use `TABS` to put three or four plausible-looking mistakes side by side (“all look right at first glance; each fails for a different reason”) so learners practice spotting subtle rule violations.
+**Wrong solutions** come after the learner has solved one, never beside the first example: three or four that look right, and each fails for another reason. Let the learner find the flaw (`lines`, `sort`, `opts`). Things to be compared stand beside each other in a `TABLE`; `TABS` shows one at a time and hides the difference.
 
 ## 5. Questions
 
@@ -118,7 +119,7 @@ Short, technical, human.
 
 **Small-snippet coding (`make`).** Use only when the learner opted in during the brief and the goal requires writing code. Keep each snippet focused and short (5–25 lines: one function, query, or small block) with 3–6 tests including edge cases, tucking boilerplate/imports into `setup`. In C a test expects a number, a boolean or a string. The editor is **desktop web only**: on phones and touch devices the engine hides it, offers a skip with the solution, and leaves these questions out of the quiz and the review, so never rely on `make` alone: each idea also needs a question that a phone can ask.
 
-**Variation.** The quiz asks the ideas of the text with other stories and numbers. If recognising the example is enough, it tests memory of the example. For every method let the page choose the numbers or the case (`vary`): in the review the learner meets the method again, not the result. Where nothing is calculated, `vary` picks one of three or four situations that need the same reason: the same question word for word is soon answered by its look.
+**Variation.** The quiz asks the ideas of the text with other stories and numbers. If recognising the example is enough, it tests memory of the example. For every method let the page choose the numbers or the case (`vary`): in the review the learner meets the method again, not the result. Where nothing is calculated, `vary` picks one of three or four situations that need the same reason: the same question word for word is soon answered by its look. At least the two ideas that matter most in a lesson get it.
 
 ## 6. Feedback
 
@@ -162,6 +163,7 @@ One or two sentences. No blame, no cheering. A hint asks the question that leads
 What it computes or shows is a claim like any other: the model has a source or is derived in the lesson, and the values it starts with are real or called invented.
 
 - The question stands above it, and the learner has committed to an answer.
+- **It has a task** (`LAB('id', { task: '…' })`): something to find or to bring about, with a prediction first. “Set the prevalence to 1%. Which of the other two controls can lift the PPV above 50%?” Not “explore what happens”.
 - One to three controls, each with a visible effect.
 - It opens in a neutral state: the worked example, or zero.
 - A **multi-state diagnostic verdict** below interprets the current state and changes with it—recognise three or four distinct regimes or failure modes of the model, not a flat binary good/bad message (“False positives dominate: the group without the disease is 99 times as large”).
@@ -169,7 +171,7 @@ What it computes or shows is a claim like any other: the model has a source or i
 - Test the model with known results and extreme values. State its simplifications.
 - On a phone the control and what it changes are on the screen together.
 - Keyboard, phone, both themes, reduced motion. Colour is never the only sign.
-- **Reuse it in the review as a challenge:** every lesson with a `LAB` includes at least one `challenge` framing a “predict first, then test” task (“bring the efficiency below 50%, in two ways”).
+- **Reuse it in the review as a challenge:** every lesson with a `LAB` includes at least one `challenge`, another task than the one above it (“bring the efficiency below 50%, in two ways”).
 
 For data charts, follow the dataviz skill if it is available.
 
@@ -191,7 +193,7 @@ For data charts, follow the dataviz skill if it is available.
 
 **Each thing once.** A card, a question in the text, one in the quiz and an explanation with the same answer are one question asked four times. What the learner explains in their own words needs no card that asks the same. The return with another case is not repetition: that is what `vary` is for.
 
-**Cases** combine lessons: one after every three or four, and one at the end. A situation as it arrives in practice (measurements, a complaint, a wrong suspicion), then three to five decisions that build on each other. Prefer **progressive evidence**: after step 1, step 2 reveals the updated measurement, outcome, or next symptom that exposes a deeper layer of the problem, rather than asking four static questions on an unchanging paragraph. Do not name the lesson: recognising it is the exercise. Close with what to take from it.
+**Cases** combine lessons: one after every three or four, and one at the end. A situation as it arrives in practice (measurements, a complaint, a wrong suspicion), then three to five decisions that build on each other. Prefer **progressive evidence**: the question of step 2 begins with what the decision of step 1 brought to light, a new measurement or symptom, instead of four questions on the same paragraph. Do not name the lesson: recognising it is the exercise. Close with what to take from it.
 
 **REAL**: two or three real applications in every lesson (one, if only one holds), and one habit to take from them. They come after the learner has used the idea: in the section where it fits, or at the end.
 

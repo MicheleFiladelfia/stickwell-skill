@@ -60,7 +60,7 @@ A guess before the explanation helps, even when it is wrong, if the right answer
 
 Beginners learn more from studying a solved problem than from solving one without help: they can look at the structure instead of searching for a way through. In mathematics g = 0.48 [16]. The help must fade: learners with little knowledge do better with much support (d = 0.51), those with more knowledge do worse with it (d = −0.43) [17]. Removing steps one after the other works well [18].
 
-**Do.** Worked example → the same problem with other numbers (“Your turn”) → a different problem in the quiz → a case in which nobody says which method to use. Let steps open one at a time, with their titles visible, so that the learner can try each one. Always offer “show all”, for those who already know it.
+**Do.** Worked example → the same problem with other numbers (“Your turn”, until one is solved) → an example whose last steps the learner does → a different problem in the quiz → a case in which nobody says which method to use. Let steps open one at a time, with their titles visible, so that the learner can try each one. Always offer “show all”, for those who already know it.
 
 **Limits.** Correct examples alone did better than examples with errors [16]. Show wrong solutions later, as something to diagnose, not as the first example.
 
