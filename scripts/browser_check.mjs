@@ -35,7 +35,7 @@ async function start(bin) {
   return new Promise(done => { let said = ''; const t = setTimeout(() => { p.kill(); done(null); }, 20000); p.on('error', () => { clearTimeout(t); done(null); }); p.on('exit', () => { clearTimeout(t); done(null); }); p.stderr.on('data', d => { said += d; const m = said.match(/ws:\/\/\S+/); if (m) { clearTimeout(t); done({ p, ws: m[0] }); } }); });
 }
 let run = null; for (const b of browsers()) { run = await start(b); if (run) { console.log(`Browser: ${b}`); break; } }
-if (!run) { server.close(); none('No Chrome, Chromium, Edge or Brave could be started here.'); }
+if (!run) { server.close(); const there = browsers(); none(there.length ? `${there[0]} is installed, but could not be started: a sandbox may forbid it. Run this command outside the sandbox.` : 'No Chrome, Chromium, Edge or Brave was found here.'); }
 
 const ws = new WebSocket(run.ws); await new Promise((r, x) => { ws.onopen = r; ws.onerror = () => x(new Error('no connection to the browser')); });
 let n = 0; const open = new Map(); ws.onmessage = e => { const m = JSON.parse(e.data), o = open.get(m.id); if (!o) return; open.delete(m.id); m.error ? o[1](new Error(m.error.message)) : o[0](m.result); };
@@ -53,7 +53,7 @@ async function page(width, theme) {
   return { run, go, shot, close: () => send('Target.disposeBrowserContext', { browserContextId }) };
 }
 try {
-  if (shots) fs.mkdirSync(shots, { recursive: true });
+  if (shots) { fs.mkdirSync(shots, { recursive: true }); for (const f of fs.readdirSync(shots)) if (/-(1280|375)-(light|dark)(-\d+)?\.png$/.test(f)) fs.unlinkSync(path.join(shots, f)); }      // the pictures of the last run would mislead
   /* the four sizes at the same time, each on a page of its own; what they said is printed in order */
   const said = await Promise.all([[1280, 'light'], [1280, 'dark'], [375, 'light'], [375, 'dark']].map(async ([w, t]) => {
     const p = await page(w, t); await p.go('#home'); await p.run(check); const said = await p.run('await pageCheck()');

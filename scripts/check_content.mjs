@@ -182,6 +182,12 @@ function reveals(w, q, heads) {
   for (const h of heads) { const s = stems(h); if (key.filter(x => s.has(x)).length / key.length >= .75) warn(w, `the title or goal “${short(h)}” gives the answer away`); }
 }
 
+/* The sentence just above a prediction must not contain its answer either */
+function toldAbove(w, q, above) {
+  if (!q.opts || q.vary) return; const asked = stems(q.q), key = [...stems(q.opts[q.a])].filter(x => !asked.has(x)); if (key.length < 2) return;
+  const s = above.flat(9).filter(x => typeof x === 'string').flatMap(sentences).find(x => { const t = stems(x); return key.every(k => t.has(k)); }); if (s) warn(w, `the text above this prediction already says the answer: “${short(s, 70)}”`);
+}
+
 /* The same thing asked twice, as a card and as a question: the learner notices, and the review asks both. */
 function twice(w, l) {
   const all = [...l.cards.map(c => [`card ${c.id}`, c.q, c.a]), ...l.quiz.filter(q => q.q && !q.vary).map(q => [`quiz ${q.id}`, q.q, q.write != null ? q.solution : '']), ...l.blocks.filter(b => b.t === 'ask' && b.q.write != null).map(b => ['a question in the text', b.q.q, b.q.solution]), ...(l.blocks.filter(b => b.t === 'say').map(b => ['SAY', b.q, b.a])), ...EXPLAIN.filter(x => x.lesson === l.id).map(x => [`explain ${x.id}`, x.q, x.answer]), ...(l.situation ? [['situation', l.situation.q, l.situation.a]] : [])].map(([n, q, a]) => [n, stems(q), stems(a || '')]);
@@ -315,7 +321,7 @@ for (const l of LESSONS) {
     if (n[b.t] != null) n[b.t]++;
     if (ACTIVE.has(b.t)) { flush(); acts.set(sec, (acts.get(sec) || 0) + 1); }
     else run += count([b.title, words(b)].flat().join(' '));
-    if (b.t === 'ask') { question(at, b.q); kindsOf(b.q).forEach(k => kinds.add(k)); if (!b.tag) reveals(at, b.q, heads); }
+    if (b.t === 'ask') { question(at, b.q); kindsOf(b.q).forEach(k => kinds.add(k)); if (!b.tag) { reveals(at, b.q, heads); toldAbove(at, b.q, l.blocks.slice(Math.max(0, i - 3), i).filter(x => ['p', 'key', 'trap', 'ul', 'ol'].includes(x.t)).map(words)); } }
     if (b.t === 'fig') figure(at, b); if (MADE.includes(b.t)) picture(at, b);
     if (b.t === 'lab' && !LABS[b.id]) err(at, `the simulation “${b.id}” does not exist`);
     if (b.t === 'ex') b.steps.forEach(([, d], k) => [].concat(d).forEach(x => { if (x && x.t === 'ask') { question(`${at}, step ${k + 1}`, x.q); if (x.q.make != null) err(`${at}, step ${k + 1}`, 'code to write has no place in a worked example: put it below, as a “your turn”'); } }));
@@ -408,10 +414,11 @@ if (args.includes('--links')) {
   const claims = LESSONS.flatMap(l => (l.claims || []).map(c => ({ l: l.id, s: c[0], u: c[3], said: String(c[4] || '') }))), urls = [...new Set([...claims.map(c => c.u), ...LESSONS.flatMap(l => [...(l.more || []).map(m => m[1]), ...l.blocks.filter(b => b.t === 'real').flatMap(b => b.items.map(i => i[2]))])].filter(u => /^https?:/.test(u || '')))], where = u => LESSONS.filter(l => JSON.stringify([l.claims, l.more, l.blocks.filter(b => b.t === 'real')]).includes(u)).map(l => l.id).join(', '); let ok = 0, read = 0; const unsure = [], shut = new Set(), pages = new Map();
   const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '-', mdash: '-', minus: '-', rsquo: "'", lsquo: "'", ldquo: '"', rdquo: '"', hellip: '…' };
   const flat = t => t.normalize('NFKC').replace(/[‐‑‒–—−]/g, '-').replace(/[‘’]/g, "'").replace(/[“”«»]/g, '"').replace(/\s+/g, ' ').toLowerCase(), pageText = h => flat(h.replace(/<(script|style|noscript)\b[^]*?<\/\1>/gi, ' ').replace(/<\/?(?:a|b|i|em|strong|span|sup|sub|abbr|mark|u|small|font|cite|q)\b[^>]*>/gi, '').replace(/<[^>]+>/g, ' ').replace(/&#(x?)([\da-f]+);/gi, (_, x, n) => { try { return String.fromCodePoint(parseInt(n, x ? 16 : 10)); } catch (e) { return ' '; } }).replace(/&([a-z]+);/gi, (m, n) => ENT[n.toLowerCase()] ?? ' '));
+  const letters = new Map(), bare = x => { if (!letters.has(x)) letters.set(x, x.replace(/[^\p{L}\p{N}]+/gu, '')); return letters.get(x); };      // spaces, signs and raised numbers come out differently on every page: letters and digits decide
   await Promise.all(urls.map(async u => { try { const r = await fetch(u, { redirect: 'follow', signal: AbortSignal.timeout(20000), headers: { 'user-agent': 'Mozilla/5.0 (link check)' } }); if (r.status === 404 || r.status === 410) err(where(u), `${u} does not exist (${r.status})`); else if (r.ok) { ok++; if (/html|text|xml/.test(r.headers.get('content-type') || '')) pages.set(u, pageText(await r.text())); } else unsure.push(`${u} (${r.status})`); } catch (e) { unsure.push(`${u} (${e.cause?.code || e.name})`); } }));
   for (const c of claims.filter(c => /^https?:/.test(c.u || ''))) {
     const t = pages.get(c.u), at = `${c.l}, claim “${short(c.s, 50)}”`; if (!t || t.length < 1500) { shut.add(c.u); continue; } read++;      // a page of a few words builds itself in the browser, or asks for a login
-    const quotes = [...c.said.matchAll(/[“"]([^“”"]{8,})[”"]/g)].map(m => m[1]), lost = quotes.filter(q => flat(q).split(/\s*(?:…|\.\.\.|\[[^\]]*\])\s*/).map(x => x.replace(/^[\s.,;:]+|[\s.,;:]+$/g, '')).some(x => x && !t.includes(x)));
+    const quotes = [...c.said.matchAll(/[“"]([^“”"]{8,})[”"]/g)].map(m => m[1]), lost = quotes.filter(q => flat(q).split(/\s*(?:…|\.\.\.|\[[^\]]*\])\s*/).map(x => x.replace(/^[\s.,;:]+|[\s.,;:]+$/g, '')).some(x => bare(x) && !bare(t).includes(bare(x))));
     if (lost.length) warn(at, `the page does not contain the words “${lost[0].slice(0, 80)}”: open ${c.u} again and copy the sentence, or correct the claim`);
     const nums = numbersIn(t), gone = lost.length || quotes.length ? [] : numbersIn(plain(c.s).replace(/\b[A-Z][A-Za-z]*-?\d+\S*/g, ' ')).filter(x => (x > 12 || x % 1) && !nums.some(y => Math.abs(x - y) <= 1e-9 * Math.abs(x)));
     if (gone.length) warn(at, `${gone.join(', ')} is not on the page ${c.u}. If you worked it out, quote what the page says, in “…”, in the fifth place. If not, the claim or its source is wrong`);

@@ -21,7 +21,7 @@ Turn a subject into a website after which somebody can do something they could n
 | [references/phone.md](references/phone.md) | the user wants the site on a phone, as an app, or online |
 | `assets/starter/` | the engine and one example lesson, to copy |
 | `assets/course-plan.md` | the plan to fill in before writing |
-| `scripts/` | `check_content.mjs`, `browser_check.mjs`, `blind_test.mjs`, `check_theme.mjs`: section 7. `update_site.mjs`, `make_icons.mjs`: section 6 |
+| `scripts/` | `check.mjs`, `blind_test.mjs`: section 7. `update_site.mjs`, `make_icons.mjs`: section 6 |
 
 **Language.** The site is in English, interface and lessons, whatever the language of the sources. Talk with the user in theirs. Only an explicit request for a site in another language changes this.
 
@@ -160,14 +160,15 @@ If the user likes the look of an existing site, improve the teaching and leave t
 After every lesson. The scripts read only sites made with the starter: check any other site by hand, with the passes below. `<skill>` is the folder of this file. Without Node or a browser, do the passes and say what was not run.
 
 ```
-node <skill>/scripts/check_content.mjs <site> --strict    broken or missing parts, numbers, claims, simulation controls that show nothing, wordiness
-node <skill>/scripts/check_content.mjs <site> --links     opens every source and looks there for the quoted words and the numbers
+node <skill>/scripts/check.mjs <site>                     all of it: content and numbers, the sources (their pages are opened and searched for the quoted words),
+                                                          contrast, every page in the browser of this computer at two sizes and in both themes, the review a week later.
+                                                          Pictures go into <site>-pictures
 node <skill>/scripts/blind_test.mjs <site> <lesson> 1     a reader who has only the text: section 10 of lesson-design.md
-node <skill>/scripts/check_theme.mjs <site>               contrast, after a change of the look
-node <skill>/scripts/browser_check.mjs <site> --shots <folder>    every page in the browser installed here, at two sizes and in both themes, the review a week later, and pictures
 ```
 
-`--strict` fails on warnings too. A warning that stays for a good reason goes into `accepted-warnings.txt` beside the site, one per line, `part of the warning  # reason`; without a reason the line does not count.
+While you write, `check_content.mjs <site>` alone is enough. If a sandbox stops the browser or the network, ask for the permission to run the command outside it. Without a browser of any kind: [starter.md](references/starter.md), section 11.
+
+It fails on warnings too. A warning that stays for a good reason goes into `accepted-warnings.txt` beside the site, one per line, `part of the warning  # reason`; without a reason the line does not count.
 
 If a sandbox stops the browser or the network, ask for the permission to run that command outside it. Without a browser of any kind: [starter.md](references/starter.md), section 11.
 
@@ -177,7 +178,7 @@ The tools cannot judge the teaching. Do these passes one at a time:
 2. **Truth**: run the programs. Read the lesson sentence by sentence: is each statement about the world in `claims`, and does the page behind it say this, with this number and this condition? The checker finds only those that look like facts. Options, feedback, cards and the texts of simulations count too, and so does what the simulations show at both ends of each control. Then a second reader: the same fresh agent, after the blind test, for **every lesson** (not only Lesson 1). Give them the lesson and this task: list every statement and every rule, also those in no claim, open each source and quote its sentence, check the direction of every comparison (which side is larger, earlier, stronger), what the source leaves open, and each constant of a simulation, look for a counterexample and for an independent account of each real case. Correct what they find and write it into `second`. Without one, say that nobody else has checked the facts.
 3. **Wrong options**: is each one tempting for a reason, and does its feedback address that reason?
 4. **Brevity**: which sentence can go? Which term was watered down?
-5. **Pictures**: look at every picture that `browser_check.mjs` saved, the phone first. Can you read each label? Does the drawing alone show the idea, without the sentence below it? The script sees neither.
+5. **Pictures**: look at every picture in `<site>-pictures`, the phone first. Can you read each label? Does the drawing alone show the idea, without the sentence below it? The script sees neither.
 
 **What the checks and readers find, you repair, without asking.** Before you hand over:
 

@@ -80,8 +80,10 @@ repair(S);
 /* ---------- DOM ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+/* the elements of a drawing need another kind of node: el('svg', { viewBox: '0 0 360 200' }, el('circle', …)) works like the rest */
+const DRAWN = new Set('svg g path circle ellipse rect line polyline polygon text tspan defs marker clipPath mask pattern linearGradient radialGradient stop use'.split(' '));
 function el(tag, attrs = {}, ...kids) {
-  const n = document.createElement(tag);
+  const n = DRAWN.has(tag) ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (v == null || (v === false && !k.startsWith('aria-'))) continue;
     if (k === 'html') n.innerHTML = v;

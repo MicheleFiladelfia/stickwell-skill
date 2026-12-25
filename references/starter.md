@@ -194,7 +194,7 @@ LABS.loan = SLIDERS({ title, lesson, blurb,
   say: v => v.years > 25 ? '**A long term** …' : '…' });                                              // what this state means
 ```
 
-Helpers for your own: `el(tag, attributes, …children)`, `sliderEl(label, { min, max, step, value, set, show: x => x + ' %' })`, `selectEl(label, [[value, text], …], value, set)`, `segEl([[value, text], …], value, set, label)` (choice of a few), `kpis([[number, label], …])`, `lineChart(host, () => ({ series, xl, yl, ymax, label, mark }))`, `ganttEl` (bars over time) and `traceEl` (one program or two actors, step by step, with their state, such as a call stack), `playEl(n, i => { draw step i; return 'what happens now'; }, { label, show, ms })` (any animation, with play, pause, steps and slider): formats above their code in `components.js`, `fmt`, `clamp`, `shuffle`, `TC(i)` (colour of thing number i). Class `verdict`, with `good`, `bad` or `warn`, holds the sentence that says what the state means. `onLeave(f)` stops timers when the page changes.
+Helpers for your own: `el(tag, attributes, …children)`, also for `svg` and what is in it, `sliderEl(label, { min, max, step, value, set, show: x => x + ' %' })`, `selectEl(label, [[value, text], …], value, set)`, `segEl([[value, text], …], value, set, label)` (choice of a few), `kpis([[number, label], …])`, `lineChart(host, () => ({ series, xl, yl, ymax, label, mark }))`, `ganttEl` (bars over time) and `traceEl` (one program or two actors, step by step, with their state, such as a call stack), `playEl(n, i => { draw step i; return 'what happens now'; }, { label, show, ms })` (any animation, with play, pause, steps and slider): formats above their code in `components.js`, `fmt`, `clamp`, `shuffle`, `TC(i)` (colour of thing number i). Class `verdict`, with `good`, `bad` or `warn`, holds the sentence that says what the state means. `onLeave(f)` stops timers when the page changes.
 
 `verdict` and other texts of your own go through `md()`: `el('div', { class: 'verdict', role: 'status', html: md('**Balanced.** …') })`. Set with `textContent`, the asterisks stay visible.
 
@@ -230,11 +230,7 @@ These are defaults: change them in `memory.js` and `remind.js`.
 
 ## 11. Testing
 
-```
-node <skill>/scripts/browser_check.mjs <site> --shots <folder>
-```
-
-It needs Node 22 and a Chrome, Chromium, Edge or Brave on this computer, nothing else. It runs `page_check.js` on every page at 1280 and 375 pixels, light and dark, then moves the dates back by a week and says what the review asks, and it saves pictures. Exit code 2 means that no browser started: then do the rest of this section by hand. Otherwise only “By hand” is left.
+`check.mjs` does this. Its part for the browser alone: `node <skill>/scripts/browser_check.mjs <site> --shots <folder>`. It needs Node 22 and a Chrome, Chromium, Edge or Brave on this computer, nothing else. It runs `page_check.js` on every page at 1280 and 375 pixels, light and dark, then moves the dates back by a week and says what the review asks, and it saves pictures. Exit code 2 means that no browser started: then do the rest of this section by hand. Otherwise only “By hand” is left.
 
 **Without it**, serve the folder and open it in a browser that you can control. Some embedded previews show an empty page for `file://`, because they do not load the other files.
 
