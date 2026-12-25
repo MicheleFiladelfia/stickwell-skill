@@ -96,6 +96,7 @@ function pageLesson(l, sec) {
   const jump = id => { const h = document.getElementById(id); if (!h) return; h.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); h.tabIndex = -1; h.focus({ preventScroll: true }); history.replaceState(null, '', `#${l.id}/${id}`); };
   const here = (id, text, cls, ...more) => el('a', { class: cls, href: `#${l.id}/${id}`, onclick: e => { e.preventDefault(); if (!e.currentTarget.closest('.secnav')) { wayBack = { hash: '', at: location.hash, y: scrollY, from: e.currentTarget, hops: 0 }; drawWayBack(); } jump(id); } }, text, ...more);
   const body = el('div', { class: 'page lesson' }, goalsEl(l, here), warmUp(l), l.blocks.map((b, idx) => renderBlock(b.t === 'ask' && b.q?.make != null ? { ...b, q: { ...b.q, mid: `b:${l.id}:${idx}` } } : b)));
+  { const n = {}; $$('.lab', body).forEach(x => { const k = n[x.id] = (n[x.id] || 0) + 1; if (k > 1) x.id += '--' + k; }); }      // one simulation twice, with other presets
   /* The end of a lesson: the main idea, what happens now, the way on */
   const doneBox = el('div', { class: 'fin' }), onward = el('div', { class: 'next-row' });
   const readAll = () => { S.read[l.id] = headings(l).map(h => 's-' + h.id); ticks(); };
@@ -134,7 +135,7 @@ function pageLesson(l, sec) {
   const onScroll = () => { if (!tick) tick = requestAnimationFrame(spy); };
   /* Runs at each opening: what the page listens to stops when it is left, and the simulations begin again */
   let again = false; const kept = { day: today(), y: 0, start(sec) {
-    main.replaceChildren(cols); if (again) { $$('.lab', body).forEach(x => { const id = x.id.slice(4), b = l.blocks.find(k => k.t === 'lab' && k.id === id); if (LABS[id] && b) x.replaceWith(labEl(id, b.opts)); }); drawDone(); } again = true;
+    main.replaceChildren(cols); if (again) { $$('.lab', body).forEach(x => { if (!x.again) return; const n = x.again(); n.id = x.id; x.replaceWith(n); }); drawDone(); } again = true;
     stayHere = id => { if (id) jump(id); else scrollTo(0, 0); }; pause = setTimeout(() => Remind.nudge(), 9000); ticks(); on = -1; since = Date.now();
     const where = () => { if (shown === location.hash) { kept.y = scrollY; kept.h = document.documentElement.scrollHeight; } }; addEventListener('scroll', onScroll, { passive: true }); addEventListener('scroll', where, { passive: true });
     onLeave(() => { stayHere = null; clearTimeout(pause); removeEventListener('scroll', onScroll); removeEventListener('scroll', where); }); spy(); arrive(sec);

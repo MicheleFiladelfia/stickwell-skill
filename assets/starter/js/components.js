@@ -249,7 +249,7 @@ function labEl(id, opts, h = 'h3') {
     el('header', {}, el('div', { class: 'tag' }, 'Simulation'), el(h, {}, L.title), el('p', { html: md(L.blurb) }), opts && opts.task ? el('p', { class: 'lab-task', html: '<b>Your task.</b> ' + md(opts.task) }) : null), body, L.model && !(opts && opts.hero) ? el('p', { class: 'lab-model', html: '<b>The model.</b> ' + md(L.model) }) : null);
   const fit = () => $$('.canvas > svg[viewBox]', body).forEach(s => { const n = s.viewBox.baseVal.width; if (n && !s.style.maxWidth) s.style.maxWidth = n + 'px'; });      // the same for drawings of a simulation, each time it draws
   if (window.MutationObserver) new MutationObserver(fit).observe(body, { childList: true, subtree: true });
-  L.mount(body, opts || {}); fit();
+  L.mount(body, opts || {}); fit(); w.again = () => labEl(id, opts, h);
   return w;
 }
 
@@ -383,11 +383,11 @@ function questionEl(q0, done, { sure = false } = {}) {
       });
     });
     box.append(pre); if (row) box.append(row);
-  } else if (q.order) orderEl(q, box, finish, commit);
+  } else if (q.order) { if (q.code) box.append(codeEl(q.code)); orderEl(q, box, finish, commit); }
   else if (q.fill) fillEl(q, box, finish, commit);
-  else if (q.sort) sortEl(q, box, finish, commit);
+  else if (q.sort) { if (q.code) box.append(codeEl(q.code, '', q.prose)); sortEl(q, box, finish, commit); }
   else if (q.make != null) makeEl(q, box, finish);
-  else if (q.write != null) writeEl(q, box, finish);
+  else if (q.write != null) { if (q.code) box.append(codeEl(q.code)); writeEl(q, box, finish); }
   else if (q.text != null) {
     const same = s => { const t = String(s).normalize('NFC').trim().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').replace(/[.!]$/, ''); return q.exact ? t : t.toLowerCase(); };
     const inp = el('input', { class: 'inp', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-labelledby': id, placeholder: 'Your answer…' });
@@ -558,6 +558,7 @@ const cantDo = q => !!q && q.make != null && isPhoneCode();
 function makeEl(q, box, finish) {
   const value = v => typeof v === 'number' || v === undefined ? String(v) : JSON.stringify(v), start = q.make.replace(/^\n+|\s+$/g, '');
   const lang = String(q.lang || 'js').toLowerCase(), langLabel = LANG_NAME[lang] || lang.toUpperCase();
+  const tab = langLabel === 'Python' && !/^ {2}\S/m.test(start) ? '    ' : '  ';      // as in the starting code, otherwise as people write the language
   const isJS = lang === 'js' || lang === 'javascript', exId = q.rid || q.mid || '';
   const canRun = isJS || (hasLocalRunner() && !!exId);
   const rows = q.tests.map(([call, want, say]) => el('li', {}, el('span', { class: 'm', 'aria-hidden': 'true' }), say ? el('span', { html: md(say) }) : el('span', {}, el('code', {}, call), ' → ', el('code', {}, value(want))), el('span', { class: 'got small' })));
@@ -611,11 +612,11 @@ function makeEl(q, box, finish) {
     if (e.key === 'Tab') {
       e.preventDefault();
       const s = ed.selectionStart, en = ed.selectionEnd, v = ed.value;
-      if (!e.shiftKey && s === en) { ed.setRangeText('  ', s, en, 'end'); }
+      if (!e.shiftKey && s === en) { ed.setRangeText(tab, s, en, 'end'); }
       else {
         const lineStart = v.lastIndexOf('\n', s - 1) + 1;
         const block = v.slice(lineStart, en);
-        const lines = block.split('\n').map(l => e.shiftKey ? l.replace(/^ {1,2}/, '') : '  ' + l);
+        const lines = block.split('\n').map(l => e.shiftKey ? l.replace(new RegExp(`^ {1,${tab.length}}`), '') : tab + l);
         const next = lines.join('\n');
         ed.setRangeText(next, lineStart, en, 'select');
       }
@@ -624,7 +625,7 @@ function makeEl(q, box, finish) {
     }
     if (e.key !== 'Enter') return;
     if (e.metaKey || e.ctrlKey) { e.preventDefault(); return go(); }
-    const line = ed.value.slice(0, ed.selectionStart).split('\n').pop(), pad = line.match(/^\s*/)[0] + (/[{([:]\s*$/.test(line) ? '  ' : ''); if (pad) { e.preventDefault(); ed.setRangeText('\n' + pad, ed.selectionStart, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input')); }
+    const line = ed.value.slice(0, ed.selectionStart).split('\n').pop(), pad = line.match(/^\s*/)[0] + (/[{([:]\s*$/.test(line) ? tab : ''); if (pad) { e.preventDefault(); ed.setRangeText('\n' + pad, ed.selectionStart, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input')); }
   });
   draftOf('m:' + exId + plain(q.q).slice(0, 80), ed);
   box.append(head, ed, el('ul', { class: 'tests' }, rows), msg, log, note || '', bar);

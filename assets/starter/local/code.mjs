@@ -535,6 +535,7 @@ async function runCustom(ex, code, dir, spec) {
 const BUILTINS = { js: runJS, ts: runTS, py: runPython, sql: runSQL, cpp: runCpp, c: runC, java: runJava, go: runGo, rust: runRust, ruby: runRuby, bash: runBash };
 
 export async function runExercise(ex, userCode, runners = {}) {
+  ex = { ...ex, tests: (ex.tests || []).map(t => t.slice(0, 2)) };      // the third part of a test is for the learner to read, not for the program
   const code = String(userCode ?? '');
   if (Buffer.byteLength(code, 'utf8') > MAX_CODE_BYTES) return { error: 'Code is too long (max 32 KB).' };
   const lang = normalizeLang(ex.lang);

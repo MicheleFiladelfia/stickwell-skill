@@ -139,7 +139,7 @@ A new block needs a constructor, a case in `renderBlock`, its style, and, if the
 { q, write: 'SELECT ', solution: 'SELECT …', points: ['joins on the customer id', …], why }   // anything the page cannot run: a query, a clause, a formula, a paragraph
 ```
 
-- `hint` works everywhere: a question that leads towards the answer. `sound` too, for whatever has to be recognised by ear, a chord, a word, a heart murmur: a file, `'audio/x.mp3'`, or `(ctx, t) => { … }`, which makes it with Web Audio, most easily with `tones`. `code` can accompany options and numbers, `fig` options.
+- `hint` works everywhere: a question that leads towards the answer. `sound` too, for whatever has to be recognised by ear, a chord, a word, a heart murmur: a file, `'audio/x.mp3'`, or `(ctx, t) => { … }`, which makes it with Web Audio, most easily with `tones`. `code` can accompany every kind that does not use it itself, `fig` options.
 - `calc` is the same number as a computation. The checker compares the two, so a typing error cannot survive.
 - `vary: r => ({ q, num, no, why, … })` makes the question again each time it is asked, with `r.int(a, b)`, `r.pick([…])` and `r.shuffle([…])`. Use it for every method in quizzes and “your turn”: numbers, but also the scale to build, the sentence to parse. Return everything that contains the numbers. The checker tries 300 versions, also for wrong answers that happen to be right.
 - A test of `make` can check the method: `['/power\\(/.test(String(power).split("{").slice(1).join())', true, 'it calls itself']`. The third part is what the learner reads.
