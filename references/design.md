@@ -81,7 +81,7 @@ The title says plainly what the site teaches (“How tides work, and how to read
 - The accent means “you can act here” or “this is where you are”.
 - **One idea, one colour.** Where a text, a formula and a drawing speak of the same parts, `{#1|true positives}` and `\\hue{1}{\\pi s}` underline the part in the colour that `TC(1)` has in the drawing. The learner finds it without a legend. Two or three parts in a lesson, each with one colour in all of it, at the places where words and drawing meet, not at every mention. Leave it out where the names are enough.
 - The letters stay in ink: the lane colours are too light for text. Colour never says something alone: the part is also named, in the drawing too.
-- Drawings use the variables, so that they follow the theme: `var(--ink)` for text, `var(--ink2)` for quieter text, `var(--rule)` for lines, `var(--bg2)` for areas, `var(--accent)`, `var(--t0)`. A name that does not exist (`--muted`) comes out black, also in the dark. Quieter never means `opacity` on text: it becomes too pale to read.
+- Drawings use the variables, so that they follow the theme: `var(--ink)` for text, `var(--ink2)` for quieter text, `var(--rule)` for lines, `var(--bg2)` for areas, `var(--accent)`, `var(--t0)`. A name that does not exist (`--muted`) comes out black, also in the dark. Quieter never means `opacity` on text: it becomes too pale to read. What has a colour or a brightness of its own, an overexposed photo, a white and a black piece, litmus, keeps it with a fixed value: `var(--ink)` is white in the dark theme, and the picture says the opposite.
 
 ## 5. What not to do
 
