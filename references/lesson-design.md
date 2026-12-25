@@ -74,6 +74,7 @@ Not every section needs all seven. After 200 words at most, the learner does som
 - **Numbers.** Compute what the typical mistakes give: those values get their own feedback. Ask for the quantity itself (“Which shutter speed?”).
 - **Not too easy.** Three questions in a quiz of eight need more than one step, contain a number that does not matter, or ask what cannot be decided from what is given. If a reader gets everything right and could have done so without the lesson, the quiz proves nothing.
 - **Other cases than the text.** The quiz asks its ideas with other stories and numbers. For every method, and for the two ideas that matter most, let `vary` choose the case: in the review the learner then meets the idea again, not the wording.
+- **Show what will be seen.** What the learner will have before their eyes, a board, a screen, a dial, a page, stands in the question as a drawing (`fig`), not as a description in notation.
 - **The lesson’s own words.** A question uses no term that the lesson has not taught, and names each thing so that a stranger can read it.
 
 **Feedback.** `why` gives the reasoning to everybody. `no` addresses one wrong answer: what this person computed or assumed, and where it fails.
