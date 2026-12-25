@@ -196,14 +196,14 @@ function md(s) {
   const kept = [];                                          // code and formulas are set aside: no markup inside them
   return String(s).replace(INERT, (_, code, tex) => '\u0001' + (kept.push(code != null ? `<code translate="no">${esc(code)}</code>` : math(tex)) - 1) + '\u0002')
     .replace(/\*\*([\s\S]+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/(^|[^\w*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>')
+    .replace(/(^|[^\w*])\*(?![\s*])([^*\n]*?[^\s*])\*(?![\w*])/g, '$1<em>$2</em>')
     .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, t, w) => `<span class="term" role="button" tabindex="0" aria-haspopup="dialog" data-g="${esc(t.toLowerCase())}">${w || t}</span>`)
     .replace(/\{#(\d)\|([^}]+)\}/g, (_, n, w) => `<span class="tone" style="--c:${TC(+n)}">${w}</span>`)
     .replace(/\{([a-z0-9-]+)(?::([a-z0-9-]+))?\|([^}]+)\}/g, (_, id, sec, w) => `<a class="to" href="#${id}${sec ? '/s-' + sec : ''}">${w}</a>`)
     .replace(/\u0001(\d+)\u0002([.,;:!?)]*)/g, (_, k, end) => end && kept[k].startsWith('<math') ? `<span class="nb">${kept[k]}${end}</span>` : kept[k] + end);
 }
 /* The same text without markup, for titles, labels and the search */
-const plain = s => String(s ?? '').replace(INERT, (_, code, tex) => code ?? tex.replace(/\\hue\{?\d\}?(?:\{([^{}]*)\})?/g, '$1').replace(/\\(?:text|math[a-z]+)\{([^{}]*)\}/g, '$1').replace(/\s*\\mid\s*/g, ' | ').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2').replace(/\\(?:cdot|times)\b/g, '·').replace(/\\[,;! ]/g, ' ').replace(/\\([a-zA-Z]+)/g, '$1').replace(/[{}\\]/g, '')).replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, '$1').replace(/\{[#a-z0-9:-]+\|([^}]+)\}/g, '$1').replace(/\*\*|<[^>]*>/g, '').replace(/(^|[^\w*])\*([^*\n]+?)\*(?!\*)/g, '$1$2');
+const plain = s => String(s ?? '').replace(/(`|‹[^›]*›|\$[^$\n]+\$)|(^|[^\w*])\*(?![\s*])([^*\n]*?[^\s*])\*(?![\w*])/g, (m, kept, a, b) => kept ?? a + b).replace(INERT, (_, code, tex) => code ?? tex.replace(/\\hue\{?\d\}?(?:\{([^{}]*)\})?/g, '$1').replace(/\\(?:text|math[a-z]+)\{([^{}]*)\}/g, '$1').replace(/\s*\\mid\s*/g, ' | ').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2').replace(/\\(?:cdot|times)\b/g, '·').replace(/\\[,;! ]/g, ' ').replace(/\\([a-zA-Z]+)/g, '$1').replace(/[{}\\]/g, '')).replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, '$1').replace(/\{[#a-z0-9:-]+\|([^}]+)\}/g, '$1').replace(/\*\*|<[^>]*>/g, '');
 const frac = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;
 
 /* ---------- code highlighting, one line at a time: comments, strings, numbers, SITE.code.keywords, SITE.code.types ---------- */

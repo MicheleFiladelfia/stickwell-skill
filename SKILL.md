@@ -9,13 +9,7 @@ Turn a subject into a website after which somebody can do something they could n
 
 **People learn from what happens in their head, not from what is on the page.** Clear text feels like learning, and most of it is gone after a week. For each part of the site ask what the learner is *doing*: predicting, calculating, explaining, deciding, recalling. “Reading” is a good answer only for a minute or two.
 
-**Non-negotiable execution discipline** (follow in this order, on every model):
-
-1. Read `references/lesson-design.md`, `references/starter.md`, and `references/design.md` before writing any site file.
-2. Settle the brief → read all sources → fill `course-plan.md` → get path approval before copying the starter or writing lessons.
-3. **Pilot-lesson gate:** Build and fully verify Lesson 1 (`check_content.mjs --strict`, `blind_test.mjs`, fresh-agent fact-check `second`, `check_theme.mjs`, visual check of its simulation, and `page_check.js`) *before* writing Lessons 2..N. Never batch-generate a whole course first and check afterwards.
-4. **Custom visual simulations:** Do not limit yourself to `STEPS` or `SLIDERS` presets—building custom visual simulations (`mount(host, opts)`) tailored specifically to the subject and mechanism is strongly recommended. Every control must visibly change the drawing, chart, or diagram itself—never only a number or verdict sentence below it.
-5. **Zero-shortcut verification:** `0 errors` is not done. Repair every actionable warning (or record the exact reason in `course-plan.md`), run the blind test and second-reader fact-check on **every lesson** (not only Lesson 1), and never edit engine files (`js/core.js`, `js/components.js`, etc.) inside a generated site.
+**Order, on every model, without shortcuts.** Read `lesson-design.md`, `starter.md` and `design.md` before writing any site file. Brief, sources and plan come first, and the approved path before any lesson (sections 1 to 3). Lesson 1 is finished and checked before lesson 2 is written (section 3). Every lesson gets every check (section 7). The engine files of a site (`js/core.js`, `js/components.js` and the others) are never edited.
 
 | File | Read it when |
 |---|---|
@@ -100,7 +94,7 @@ Copy [assets/course-plan.md](assets/course-plan.md) next to the site and fill it
 | a practical skill | predicts, runs, investigates, modifies, makes, outside the site (`TRY`, backed by a `practice/` folder of ready-to-use files/datasets/programs when hands-on work goes beyond short snippets) |
 | a fact or a term | recalls it, repeatedly |
 
-   **Whenever seeing it move or changing it helps to understand, the lesson has a simulation or an animation.** The test: does the idea change over time, depend on something, happen in steps, or come from parts that act on each other? Then build one, in every subject, unless a table shows the same. Otherwise write the reason into `still`: the checker asks for one or the other. Do **not** limit yourself to the `STEPS` and `SLIDERS` presets: building custom visual `mount(host, opts)` simulations tailored to the exact topic and mechanism is allowed and strongly encouraged (prefer presets only when a simple sequence or pure curve trade-off truly fits best). Reuse one deep simulation across lessons with `opts` where it fits, and give every lesson with a `LAB` at least one `challenge` so the simulation returns in review ([starter.md](references/starter.md), sections 4 and 8).
+   **Whenever seeing it move or changing it helps to understand, the lesson has a simulation or an animation.** The test: does the idea change over time, depend on something, happen in steps, or come from parts that act on each other? Then build one, in every subject, unless a table shows the same. Otherwise write the reason into `still`: the checker asks for one or the other. **Timelines, flows, trees and charts are ready-made**: give them their content. For a simulation, a `mount` of your own, drawn for this mechanism, often teaches better than `STEPS` or `SLIDERS`: use those two when a plain sequence or a pair of curves is really what there is to see ([starter.md](references/starter.md), sections 4 and 8). Every control changes the drawing, not only a number under it. Every lesson with a `LAB` has a `challenge`, so that the simulation returns.
    **Every lesson shows real applications**: two or three cases (one, if only one holds) in which somebody really used the idea, named and with a source, after the learner has used it too. Tie the lesson’s `habit` from `REAL` to at least one realistic diagnostic or transfer question (in `quiz`, `cards`, or `write`) so that transfer returns in spaced repetition. Invented scenarios are for questions.
    **In-site snippets vs outside practice:** Use `make` for short, desktop-only snippet drills tested inside the site (when opted in during the brief); use `TRY`—ideally paired with a `practice/` folder of ready-to-use files, datasets, texts, or programs—for real experiments and tool use outside the browser.
 5. **The thread**: a course is one argument, not a pile of lessons. Each lesson answers the question that the one before left open, and ends on the next one (`leads`). Write this chain before the lessons, one line each. If two lessons can be swapped without loss, say so in `map` instead.
@@ -112,7 +106,7 @@ Copy [assets/course-plan.md](assets/course-plan.md) next to the site and fill it
 
 Then build. **Plain titles.** The site is called what it teaches (“Tides”, “Contract law”), never an invented name. A lesson title says its topic, with a light touch at most ([examples](references/lesson-design.md)).
 
-**Pilot-lesson gate.** Write Lesson 1, finish every check in section 7 (including `blind_test.mjs`, a fresh-agent fact-check `second`, visual inspection of its simulation, and `page_check.js`), correct your approach, and only then write Lessons 2..N.
+**Pilot-lesson gate.** Write lesson 1, finish every check of section 7, correct your approach, and only then write the others. Never write a whole course first and check it afterwards. A check that cannot be run here (no fresh agent, no browser) does not stop the work: write in the plan that it was not run, and tell the user.
 
 ## 4. Write
 
@@ -163,17 +157,19 @@ If the user likes the look of an existing site, improve the teaching and leave t
 After every lesson. The scripts and `page_check.js` read only sites made with the starter: check any other site by hand, with the passes below. `<skill>` is the folder of this file. Without Node or a browser, do the passes and say what was not run.
 
 ```
-node <skill>/scripts/check_content.mjs <site> --strict    broken or missing parts, numbers, claims, dead/non-visual simulation controls, wordiness
+node <skill>/scripts/check_content.mjs <site> --strict    broken or missing parts, numbers, claims, simulation controls that show nothing, wordiness
 node <skill>/scripts/check_content.mjs <site> --links     opens the address of every source
 node <skill>/scripts/blind_test.mjs <site> <lesson> 1     a reader who has only the text: section 10 of lesson-design.md
 node <skill>/scripts/check_theme.mjs <site>               contrast, after a change of the look
 ```
 
+`--strict` fails on warnings too. A warning that stays for a good reason goes into `accepted-warnings.txt` beside the site, one per line, `part of the warning  # reason`; without a reason the line does not count.
+
 and `page_check.js` in the browser, for every page: width, headings, names, contrast, broken text, simulations at their limits ([starter.md](references/starter.md), section 11).
 
 The tools cannot judge the teaching. Do these passes one at a time:
 
-1. **Fairness**: the blind test, on **every lesson** (on long courses, batch 2–3 lessons per fresh agent). It cannot see a quiz question that retells an example of the text: look for those yourself, and change the case. It needs a reader who has not seen the lesson being written: start a fresh agent, this skill asks for it. If you cannot, a person. Without either, say that nobody has tested it.
+1. **Fairness**: the blind test, on **every lesson**. It cannot see a quiz question that retells an example of the text: look for those yourself, and change the case. It needs a reader who has not seen the lesson being written: start a fresh agent, this skill asks for it. If you cannot, a person. Without either, say that nobody has tested it.
 2. **Truth**: run the programs. Read the lesson sentence by sentence: is each statement about the world in `claims`, and does the page behind it say this, with this number and this condition? The checker finds only those that look like facts. Options, feedback, cards and the texts of simulations count too, and so does what the simulations show at both ends of each control. Then a second reader: the same fresh agent, after the blind test, for **every lesson** (not only Lesson 1). Give them the lesson and this task: list every statement and every rule, also those in no claim, open each source and quote its sentence, look for a counterexample and for an independent account of each real case. Correct what they find and write it into `second`. Without one, say that nobody else has checked the facts.
 3. **Wrong options**: is each one tempting for a reason, and does its feedback address that reason?
 4. **Brevity**: which sentence can go? Which term was watered down?

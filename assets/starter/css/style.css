@@ -31,7 +31,7 @@
   --sans:var(--text); --side:17.5rem;
   /* Text has one width, about 70 characters. What the learner works on (--card) is wider by its own padding (--hang),
      so that the text inside it stands exactly under the text of the page: a lesson has one left edge */
-  --txt:44rem; --wide:58rem; --hang:1.5rem; --card:calc(var(--txt) + 2*var(--hang)); --wide-card:calc(var(--wide) + 2*var(--hang));
+  --txt:40rem; --wide:58rem; --hang:1.5rem; --card:calc(var(--txt) + 2*var(--hang)); --wide-card:calc(var(--wide) + 2*var(--hang));
   --s1:max(.85rem,12.75px); --s2:.9375rem; --s3:1.0625rem; --s4:1.15rem; --s5:1.3rem; --s6:1.65rem;      /* the only sizes, headings apart */
   --out:cubic-bezier(.2,.8,.2,1);
   --rs:calc(var(--r)*.6); --rx:calc(var(--r)*.4);

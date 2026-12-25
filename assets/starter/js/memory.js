@@ -128,7 +128,7 @@ function learn(l) {
   itemsOf(l.id).forEach(i => { if (!S.cards[i.id]) S.cards[i.id] = { ivl: i.first, due: now + i.first, last: now, n: 0, ok: 0, miss: 0, t: Date.now() }; if (S.weak[secKey(i)]) S.cards[i.id].due = Math.min(S.cards[i.id].due, now + 1); });
 }
 const active = i => { const c = S.cards[i.id], k = S.learn[i.lesson.id]; return !!c && k !== 0 && (!!k || c.n > 0); };
-const studied = () => ITEMS.filter(active);
+const studied = () => ITEMS.filter(i => active(i) && !cantDo(i.quiz));
 
 /* ---------- an exam ----------
    Optional: S.set.exam, a date from the settings. Without one, or after it, nothing here has an effect.

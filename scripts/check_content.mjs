@@ -162,7 +162,7 @@ function one(w, q, varied, fresh) {
     if (!(q.tests || []).length || !q.solution) return err(w, 'an exercise with code needs tests and a solution');
     const lang = normalizeLang(q.lang);
     if (lang === 'js') {
-      const good = runCode(RUNNER, q.solution, q.tests), start = runCode(RUNNER, q.make, q.tests);
+      const good = runCode(RUNNER, q.solution, q.tests, q.setup), start = runCode(RUNNER, q.make, q.tests, q.setup);
       if (good.error) err(w, 'the solution does not run: ' + good.error); else good.out.forEach((o, i) => { if (!o.ok) err(w, `the solution fails the test ${q.tests[i][0]}: it gives ${o.got}`); });
       if (!start.error && start.out.every(o => o.ok)) err(w, 'the starting code already passes every test');
     } else {
@@ -399,14 +399,15 @@ if (args.includes('--links')) {
 }
 
 if (codeChecks.length) {
-  await Promise.all(codeChecks.map(async ({ w, q, lang }) => {
+  /* one at a time: compilers that run side by side miss the time limit of a run */
+  for (const { w, q, lang } of codeChecks) {
     const good = await runExercise({ ...q, lang }, q.solution, SITE.runners || {});
-    if (good.missingRuntime) return warn(w, `cannot verify ${lang} exercise here: ${good.error}`);
-    if (good.error) return err(w, `the solution does not run (${lang}): ${good.error}`);
+    if (good.missingRuntime) { warn(w, `cannot verify ${lang} exercise here: ${good.error}`); continue; }
+    if (good.error) { err(w, `the solution does not run (${lang}): ${good.error}`); continue; }
     good.out.forEach((o, i) => { if (!o.ok) err(w, `the solution fails the test ${q.tests[i][0]}: it gives ${o.got}`); });
     const start = await runExercise({ ...q, lang }, q.make, SITE.runners || {});
     if (!start.error && start.out.every(o => o.ok)) err(w, 'the starting code already passes every test');
-  }));
+  }
 }
 
 /* local/ is missing on purpose in a site for others: references/ai.md */
@@ -418,11 +419,16 @@ if (old.length) warn('engine', `${old.join(', ')} ${old.length === 1 ? 'is' : 'a
 const head = ['lesson', 'sections', 'questions', 'examples', 'real', 'labs', 'say', 'quiz', 'cards', 'claims', 'longest read'];
 const wide = head.map((h, i) => Math.max(h.length, ...rows.map(r => String(r[i]).length)));
 console.log([head, ...rows].map(r => r.map((c, i) => String(c)[i ? 'padStart' : 'padEnd'](wide[i])).join('  ')).join('\n') + '\n');
+/* a warning that stays for a reason: a line of accepted-warnings.txt beside the site, “part of the warning  # why it stays” */
+const accepted = has('accepted-warnings.txt') ? fs.readFileSync(path.join(root, 'accepted-warnings.txt'), 'utf8').split('\n').map(l => l.match(/^([^#].*?)\s+#\s*(\S.*)$/)).filter(Boolean).map(m => m[1]) : [];
+const stays = [...warnings].filter(w => accepted.some(a => w.includes(a)));
+stays.forEach(w => warnings.delete(w));
 errors.forEach(e => console.log('ERROR    ' + e));
 warnings.forEach(e => console.log('WARNING  ' + e));
+stays.forEach(e => console.log('ACCEPTED ' + e));
 if (quiet.length) console.log('\nWithout a simulation, by decision. Read each reason again:\n' + quiet.map(q => '  ' + q).join('\n') + '\n');
 const doubt = LESSONS.flatMap(l => (Array.isArray(l.claims) ? l.claims : []).filter(c => !c[2]).map(c => `  ${l.id}: ${plain(c[0])}`)); if (doubt.length) console.log('\nNot confirmed. Tell the user:\n' + doubt.join('\n') + '\n');
 const unverified = [...warnings].filter(w => /nobody but the author has checked the facts/.test(w)).length, otherWarns = warnings.size - unverified;
-if (errors.size || warnings.size) console.log('\nRepair the errors, and every warning that is serious or can be repaired, then run this again. One that stays needs a reason in the plan.');
+if (errors.size || warnings.size) console.log('\nRepair the errors, and every warning that is serious or can be repaired, then run this again. One that stays needs a reason: a line in accepted-warnings.txt.');
 console.log(`${errors.size} errors, ${warnings.size} warnings${unverified ? ` (${unverified} missing second reader, ${otherWarns} content/lab)` : ''}.`);
 process.exit(errors.size || (args.includes('--strict') && warnings.size) ? 1 : 0);

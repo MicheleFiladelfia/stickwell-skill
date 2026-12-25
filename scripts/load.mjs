@@ -60,41 +60,25 @@ export function runLab({ ctx }, id) {
     }
     const p = new Proxy(base, { get: (o, k, r) => k in o ? Reflect.get(o, k, r) : any, has: () => true }); made.push(p); return p;
   };
-  const IGNORE_TEXT = new Set(['LABEL', 'INPUT', 'OUTPUT', 'SELECT', 'OPTION', 'BUTTON']);
-  const textSnap = n => {
-    if (!n) return '';
-    if (typeof n !== 'object') return strip(n);
-    if (IGNORE_TEXT.has(n.tagName)) return '';
-    return n.kids.map(textSnap).join('|');
-  };
-  const isVisualRoot = n => {
-    if (!n || typeof n !== 'object') return false;
-    const cls = String(n.classList || n.at?.class || '');
-    return n.tagName === 'SVG' || n.tagName === 'CANVAS' || n.at?.role === 'img' || /\b(bars|gantt|flow|canvas|trace-code)\b/.test(cls);
-  };
-  const styleSnap = n => {
-    const out = [];
-    for (const k of Object.keys(n.style || {})) out.push(`${k}:${n.style[k]}`);
-    return out.sort().join(';');
-  };
+  /* What a control changes: the whole simulation, and the drawing alone, without the sentences and numbers that comment on it */
+  const classesOf = n => [n.at.class, typeof n.className === 'string' ? n.className : '', ...n.classList.toString().split(' ')].filter(Boolean).join(' ');
+  const words = n => /(^|\s)(verdict|kpis|caption)(\s|$)/.test(classesOf(n));
   const normIds = s => String(s).replace(/cp[a-z0-9]{6}/g, 'cpID');
-  const serVisual = n => {
-    if (!n) return '';
-    if (typeof n !== 'object') return normIds(n);
-    const attrs = Object.entries(n.at || {}).sort().map(([k, v]) => `${k}=${normIds(v)}`).join(',');
-    const cv = n.tagName === 'CANVAS' ? `#cv${n._canvasLog.length}:${n._canvasLog.slice(-12).join(';')}` : '';
-    return `<${n.tagName} ${attrs} {${styleSnap(n)}}${cv}>${n.kids.map(serVisual).join('')}</${n.tagName}>`;
+  const snap = (n, drawing) => {
+    if (!n || typeof n !== 'object') return normIds(n);
+    if (n.tagName === 'LABEL' || n.tagName === 'OUTPUT' || n.tagName === 'INPUT' || drawing && words(n)) return '';
+    const attrs = Object.entries(n.at).filter(([k]) => k !== 'class').sort().map(([k, v]) => `${k}=${normIds(v)}`).join(',');
+    const style = Object.keys(n.style).sort().map(k => `${k}:${n.style[k]}`).join(';');
+    const canvas = n.tagName === 'CANVAS' ? `#${n._canvasLog.length}:${n._canvasLog.slice(-60).join(';')}` : '';
+    return `<${n.tagName} ${classesOf(n)} ${attrs} {${style}}${canvas}>${n.kids.map(k => snap(k, drawing)).join('')}>`;
   };
-  const hasVisual = n => {
-    if (!n || typeof n !== 'object') return false;
-    if (isVisualRoot(n)) return true;
-    return n.kids.some(hasVisual);
+  const drawn = n => !!n && typeof n === 'object' && !words(n) && (n.tagName === 'SVG' || n.tagName === 'CANVAS' || n.at.role === 'img' || /\b(bars|gantt|flow|trace-code)\b/.test(classesOf(n)) || n.kids.some(drawn));
+  /* each state of one control: does anything change, and does the drawing */
+  const judge = (label, states, what) => {
+    if (new Set(states.map(s => s[0])).size <= 1) warns.add(`“${label}” has no visible effect across its ${what}`);
+    else if (states.some(s => s[2]) && new Set(states.map(s => s[1])).size <= 1) warns.add(`“${label}” does not change the visual diagram (only numbers or text change): show its effect visually, or drop the control`);
   };
-  const visualSnap = n => {
-    if (!n || typeof n !== 'object') return '';
-    if (isVisualRoot(n)) return serVisual(n);
-    return n.kids.map(visualSnap).filter(Boolean).join('\n');
-  };
+  const state = () => [snap(host), snap(host, true), drawn(host)];
   const doc = ctx.document, was = {}, put = (o, k, v) => { was[k] = [o, o[k]]; o[k] = v; };
   put(doc, 'createElement', node); put(doc, 'createElementNS', (_, t) => node(t)); put(doc, 'createTextNode', t => t); put(doc, 'body', node('body'));
   if (!('window' in ctx)) put(ctx, 'window', ctx);
@@ -111,26 +95,14 @@ export function runLab({ ctx }, id) {
   if (!bad.size) for (const e of [...made]) {
     const label = e.at['aria-label'] || 'a control';
     if (e.at.type === 'range') {
-      const old = e.value, texts = new Set(), visuals = new Set(), vals = [e.at.min, e.at.max, old].filter((v, i, a) => v != null && a.indexOf(v) === i);
-      let vis = false;
-      for (const v of vals) {
-        run(`with “${label}” at ${v}`, () => { e.value = v; send(e, 'input'); send(e, 'change'); });
-        texts.add(textSnap(host)); visuals.add(visualSnap(host)); if (hasVisual(host)) vis = true;
-      }
-      if (vals.length > 1 && e.at.min !== e.at.max) {
-        if (texts.size <= 1 && visuals.size <= 1) warns.add(`“${label}” has no visible effect across its range`);
-        else if (vis && visuals.size <= 1) warns.add(`“${label}” does not change the visual diagram (only numbers or text change): show its effect visually, or drop the control`);
-      }
+      const old = e.value, states = [];
+      for (const v of [...new Set([e.at.min, e.at.max, old].filter(v => v != null).map(String))]) { run(`with “${label}” at ${v}`, () => { e.value = v; send(e, 'input'); send(e, 'change'); }); states.push(state()); }
+      if (states.length > 1) judge(label, states, 'range');
+      run(`with “${label}” at ${old}`, () => { e.value = old; send(e, 'input'); send(e, 'change'); });
     } else if (e.tagName === 'SELECT') {
-      const opts = e.kids.filter(k => k && k.kids), texts = new Set(), visuals = new Set(); let vis = false;
-      for (const o of opts) {
-        run(`with “${o.textContent}” chosen`, () => { e.value = o.at.value ?? o.textContent; send(e, 'change'); });
-        texts.add(textSnap(host)); visuals.add(visualSnap(host)); if (hasVisual(host)) vis = true;
-      }
-      if (opts.length > 1) {
-        if (texts.size <= 1 && visuals.size <= 1) warns.add(`“${label}” has no visible effect across its options`);
-        else if (vis && visuals.size <= 1) warns.add(`“${label}” does not change the visual diagram (only numbers or text change): show its effect visually, or drop the control`);
-      }
+      const states = [];
+      for (const o of e.kids.filter(k => k && k.kids)) { run(`with “${o.textContent}” chosen`, () => { e.value = o.at.value ?? o.textContent; send(e, 'change'); }); states.push(state()); }
+      if (states.length > 1) judge(label, states, 'options');
     } else if (e.tagName === 'BUTTON' && e.on.click && e.disabled !== true) run(`after “${(e.textContent || label).trim().slice(0, 30)}”`, () => e.click());
   }
   for (const [k, [o, v]] of Object.entries(was)) if (v === undefined) delete o[k]; else o[k] = v;
@@ -138,8 +110,8 @@ export function runLab({ ctx }, id) {
 }
 
 /* Runs an exercise in which the learner writes code, as the page does it, with a limit of 3 seconds */
-export function runCode(RUNNER, code, tests) {
-  try { return vm.runInNewContext(`(${RUNNER})(input)`, { input: { code, tests } }, { timeout: 3000 }); } catch (e) { return { error: String(e.message || e) }; }
+export function runCode(RUNNER, code, tests, setup) {
+  try { return vm.runInNewContext(`(${RUNNER})(input)`, { input: { code, tests, setup } }, { timeout: 3000 }); } catch (e) { return { error: String(e.message || e) }; }
 }
 export const lines = code => String(code || '').replace(/^\n+|\s+$/g, '').split('\n');
 export const KINDS = ['opts', 'num', 'text', 'lines', 'order', 'fill', 'sort', 'spots', 'make', 'write'];

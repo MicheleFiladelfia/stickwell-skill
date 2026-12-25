@@ -12,10 +12,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { load, starterOnly, runCode, lines, kindsOf, tolerance } from './load.mjs';
+import { runExercise, normalizeLang } from '../assets/starter/local/code.mjs';
 
 const args = process.argv.slice(2), root = path.resolve(args[0] || '.'); starterOnly(root);
 const { D } = load(root, (w, t) => console.log(`ERROR    ${w}: ${t}`));
-const { LESSONS, CASES, LABS, EXPLAIN, INERT, plain, RUNNER, madeText } = D;
+const { SITE, LESSONS, CASES, LABS, EXPLAIN, INERT, plain, RUNNER, madeText } = D;
 /* the same order on every run, so that A means the same thing when the answers are graded */
 const seeded = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
 const tools = key => { const r = seeded(key), pick = a => a[Math.floor(r() * a.length)]; return { int: (a, b) => a + Math.floor(r() * (b - a + 1)), pick, shuffle: a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; } }; };
@@ -60,7 +61,11 @@ function sheet(q0, key) {
   if (k === 'order') { const all = [...q.order, ...(q.extra || [])], o = r.shuffle(all.map((_, i) => i)), right = q.order.map((_, i) => L(o.indexOf(i))).join(''); Object.assign(out, { ask: o.map((i, n) => `${L(n)}) ${text(all[i]).replace(/\n/g, '\n   ')}`).join('\n') + (q.extra ? '\nNot every piece belongs.' : ''), how: 'the letters in order, such as CAB', key: right, ok: a => name(a) === right }); }
   if (k === 'fill') { const cs = q.fill.map(o => letters(o, 0)); Object.assign(out, { ask: numbered(q.code) + '\n' + cs.map((c, i) => `Gap ${'①②③④⑤⑥'[i]}\n${c.show}`).join('\n'), how: 'one letter for each gap, such as BA', key: cs.map(c => c.key).join(''), ok: a => name(a) === cs.map(c => c.key).join('') }); }
   if (k === 'sort') { const o = r.shuffle(q.items.map((_, i) => i)), right = o.map(i => L(q.items[i][1])).join(''); Object.assign(out, { ask: `Groups: ${q.sort.map((g, i) => `${L(i)}) ${g}`).join('   ')}\n${o.map((i, n) => `${n + 1}. ${text(q.items[i][0])}`).join('\n')}`, how: 'the letter of the group for case 1, 2, 3, …, such as ABBA', key: right, ok: a => name(a) === right }); }
-  if (k === 'make') Object.assign(out, { ask: '```js\n' + q.make + '\n```\nIt has to pass: ' + q.tests.map(([c, v, say]) => say ? text(say) : `${c} gives ${JSON.stringify(v)}`).join('; '), how: 'the whole code on one line', key: q.solution.trim(), ok: a => { const x = runCode(RUNNER, a, q.tests); return !x.error && x.out.every(t => t.ok); } });
+  if (k === 'make') {
+    const lang = normalizeLang(q.lang), js = lang === 'js';
+    Object.assign(out, { ask: '```' + lang + '\n' + q.make + '\n```\nIt has to pass: ' + q.tests.map(([c, v, say]) => say ? text(say) : `${c} gives ${JSON.stringify(v)}`).join('; '), how: js ? 'the whole code on one line' : 'the whole code on one line, with \\n for each line break', key: q.solution.trim(),
+      ok: async a => { const x = js ? runCode(RUNNER, a, q.tests, q.setup) : await runExercise(q, a.replace(/\\n(?=(?:[^'"]|'[^']*'|"[^"]*")*$)/g, '\n'), SITE.runners || {}); return !x.error && x.out.every(t => t.ok); } });
+  }
   if (k === 'write') Object.assign(out, { k: 'open', q: { ...q, why: q.solution + '\n' + q.points.map(p => '- ' + p).join('\n') }, ask: q.write ? numbered(q.write) + '\n' : '', how: 'your version, on one line. If the lesson does not give the basis, add “ ? ” and what is missing' });
   return out;
 }
@@ -87,7 +92,7 @@ if (args[2] === '--grade') {
   const tally = {}; let bad = 0, open = 0;
   for (const s of all.flatMap(p => p.qs)) {
     if (s.k === 'open') { const gap = /(^|\s)\?(\s|$)/.test((given.get(s.n) ?? '').trim()) && s.note !== 'challenge'; if (gap) open++; console.log(`\n${gap ? 'NOT TAUGHT?' : 'COMPARE'}  question ${s.n} (${s.note}${s.q.id ? ', ' + s.q.id : ''}): ${text(s.q.q)}\n  answer: ${given.get(s.n) ?? '–'}\n  model:  ${text(s.q.why)}`); continue; }
-    const line = given.get(s.n), [a, why] = line == null ? [null] : s.k === 'make' ? [line] : line.split(/\s+\?\s*|\?\s+|\?$/), t = tally[s.note] ??= [0, 0], ok = a != null && s.ok(a); t[1]++; if (ok) t[0]++;
+    const line = given.get(s.n), [a, why] = line == null ? [null] : s.k === 'make' ? [line] : line.split(/\s+\?\s*|\?\s+|\?$/), t = tally[s.note] ??= [0, 0], ok = a != null && await s.ok(a); t[1]++; if (ok) t[0]++;
     if (ok && why == null) continue;
     if (!ok && s.note !== 'prediction') bad++;
     console.log(`\n${ok ? 'RIGHT, WITH A DOUBT' : a == null ? 'NO ANSWER' : 'WRONG'}  question ${s.n} (${s.note}${s.q.id ? ', ' + s.q.id : ''}): ${text(s.q.q)}\n  answer: ${a ?? '–'}${why ? `   doubt: ${why}` : ''}\n  key:    ${s.key}\n  why:    ${text(s.q.why)}`);

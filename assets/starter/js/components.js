@@ -425,7 +425,8 @@ const see = x => { x.focus({ preventScroll: true }); x.scrollIntoView({ block: '
 function looksLikeCode(s) {
   const t = String(s ?? '');
   if (t.search(INERT) >= 0 || /\*\*[^*\n]+\*\*/.test(t)) return false;
-  return /(?:;\s*$|\{\s*$|^\s*\}|\b(?:function|const|let|var|def|class|return|SELECT|INSERT|UPDATE|DELETE|CREATE|FROM|WHERE|import|export|#include|#pragma)\b|^\s*(?:for|while|if|elif|else)\b.*:\s*$|=>|::|!=|==|<=|>=|^\s{2,}\S)/m.test(t);
+  return /[{}]\s*$|[\])'"\d];\s*$|^\s*\}|=>|::|!=|==|<=|>=|\+=|-=|^\s*[A-Za-z_][\w.\[\]]*\s*=(?!=)|[A-Za-z_]\w*\((?!s\))[^)]*\)|^\s{2,}\S/m.test(t)
+    || /^\s*(?:(?:for|while|if|elif)\b.*(?:[<>\[\]()]| in | True| False).*|(?:if|while)\s+(?:not\s+)?[\w.]+|else|try|finally|except\b[^:]*)\s*:\s*$|^\s*(?:return|import)\s+[\w.]+\s*$|^\s*(?:const|let|var)\s+[\w\[{].*=|^\s*(?:def|class)\s+\w+.*[:({]|^\s*#\s*(?:include|pragma)|\b(?:SELECT|INSERT INTO|DELETE FROM|UPDATE \w+ SET|CREATE TABLE|WHERE|GROUP BY|ORDER BY)\b/m.test(t);
 }
 function orderEl(q, box, finish, commit) {
   const all0 = [...q.order, ...(q.extra || [])].map(s => ({ s })); let pieces, built = [], tries = 0, bad = -1;
@@ -502,25 +503,27 @@ function writeEl(q, box, finish) {
   } }, 'Compare'), row = el('div', { class: 'row commit' }, compare, aiTools('write', box, q, t));
   box.append(t, msg, row);
 }
-const RUNNER = `function run({ code, tests }) {
+const RUNNER = `function run({ code, tests, setup }) {
   const log = [], show = v => { if (typeof v === 'function') return 'a function'; if (typeof v === 'number' || v === undefined) return String(v); try { return JSON.stringify(v); } catch (e) { return String(v); } };
   const same = (a, b) => typeof a === 'number' && typeof b === 'number' ? a === b || (a !== a && b !== b) || Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b))
     : a && b && typeof a === 'object' && typeof b === 'object' ? Array.isArray(a) === Array.isArray(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => same(a[k], b[k])) : a === b;
   const console = { log: (...a) => { if (log.length < 50) log.push(a.map(x => typeof x === 'string' ? x : show(x)).join(' ')); } };
-  let f; try { f = new Function('console', '$call', '"use strict";' + code + '\\n;return eval($call)'); } catch (e) { return { error: String(e) }; }
+  let f; try { f = new Function('console', '$call', '"use strict";' + (setup || '') + '\\n' + code + '\\n;return eval($call)'); } catch (e) { return { error: String(e) }; }
   return { log, out: tests.map(([call, want]) => { try { const got = f(console, call); return { ok: same(got, want), got: show(got) }; } catch (e) { return { ok: false, got: String(e) }; } }) };
 }`;
-function runTests(code, tests, then) {
+function runTests(code, tests, setup, then) {
   let w, url, t; const end = r => { clearTimeout(t); if (w) w.terminate(); URL.revokeObjectURL(url); then(r); };
   try {
     url = URL.createObjectURL(new Blob([RUNNER + ';onmessage = e => postMessage(run(e.data))'], { type: 'text/javascript' })); w = new Worker(url);
     w.onmessage = e => end(e.data); w.onerror = e => end({ error: e.message || 'This browser does not run the tests here.' });
-    t = setTimeout(() => end({ error: 'It ran for 3 seconds without an end. Look for a loop that never stops.' }), 3000); w.postMessage({ code, tests });
+    t = setTimeout(() => end({ error: 'It ran for 3 seconds without an end. Look for a loop that never stops.' }), 3000); w.postMessage({ code, tests, setup });
   } catch (e) { end({ error: String(e) }); }
 }
 const LANG_NAME = { js: 'JavaScript', javascript: 'JavaScript', ts: 'TypeScript', typescript: 'TypeScript', py: 'Python', python: 'Python', python3: 'Python', sql: 'SQL', sqlite: 'SQL', sqlite3: 'SQL', cpp: 'C++', 'c++': 'C++', cc: 'C++', c: 'C', java: 'Java', go: 'Go', rust: 'Rust', rs: 'Rust', bash: 'Bash', sh: 'Shell', ruby: 'Ruby', rb: 'Ruby' };
 const hasLocalRunner = () => !!$('meta[name=ai-local]');
 const isPhoneCode = () => matchMedia('(max-width:640px),(pointer:coarse)').matches;
+/* An exercise in code cannot be done on a phone: there the quiz and the review leave it out, so that a skip never counts as knowing */
+const cantDo = q => !!q && q.make != null && isPhoneCode();
 function makeEl(q, box, finish) {
   const value = v => typeof v === 'number' || v === undefined ? String(v) : JSON.stringify(v), start = q.make.replace(/^\n+|\s+$/g, '');
   const lang = String(q.lang || 'js').toLowerCase(), langLabel = LANG_NAME[lang] || lang.toUpperCase();
@@ -554,7 +557,7 @@ function makeEl(q, box, finish) {
   const go = () => {
     if (!canRun) return;
     run.disabled = true; msg.textContent = 'Running…';
-    if (isJS) return runTests(ed.value, q.tests, handleResult);
+    if (isJS) return runTests(ed.value, q.tests, q.setup, handleResult);
     fetch('/code/run', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ai': '1' }, body: JSON.stringify({ id: exId, code: ed.value }) })
       .then(async res => { const d = await res.json().catch(() => null); if (!res.ok) throw new Error(d?.error || `Runner returned ${res.status}.`); return d; })
       .then(handleResult)
@@ -562,7 +565,14 @@ function makeEl(q, box, finish) {
   };
   const run = el('button', { class: 'btn primary', type: 'button', onclick: go }, 'Run the tests');
   const copyBtn = el('button', { class: 'btn quiet', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(ed.value); copyBtn.textContent = 'Copied'; setTimeout(() => { copyBtn.textContent = 'Copy code'; }, 1400); } catch (e) {} } }, 'Copy code');
-  const give = el('button', { class: 'link-btn', type: 'button', hidden: canRun, onclick: () => stop(canRun ? false : true, canRun ? undefined : 'Self-checked without local runner') }, canRun ? 'Show a solution' : 'Show a solution & continue');
+  /* without a runner nobody can test the code: the learner compares, and says how it went */
+  const selfCheck = () => {
+    give.remove(); const own = el('button', { class: 'btn', type: 'button', onclick: () => judge(true) }, 'Mine does the same'), not = el('button', { class: 'btn', type: 'button', onclick: () => judge(false) }, 'Not yet');
+    const sol = codeEl(q.solution, 'One solution'), ask = el('div', { class: 'row', role: 'group', 'aria-label': 'Compare yours with this solution' }, own, not);
+    const judge = ok => { sol.remove(); ask.remove(); stop(ok, ok ? 'Checked by yourself' : undefined); };
+    bar.after(sol, ask); own.focus({ preventScroll: true });
+  };
+  const give = el('button', { class: 'link-btn', type: 'button', hidden: canRun, onclick: () => canRun ? stop(false) : selfCheck() }, canRun ? 'Show a solution' : 'Compare with a solution');
   const note = !canRun ? el('p', { class: 'small muted' }, `Open this site with Open.command (Mac) or Open.bat (Windows) to run ${langLabel} tests automatically.`) : null;
   const bar = el('div', { class: 'row' }, canRun ? run : null, el('button', { class: 'btn quiet', type: 'button', onclick: () => { ed.value = start; ed.used(); ed.focus(); } }, 'Start again'), copyBtn, give);
   ed.addEventListener('keydown', e => {
@@ -594,6 +604,8 @@ const askEl = (q, tag = q.make != null || q.write != null || q.order || q.fill |
    The focus moves to each new question, so that keyboard and screen reader users do not start from the top of the page */
 function quizEl(items, { onDone, onCleared, onAnswer, doneLabel, summary, id } = {}) {
   const root = el('section', { class: 'quiz', 'aria-label': 'Quiz' }); let shown = false;
+  items = items.filter(q => !cantDo(q));
+  if (!items.length) { root.append(el('p', { class: 'muted' }, 'These questions ask for code: open the site on a computer.')); return root; }
   const show = (sel, body) => { root.replaceChildren(...body); if (shown) { scrollTo({ top: scrollY, behavior: 'instant' }); $(sel, root).focus({ preventScroll: true }); const y = root.getBoundingClientRect().top; if (y < covered() || y > innerHeight * .7) root.scrollIntoView(); } shown = true; };   // a long question can end far below its start
   const run = (list, round) => {
     let i = 0, right = 0; const missed = [], log = [], kept = id && list === items ? begun('quiz:' + id) : null;

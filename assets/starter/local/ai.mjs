@@ -136,7 +136,7 @@ async function runCodeReq(req, res) {
   for await (const d of req) { size += d.length; if (size > 65536) return end(res, 413, 'Too long.'); parts.push(d); }
   let b; try { b = JSON.parse(Buffer.concat(parts)); } catch (e) { return end(res, 400, 'Bad JSON.'); }
   const id = typeof b.id === 'string' ? b.id : '', ex = codeData.exercises.get(id);
-  if (!ex) return end(res, 404, 'Unknown exercise.');
+  if (!ex || ex.lang === 'js') return end(res, 404, 'Unknown exercise.');          // JavaScript runs in the page, never in this process
   if (codeRunning >= 2) return end(res, 429, 'Two snippets are already running.');
   codeRunning++;
   try {

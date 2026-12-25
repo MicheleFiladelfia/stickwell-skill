@@ -42,6 +42,16 @@ function hasBin(cmd) {
 const pickBin = (...cmds) => cmds.find(hasBin) || null;
 
 /* ---------- subprocess helper ---------- */
+/* Keys and tokens of this computer are not the business of a snippet */
+const SECRET_NAME = /KEY|TOKEN|SECRET|PASSW|CREDENTIAL|^(ANTHROPIC|CLAUDE|OPENAI|AWS|GH_|GITHUB)/i;
+const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !SECRET_NAME.test(k)));
+/* The program and everything it started: a loop inside `go`, `bash` or a child process would otherwise go on for ever */
+function killTree(child) {
+  try {
+    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+    else process.kill(-child.pid, 'SIGKILL');
+  } catch (e) {}
+}
 function execCmd(cmd, args, { cwd, timeoutMs = RUN_TIMEOUT_MS, input = undefined } = {}) {
   return new Promise(resolve => {
     let stdout = '', stderr = '', timedOut = false, done = false;
@@ -49,26 +59,27 @@ function execCmd(cmd, args, { cwd, timeoutMs = RUN_TIMEOUT_MS, input = undefined
     try {
       child = spawn(cmd, args, {
         cwd,
+        detached: process.platform !== 'win32',
         stdio: [input != null ? 'pipe' : 'ignore', 'pipe', 'pipe'],
-        env: { ...process.env, LC_ALL: 'C.UTF-8', PYTHONDONTWRITEBYTECODE: '1' }
+        env: { ...cleanEnv(), LC_ALL: 'C.UTF-8', PYTHONDONTWRITEBYTECODE: '1' }
       });
     } catch (e) {
       return resolve({ code: null, stdout: '', stderr: String(e.message || e), timedOut: false, missing: e.code === 'ENOENT' });
     }
-    const timer = setTimeout(() => {
-      timedOut = true;
-      try { child.kill('SIGKILL'); } catch (e) {}
-    }, timeoutMs);
+    const timer = setTimeout(() => { timedOut = true; killTree(child); }, timeoutMs);
     const finish = (code, extraErr = '', missing = false) => {
       if (done) return;
       done = true;
       clearTimeout(timer);
-      resolve({ code, stdout, stderr: (stderr + extraErr).slice(0, MAX_IO_BYTES), timedOut, missing });
+      /* the folder of this run means nothing to the learner */
+      const tidy = t => cwd ? t.split(cwd + path.sep).join('') : t;
+      resolve({ code, stdout, stderr: tidy(stderr + extraErr).slice(0, MAX_IO_BYTES), timedOut, missing, limit: timeoutMs });
     };
-    const append = (cur, d) => cur.length >= MAX_IO_BYTES ? cur : cur + d.toString('utf8').slice(0, MAX_IO_BYTES - cur.length);
+    const append = (cur, d) => (cur + d.toString('utf8')).slice(-MAX_IO_BYTES);      // the end holds the result
     child.stdout.on('data', d => { stdout = append(stdout, d); });
     child.stderr.on('data', d => { stderr = append(stderr, d); });
     child.on('error', e => finish(null, String(e.message || e), e.code === 'ENOENT'));
+    child.on('exit', () => killTree(child));
     child.on('close', code => finish(code));
     if (input != null) {
       child.stdin.on('error', () => {});
@@ -89,7 +100,7 @@ function parseMarker(stdout) {
 }
 
 function formatErr(res, fallback) {
-  if (res.timedOut) return `Timed out after ${RUN_TIMEOUT_MS / 1000} seconds. Check for an infinite loop.`;
+  if (res.timedOut) return `Timed out after ${res.limit / 1000} seconds. Check for an infinite loop.`;
   const msg = (res.stderr || res.stdout || '').trim();
   return msg ? msg.slice(0, 1200) : fallback;
 }
@@ -117,7 +128,7 @@ const JS_RUNNER = `function run({ code, tests, setup }) {
   return { log, out: tests.map(([call, want]) => { try { const got = f(console, call); return { ok: same(got, want), got: show(got) }; } catch (e) { return { ok: false, got: String(e) }; } }) };
 }`;
 
-/* ---------- C / C++ / Java / Go / Rust literal converters ---------- */
+/* ---------- C and C++ literals ---------- */
 const cStr = s => JSON.stringify(String(s));
 function cppLit(v) {
   if (typeof v === 'boolean') return v ? 'true' : 'false';
@@ -141,39 +152,15 @@ function cppElemType(arr) {
 const reprFloat = v => Number.isFinite(v) ? (Object.is(v, -0) ? '0.0' : (Number.isInteger(v) ? `${v}.0` : String(v))) : (v > 0 ? 'INFINITY' : v < 0 ? '-INFINITY' : 'NAN');
 const jsonEscape = s => JSON.stringify(String(s));
 
-function goLit(v) {
-  if (typeof v === 'boolean') return v ? 'true' : 'false';
-  if (typeof v === 'number') return Number.isInteger(v) ? String(v) : reprFloat(v);
-  if (typeof v === 'string') return cStr(v);
-  if (Array.isArray(v)) {
-    if (!v.length) return '[]int{}';
-    const x = v[0];
-    const t = typeof x === 'boolean' ? 'bool' : typeof x === 'string' ? 'string' : v.some(e => typeof e === 'number' && !Number.isInteger(e)) ? 'float64' : 'int';
-    return `[]${t}{${v.map(goLit).join(', ')}}`;
-  }
-  return 'nil';
-}
-
-function javaLit(v) {
-  if (typeof v === 'boolean') return v ? 'true' : 'false';
-  if (typeof v === 'number') return Number.isInteger(v) ? String(v) : `${reprFloat(v)}`;
-  if (typeof v === 'string') return cStr(v);
-  if (Array.isArray(v)) {
-    const x = v[0];
-    if (typeof x === 'string') return `new String[]{${v.map(javaLit).join(', ')}}`;
-    if (v.some(e => typeof e === 'number' && !Number.isInteger(e))) return `new double[]{${v.map(javaLit).join(', ')}}`;
-    if (typeof x === 'boolean') return `new boolean[]{${v.map(javaLit).join(', ')}}`;
-    return `new int[]{${v.map(javaLit).join(', ')}}`;
-  }
-  return 'null';
-}
-
-function rustLit(v) {
-  if (typeof v === 'boolean') return v ? 'true' : 'false';
-  if (typeof v === 'number') return Number.isInteger(v) ? String(v) : reprFloat(v);
-  if (typeof v === 'string') return `String::from(${cStr(v)})`;
-  if (Array.isArray(v)) return `vec![${v.map(rustLit).join(', ')}]`;
-  return '()';
+/* Go, Java and Rust print each result as JSON, and it is compared here: no literal of the expected value to guess */
+function judge(parsed, tests) {
+  if (!parsed?.out) return parsed;
+  return { ...parsed, out: parsed.out.map((o, i) => {
+    const want = tests[i][1];
+    let got; try { got = JSON.parse(o.got); } catch (e) { return { ok: o.got === String(want), got: o.got }; }
+    if (got === null && Array.isArray(want) && !want.length) got = [];                       // an empty Go slice
+    return { ok: deepEqual(got, want), got: o.got };
+  }) };
 }
 
 /* ---------- built-in language runners ---------- */
@@ -373,6 +360,7 @@ async function runC(ex, code, dir) {
   const cc = pickBin('clang', 'gcc');
   if (!cc) return { error: 'clang / gcc is not installed on this computer.', missingRuntime: true };
   const file = path.join(dir, 'main.c'), bin = path.join(dir, 'main');
+  if (ex.tests.some(([, want]) => !['number', 'boolean', 'string'].includes(typeof want))) return { error: 'A C test expects a number, a boolean or a string. For a list, test one element or a sum.' };
   const checks = ex.tests.map(([call, want], i) => {
     if (typeof want === 'boolean') return `  { bool _g = (${call}); printf("${i > 0 ? ',' : ''}{\\"ok\\":%s,\\"got\\":\\"%s\\"}", (_g == ${want}) ? "true" : "false", _g ? "true" : "false"); }`;
     if (typeof want === 'string') return `  { const char* _g = (${call}); int _ok = _g && strcmp(_g, ${cStr(want)}) == 0; printf("${i > 0 ? ',' : ''}{\\"ok\\":%s,\\"got\\":", _ok ? "true" : "false"); _sw_jesc(_g ? _g : "null"); printf("}"); }`;
@@ -451,43 +439,44 @@ async function runJava(ex, code, dir) {
   const javac = pickBin('javac'), java = pickBin('java');
   if (!javac || !java) return { error: 'javac / java is not installed on this computer.', missingRuntime: true };
   const file = path.join(dir, 'Main.java');
-  const checks = ex.tests.map(([call, want]) =>
-    `    try { Object _g = (${call}); Object _w = ${javaLit(want)}; _out.add("{\\"ok\\":" + _swEq(_g, _w) + ",\\"got\\":" + _swJson(_swShow(_g)) + "}"); } catch (Throwable _e) { _out.add("{\\"ok\\":false,\\"got\\":" + _swJson(_e.toString()) + "}"); }`
+  const checks = ex.tests.map(([call]) =>
+    `    try { Object _g = (${call}); _out.add("{\\"ok\\":false,\\"got\\":" + _swStr(_swVal(_g)) + "}"); } catch (Throwable _e) { _out.add("{\\"ok\\":false,\\"got\\":" + _swStr(_e.toString()) + "}"); }`
   ).join('\n');
   const src = `import java.util.*;\n${ex.setup || ''}\n${code}\nclass _SWDriver {\n` +
-    `  static boolean _swEq(Object a, Object b) {\n` +
-    `    if (a instanceof Number && b instanceof Number) { double x=((Number)a).doubleValue(), y=((Number)b).doubleValue(); return x==y || Math.abs(x-y)<=1e-9*Math.max(1.0,Math.max(Math.abs(x),Math.abs(y))); }\n` +
-    `    if (a instanceof int[] && b instanceof int[]) return Arrays.equals((int[])a,(int[])b);\n` +
-    `    if (a instanceof double[] && b instanceof double[]) { double[] x=(double[])a,y=(double[])b; if(x.length!=y.length)return false; for(int i=0;i<x.length;i++) if(!_swEq(x[i],y[i]))return false; return true; }\n` +
-    `    if (a instanceof String[] && b instanceof String[]) return Arrays.equals((String[])a,(String[])b);\n` +
-    `    return Objects.equals(a, b);\n  }\n` +
-    `  static String _swShow(Object o) { if(o instanceof int[]) return Arrays.toString((int[])o); if(o instanceof double[]) return Arrays.toString((double[])o); if(o instanceof Object[]) return Arrays.toString((Object[])o); return String.valueOf(o); }\n` +
-    `  static String _swJson(String s) { return "\\"" + s.replace("\\\\","\\\\\\\\").replace("\\"","\\\\\\"").replace("\\n","\\\\n") + "\\""; }\n` +
+    `  static String _swStr(String s) { StringBuilder o = new StringBuilder("\\""); for (char c : s.toCharArray()) { if (c == '"' || c == '\\\\') o.append('\\\\').append(c); else if (c < 32) o.append(String.format("\\\\u%04x", (int) c)); else o.append(c); } return o.append('"').toString(); }\n` +
+    `  static String _swVal(Object o) {\n` +
+    `    if (o == null || o instanceof Boolean || o instanceof Number) return String.valueOf(o);\n` +
+    `    List<String> p = new ArrayList<>();\n` +
+    `    if (o.getClass().isArray()) { for (int i = 0; i < java.lang.reflect.Array.getLength(o); i++) p.add(_swVal(java.lang.reflect.Array.get(o, i))); return "[" + String.join(",", p) + "]"; }\n` +
+    `    if (o instanceof Iterable) { for (Object x : (Iterable<?>) o) p.add(_swVal(x)); return "[" + String.join(",", p) + "]"; }\n` +
+    `    if (o instanceof Map) { for (Map.Entry<?, ?> e : ((Map<?, ?>) o).entrySet()) p.add(_swStr(String.valueOf(e.getKey())) + ":" + _swVal(e.getValue())); return "{" + String.join(",", p) + "}"; }\n` +
+    `    return _swStr(o.toString());\n  }\n` +
     `  public static void main(String[] args) {\n    List<String> _out = new ArrayList<>();\n${checks}\n    System.out.println("\\n${MARK}{\\"log\\":[],\\"out\\":[" + String.join(",", _out) + "]}");\n  }\n}\n`;
   fs.writeFileSync(file, src);
   const comp = await execCmd(javac, [file], { cwd: dir, timeoutMs: COMPILE_TIMEOUT_MS });
   if (comp.code !== 0) return { error: formatErr(comp, 'Java compilation failed.') };
   const run = await execCmd(java, ['-cp', dir, '_SWDriver'], { cwd: dir, timeoutMs: RUN_TIMEOUT_MS });
   const parsed = parseMarker(run.stdout);
-  if (parsed) return parsed;
+  if (parsed) return judge(parsed, ex.tests);
   return { error: formatErr(run, `Java exited with code ${run.code}.`) };
 }
 
 async function runGo(ex, code, dir) {
   const go = pickBin('go');
   if (!go) return { error: 'go is not installed on this computer.', missingRuntime: true };
-  const file = path.join(dir, 'main.go');
-  const checks = ex.tests.map(([call, want]) =>
-    `  { _g := (${call}); _w := ${goLit(want)}; _out = append(_out, _swRes{Ok: _swEq(_g, _w), Got: fmt.Sprint(_g)}) }`
-  ).join('\n');
-  const pkg = /^\s*package\s+/m.test(ex.setup || '') || /^\s*package\s+/m.test(code) ? '' : 'package main\nimport ("encoding/json"; "fmt"; "math"; "reflect")\n';
-  const src = `${pkg}${ex.setup || ''}\n${code}\ntype _swRes struct { Ok bool \`json:"ok"\`; Got string \`json:"got"\` }\n` +
-    `func _swEq(a, b any) bool { if x, ok := a.(float64); ok { if y, ok2 := b.(float64); ok2 { return x==y || math.Abs(x-y)<=1e-9*math.Max(1,math.Max(math.Abs(x),math.Abs(y))) } }; return reflect.DeepEqual(a, b) }\n` +
+  const file = path.join(dir, 'main.go'), bin = path.join(dir, 'main');
+  const checks = ex.tests.map(([call]) => `  { _b, _ := json.Marshal(${call}); _out = append(_out, _swRes{Got: string(_b)}) }`).join('\n');
+  const own = /^\s*package\s+/m.test(ex.setup || '') || /^\s*package\s+/m.test(code);
+  const pkg = own ? '' : 'package main\nimport ("encoding/json"; "fmt"; "math")\n';
+  const src = `${pkg}${ex.setup || ''}\n${code}\n${own ? '' : 'var _ = math.Abs\n'}type _swRes struct { Ok bool \`json:"ok"\`; Got string \`json:"got"\` }\n` +
     `func main() { _out := []_swRes{}\n${checks}\n  _b, _ := json.Marshal(map[string]any{"log": []string{}, "out": _out}); fmt.Println("\\n${MARK}" + string(_b)) }\n`;
   fs.writeFileSync(file, src);
-  const res = await execCmd(go, ['run', file], { cwd: dir, timeoutMs: COMPILE_TIMEOUT_MS });
+  /* compiled first, so that the limit of a run is the limit of the learner's program */
+  const comp = await execCmd(go, ['build', '-o', bin, file], { cwd: dir, timeoutMs: COMPILE_TIMEOUT_MS });
+  if (comp.code !== 0) return { error: formatErr(comp, 'Go compilation failed.') };
+  const res = await execCmd(bin, [], { cwd: dir, timeoutMs: RUN_TIMEOUT_MS });
   const parsed = parseMarker(res.stdout);
-  if (parsed) return parsed;
+  if (parsed) return judge(parsed, ex.tests);
   return { error: formatErr(res, `Go exited with code ${res.code}.`) };
 }
 
@@ -495,20 +484,15 @@ async function runRust(ex, code, dir) {
   const rustc = pickBin('rustc');
   if (!rustc) return { error: 'rustc is not installed on this computer.', missingRuntime: true };
   const file = path.join(dir, 'main.rs'), bin = path.join(dir, 'main');
-  const checks = ex.tests.map(([call, want]) => {
-    const w = rustLit(want);
-    if (typeof want === 'number' && !Number.isInteger(want)) {
-      return `  { let _g = (${call}) as f64; let _w = (${w}) as f64; let _ok = _g == _w || (_g - _w).abs() <= 1e-9 * 1.0_f64.max(_g.abs().max(_w.abs())); _out.push((_ok, format!("{}", _g))); }`;
-    }
-    return `  { let _g = ${call}; let _w = ${w}; let _ok = _g == _w; _out.push((_ok, format!("{:?}", _g))); }`;
-  }).join('\n');
-  const src = `${ex.setup || ''}\n${code}\nfn _sw_esc(s: &str) -> String { s.replace('\\\\', "\\\\\\\\").replace('"', "\\\\\\"").replace('\\n', "\\\\n") }\nfn main() {\n  let mut _out: Vec<(bool, String)> = Vec::new();\n${checks}\n  let parts: Vec<String> = _out.iter().map(|(ok, g)| format!("{{\\"ok\\":{},\\"got\\":\\"{}\\"}}", ok, _sw_esc(g))).collect();\n  println!("\\n${MARK}{{\\"log\\":[],\\"out\\":[{}]}}", parts.join(","));\n}\n`;
+  /* the Debug form of numbers, booleans, strings and vectors is JSON */
+  const checks = ex.tests.map(([call]) => `  { let _g = ${call}; _out.push(format!("{:?}", _g)); }`).join('\n');
+  const src = `${ex.setup || ''}\n${code}\nfn _sw_esc(s: &str) -> String { s.replace('\\\\', "\\\\\\\\").replace('"', "\\\\\\"").replace('\\n', "\\\\n") }\nfn main() {\n  let mut _out: Vec<String> = Vec::new();\n${checks}\n  let parts: Vec<String> = _out.iter().map(|g| format!("{{\\"ok\\":false,\\"got\\":\\"{}\\"}}", _sw_esc(g))).collect();\n  println!("\\n${MARK}{{\\"log\\":[],\\"out\\":[{}]}}", parts.join(","));\n}\n`;
   fs.writeFileSync(file, src);
   const comp = await execCmd(rustc, ['--edition', '2021', file, '-o', bin], { cwd: dir, timeoutMs: COMPILE_TIMEOUT_MS });
   if (comp.code !== 0) return { error: formatErr(comp, 'Rust compilation failed.') };
   const run = await execCmd(bin, [], { cwd: dir, timeoutMs: RUN_TIMEOUT_MS });
   const parsed = parseMarker(run.stdout);
-  if (parsed) return parsed;
+  if (parsed) return judge(parsed, ex.tests);
   return { error: formatErr(run, `Program exited with code ${run.code}.`) };
 }
 

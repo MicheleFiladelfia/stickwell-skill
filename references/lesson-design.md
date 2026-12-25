@@ -84,7 +84,7 @@ Short, technical, human.
 - End with what is easy to miss, in one sentence.
 - Clean numbers: attention belongs to the method.
 - Follow with the same kind of problem and other numbers. Otherwise the example was only read.
-- No “explain why” prompt inside the example (learning-science.md, section 14). Put it after.
+- No “explain why” prompt inside the example (learning-science.md, section 15). Put it after.
 
 **Contrasting anti-patterns (`TABS`).** Alongside a worked example, use `TABS` to put three or four plausible-looking mistakes side by side (“all look right at first glance; each fails for a different reason”) so learners practice spotting subtle rule violations.
 
@@ -116,7 +116,7 @@ Short, technical, human.
 
 **Prose vs code.** In `write` and `order`, text containing formulas or markup is rendered as prose automatically. If a prompt mixes text and code, set `prose: true` or `prose: false` explicitly.
 
-**Small-snippet coding (`make`).** Use only when the learner opted in during the brief and the goal requires writing code. Keep each snippet focused and short (5–25 lines: one function, query, or small block) with 3–6 tests including edge cases, tucking boilerplate/imports into `setup`. The editor is **desktop web only**: on phones and touch devices the engine hides it and offers a penalty-free skip (plus solution view), so never rely solely on `make` without conceptual checks alongside it.
+**Small-snippet coding (`make`).** Use only when the learner opted in during the brief and the goal requires writing code. Keep each snippet focused and short (5–25 lines: one function, query, or small block) with 3–6 tests including edge cases, tucking boilerplate/imports into `setup`. In C a test expects a number, a boolean or a string. The editor is **desktop web only**: on phones and touch devices the engine hides it, offers a skip with the solution, and leaves these questions out of the quiz and the review, so never rely on `make` alone: each idea also needs a question that a phone can ask.
 
 **Variation.** The quiz asks the ideas of the text with other stories and numbers. If recognising the example is enough, it tests memory of the example. For every method let the page choose the numbers or the case (`vary`): in the review the learner meets the method again, not the result. Where nothing is calculated, `vary` picks one of three or four situations that need the same reason: the same question word for word is soon answered by its look.
 
