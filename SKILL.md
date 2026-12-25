@@ -1,9 +1,9 @@
 ---
-name: learning-site
+name: stickwell
 description: Builds interactive websites that teach a topic so that people remember it and can use it, starting from a subject or from sources such as PDFs, slides, books, papers, notes, code or links. Covers the learning design (goals, predictions, worked examples, questions with feedback, simulations, spaced review), based on published research about learning, and the site itself, with a tested starter, a content checker and a browser check. Use it whenever somebody wants to learn or teach something through a site, an interactive course, a study app, explorable or interactive lessons, a tutorial with exercises, flashcards with explanations or a simulator, wants to turn a PDF, book, lecture or codebase into something interactive to study from, or wants to improve, extend, update or review such a site, even if they do not say “learning site”. Not for a plain summary, a study guide or other document, a slide deck, an Anki deck, a notebook, a printable worksheet or a single chart.
 ---
 
-# Learning site
+# Stickwell
 
 Turn a subject into a website after which somebody can do something they could not do before.
 
