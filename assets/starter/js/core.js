@@ -201,7 +201,7 @@ function md(s) {
   const kept = [];                                          // code and formulas are set aside: no markup inside them
   return String(s).replace(INERT, (_, code, tex) => '\u0001' + (kept.push(code != null ? `<code translate="no">${esc(code)}</code>` : math(tex)) - 1) + '\u0002')
     .replace(/\*\*([\s\S]+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/(^|[^\w*])\*(?![\s*])([^*\n]*?[^\s*])\*(?![\w*])/g, '$1<em>$2</em>')
+    .replace(/(^|[^\w*])\*(?![\s*),;])([^*\n]*?[^\s*(,])\*(?![\w*])/g, '$1<em>$2</em>')
     .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, t, w) => `<span class="term" role="button" tabindex="0" aria-haspopup="dialog" data-g="${esc(t.toLowerCase())}">${w || t}</span>`)
     .replace(/\{#(\d)\|([^}]+)\}/g, (_, n, w) => `<span class="tone" style="--c:${TC(+n)}">${w}</span>`)
     .replace(/\{([a-z0-9-]+)(?::([a-z0-9-]+))?\|([^}]+)\}/g, (_, id, sec, w) => `<a class="to" href="#${id}${sec ? '/s-' + sec : ''}">${w}</a>`)
@@ -210,7 +210,7 @@ function md(s) {
 /* A text of several lines, such as a model solution: the lines stay */
 const mdLines = s => md(s).replace(/\n+/g, '<br>');
 /* The same text without markup, for titles, labels and the search */
-const plain = s => { const kept = []; return String(s ?? '').replace(/(`|‹[^›]*›|\$[^$\n]+\$)|(^|[^\w*])\*(?![\s*])([^*\n]*?[^\s*])\*(?![\w*])/g, (m, kept, a, b) => kept ?? a + b).replace(INERT, (_, code, tex) => '\u0001' + (kept.push(code ?? tex.replace(/\\hue\{?\d\}?(?:\{([^{}]*)\})?/g, '$1').replace(/\\(?:text|math[a-z]+)\{([^{}]*)\}/g, '$1').replace(/\s*\\mid\s*/g, ' | ').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2').replace(/\\(?:cdot|times)\b/g, '·').replace(/\\[,;! ]/g, ' ').replace(/\\([a-zA-Z]+)/g, '$1').replace(/[{}\\]/g, '')) - 1) + '\u0002').replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, '$1').replace(/\{[#a-z0-9:-]+\|([^}]+)\}/g, '$1').replace(/\*\*|<[^>]*>/g, '').replace(/\u0001(\d+)\u0002/g, (_, k) => kept[k]); };      // <div> in code is text, <b> around it is not
+const plain = s => { const kept = []; return String(s ?? '').replace(/(`|‹[^›]*›|\$[^$\n]+\$)|(^|[^\w*])\*(?![\s*),;])([^*\n]*?[^\s*(,])\*(?![\w*])/g, (m, kept, a, b) => kept ?? a + b).replace(INERT, (_, code, tex) => '\u0001' + (kept.push(code ?? tex.replace(/\\hue\{?\d\}?(?:\{([^{}]*)\})?/g, '$1').replace(/\\(?:text|math[a-z]+)\{([^{}]*)\}/g, '$1').replace(/\s*\\mid\s*/g, ' | ').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2').replace(/\\(?:cdot|times)\b/g, '·').replace(/\\[,;! ]/g, ' ').replace(/\\([a-zA-Z]+)/g, '$1').replace(/[{}\\]/g, '')) - 1) + '\u0002').replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, '$1').replace(/\{[#a-z0-9:-]+\|([^}]+)\}/g, '$1').replace(/\*\*|<[^>]*>/g, '').replace(/\u0001(\d+)\u0002/g, (_, k) => kept[k]); };      // <div> in code is text, <b> around it is not
 const frac = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;
 
 /* ---------- code highlighting, one line at a time: comments, strings, numbers, SITE.code.keywords, SITE.code.types ---------- */

@@ -93,7 +93,8 @@ const lesson = LESSONS.find(l => l.id === args[1]);
 if (!lesson) { LESSONS.forEach(l => { const p = parts(l); console.log(`${l.id}: ${p.length} parts, ${p.flatMap(x => x.qs).length} questions`); }); process.exit(args[1] ? 1 : 0); }
 const all = parts(lesson);
 if (args[2] === '--grade') {
-  const given = new Map(fs.readFileSync(args[3], 'utf8').split('\n').map(x => x.match(/^\s*(\d+)\s*[:.)]\s*([^]*)$/)).filter(Boolean).map(m => [+m[1], m[2]]));
+  const given = new Map(fs.readFileSync(args[3], 'utf8').split('\n').map(x => x.match(/^[\s>*#-]*(?:question\s+|q)?(\d+)\s*(?:\*\*)?\s*[:.)]\s*(?:\*\*\s*)?([^]*?)\s*(?:\*\*)?\s*$/i)).filter(Boolean).map(m => [+m[1], m[2]]));
+  if (!given.size) { console.log(`No answer found in ${args[3]}. One line for each question: the number, a colon, the answer, such as “3: B”.`); process.exit(1); }
   const tally = {}; let bad = 0, open = 0;
   for (const s of all.flatMap(p => p.qs)) {
     if (s.k === 'open') { const gap = /(^|\s)\?(\s|$)/.test((given.get(s.n) ?? '').trim()) && s.note !== 'challenge'; if (gap) open++; console.log(`\n${gap ? 'NOT TAUGHT?' : 'COMPARE'}  question ${s.n} (${s.note}${s.q.id ? ', ' + s.q.id : ''}): ${text(s.q.q)}\n  answer: ${given.get(s.n) ?? '–'}\n  model:  ${text(s.q.why)}`); continue; }

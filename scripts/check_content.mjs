@@ -378,7 +378,7 @@ for (const l of LESSONS) {
   const back = new Set([...l.quiz, ...l.cards].map(x => x.sec));
   l.goals.forEach(([g, ...ss]) => {
     if (!ss.some(s => back.has(s))) warn(w, `the goal “${short(g, 40)}” never comes back: no quiz question or card from “${ss.join('”, “')}”`);
-    else if (/^(write|draft|compose|formulate|word)\b/i.test(g) && !l.quiz.some(q => ss.includes(q.sec) && (q.write != null || q.make))) warn(w, `the goal “${short(g, 40)}” is about writing, but nothing in the quiz makes the learner write: a “your turn” is asked once, only quiz questions return. Use write with vary, or make (with vary in JavaScript only)`);
+    else if (/^(write|draft|compose|formulate|word)\b/i.test(g) && !quiz.some(q => ss.includes(q.sec) && (q.write != null || q.make))) warn(w, `the goal “${short(g, 40)}” is about writing, but nothing in the quiz makes the learner write: a “your turn” is asked once, only quiz questions return. Use write with vary, or make (with vary in JavaScript only)`);
   });
   /* a method practised once and never asked again: the calculation of a “your turn” whose section has no calculation in the quiz */
   { let sec = ''; const once = new Set(), calcSecs = new Set(); for (const b of l.blocks) { if (b.t === 'h' && b.id) sec = b.id; if (b.t === 'ask' && b.q.num != null && sec) { calcSecs.add(sec); if (b.tag && !l.quiz.some(q => q.sec === sec && (q.num != null || q.vary))) once.add(sec); } } for (const q of l.quiz) if (q.num != null && q.sec) calcSecs.add(q.sec); for (const s of once) warn(`${w}, ${s}`, 'its “your turn” is a calculation, but no quiz question of this section asks for one, so the method never returns: add one with vary'); if (n.ex < 2 && calcSecs.size >= 3) warn(w, `only ${n.ex} worked example for ${calcSecs.size} calculation sections: give each distinct method its own worked example`); }
@@ -451,6 +451,10 @@ if (codeChecks.length) {
     if (!start.error && start.out.every(o => o.ok)) err(w, 'the starting code already passes every test');
   }
 }
+
+/* a colour or size with a name that nobody defines comes out black, or as nothing, and in the dark it disappears */
+{ const files = ['css/style.css', 'css/theme.css', 'js/labs.js', ...fs.readdirSync(path.join(root, 'js/content')).map(f => 'js/content/' + f), ...fs.readdirSync(path.join(root, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)].filter((f, i, a) => has(f) && a.indexOf(f) === i), all = new Map(files.map(f => [f, fs.readFileSync(path.join(root, f), 'utf8')])), known = new Set([...all.values()].flatMap(t => [...t.matchAll(/(--[\w-]+)['"]?\s*[:,]/g)].map(m => m[1])));
+  all.forEach((t, f) => new Set([...t.matchAll(/var\((--[\w-]*\w)\)/g)].map(m => m[1])).forEach(v => { if (!known.has(v)) warn(f, `var(${v}) is defined nowhere, so it has no colour or size. The names: references/design.md, section 4`); })); }
 
 /* local/ is missing on purpose in a site for others: references/ai.md */
 if (has('icon.svg') && has('manifest.webmanifest') && !iconsFit(root)) warn('icon.svg', 'its pictures for the phone are missing or older than it: node <skill>/scripts/make_icons.mjs <site>');

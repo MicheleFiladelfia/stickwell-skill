@@ -146,7 +146,7 @@ export async function source(url) {
     else { let text = ''; if (/pdf/.test(type) || /\.pdf($|\?)/i.test(url) && !/html/.test(type)) { const b = Buffer.from(await r.arrayBuffer()); if (b.length < 4e7) text = await pdfText(b); } else if (/html|text|xml/.test(type)) text = htmlText(await r.text()); out = { ok: true, status: r.status, text: text.replace(/\s+/g, ' ') }; }
   } catch (e) { out = { ok: false, status: e.cause?.code || e.name, text: '' }; }
   /* a publisher that turns programs away: the abstract of the same work, from the open catalogue OpenAlex */
-  if (doi && !out.gone && out.text.length < 1500) try { const w = await (await polite('https://api.openalex.org/works/doi:' + doi[1])).json(), words = []; Object.entries(w.abstract_inverted_index || {}).forEach(([x, at]) => at.forEach(k => { words[k] = x; })); if (words.length > 40) out = { ok: true, status: out.status, abstract: true, text: `${w.title}. ${words.join(' ')}` }; } catch (e) {}
+  if (doi && !out.gone && out.text.length < 1500) try { const w = await (await polite('https://api.openalex.org/works/doi:' + doi[1])).json(), words = []; Object.entries(w.abstract_inverted_index || {}).forEach(([x, at]) => at.forEach(k => { words[k] = x; })); if (words.length > 40) out = { ok: true, status: out.status, abstract: true, text: `${w.title}. ${(w.authorships || []).map(a => a.author?.display_name).filter(Boolean).join(', ')} (${w.publication_year ?? ''}). ${words.join(' ')}` }; } catch (e) {}
   return out;
 }
 /* for comparing: one kind of dash and quotation mark, no capitals */
