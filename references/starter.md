@@ -68,7 +68,7 @@ addLesson({
   sums: [['what it is', 64, () => 80 / 125 * 100]],                    // numbers in the texts, with their unit left out: the checker recomputes them and looks for them there
   checked: 'YYYY-MM-DD',                                               // the day on which you compared the claims with their sources
   second: 'YYYY-MM-DD: who else opened the sources, how many, what was corrected',   // the second reader. Leave it out if there was none: the checker says so, and you tell the user
-  claims: [['statement', 'speedup', 'Author (year), title, page', 'https://…', 'what the source says']],   // every statement about the world
+  claims: [['statement', 'speedup', 'Author (year), title, page', 'https://…', '“the words of the source that carry it”']],   // every statement about the world
   still: { real: 'why this section has nothing to move' },             // only where a simulation or animation is missing: a section, or lesson
   more: [['Title', 'https://…', 'what you find there']]
 });

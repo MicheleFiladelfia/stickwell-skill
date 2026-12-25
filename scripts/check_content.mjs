@@ -127,6 +127,7 @@ function one(w, q, varied, fresh) {
   const no = q.no || (q.opts || q.num != null || q.text != null || q.spots ? [] : {});
   wordy(w, [q.q, q.why, q.hint, q.opts, Array.isArray(no) ? no.flat() : Object.values(no), q.sort ? q.items.flat() : []].flat());
   texts(w, varied ? { ...q, vary: null } : []);
+  if (varied) { const m = JSON.stringify([q.q, q.why, q.hint, q.opts, q.items, q.order, q.write, q.solution, q.code, q.unit, Object.values(no)]).match(/.{0,25}(undefined|NaN|\[object Object\]).{0,10}/); if (m && !/undefined|NaN/.test(String(q.vary))) err(w, `vary writes “${m[0]}”: a value is missing in some versions`); }
   if (!q.q) err(w, 'has no question');
   if (!q.why) err(w, 'does not explain the answer (why)');
   /* “1 books”, but not “Test 1 finds”, “1 axis” or another language */
