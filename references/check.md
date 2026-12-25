@@ -29,6 +29,16 @@ The tools cannot judge the teaching. One at a time:
 
 Without a fresh agent, a person. Without either, do passes 2 and 3 yourself after everything else is finished, sentence by sentence, and say that nobody else has tested it.
 
+### Low-token mode
+
+Off unless the user asks to save tokens. When you turn it on, tell them that it checks less closely: a mistake in the way the lessons are built can repeat before a reader sees it. The tools and the other passes stay as they are, after every lesson. Only the fresh reader and opponent (passes 2 and 3) come less often, one agent doing both:
+
+- four lessons or more: on lesson 1, then on the following lessons in groups of three or four, the last group when the course is finished;
+- two or three lessons: once, when all are written;
+- one lesson: no change.
+
+Do not wait for the group to be full before you write the next lesson. What the reader finds, look for in every lesson written so far. No lesson is handed over that no reader has seen.
+
 ## 3. Repair
 
 - Every error, and every warning that is serious or that you can repair, whoever found it. Then run the checks again: a repair can break something else. After a change of facts, rules or questions the same reader looks at the changed places.
@@ -42,7 +52,7 @@ Without a fresh agent, a person. Without either, do passes 2 and 3 yourself afte
 At most six lines, in this order:
 
 1. what the site is, for whom you made it if nobody answered your questions, and how to open it: a double click on `Open.command` (Mac) or `Open.bat` (Windows), or `index.html` without Node;
-2. what not to rely on yet: facts and rules that nobody could confirm or that only you have checked, checks that were not run, what the path promised and the site does not have, errors in their sources, what you could not repair;
+2. what not to rely on yet: facts and rules that nobody could confirm or that only you have checked, checks that were not run or, in low-token mode, were made in groups, what the path promised and the site does not have, errors in their sources, what you could not repair;
 3. one thing to do now: “Study the first lesson, then tell me which question you got wrong although you had understood the text.” Usually its basis was missing.
 
 If it fits this user, one more line: an AI can explain and ask questions inside the site, connected under Settings with their own plan or an API key, and it may cost money. It can also become an app on the phone once it is online: publish nothing without a yes.

@@ -19,7 +19,7 @@ Turn a subject into a website after which somebody can do something they could n
 | 1. **Plan** | [plan.md](references/plan.md) | the brief is settled, the sources are read, the user has approved the path, or told you to go ahead |
 | 2. **Write lesson 1** | [lesson-design.md](references/lesson-design.md) before the text, [starter.md](references/starter.md) for the formats, [design.md](references/design.md) once for the look | `node <skill>/scripts/check_content.mjs <site>` has nothing left to say |
 | 3. **Check lesson 1** | [check.md](references/check.md) | every check and every pass is done, and what they found is repaired |
-| 4. **The other lessons**, one at a time | nothing new. Read the plan again first | each one has gone through phase 3 before the next is begun |
+| 4. **The other lessons**, one at a time | nothing new. Read the plan again first | each one has gone through phase 3 before the next is begun. If the user asks to save tokens: “Low-token mode” in check.md |
 | 5. **Hand over** | the end of check.md | the user knows what they have, what not to rely on, and what to do now |
 
 Never write a whole course first and check it afterwards. A check that cannot be run here does not stop the work: write it into the plan, and tell the user.
