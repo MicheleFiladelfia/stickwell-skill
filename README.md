@@ -6,7 +6,7 @@ A Claude skill that builds interactive websites that teach a topic so that peopl
 
 Give it a subject, or your own notes, slides, papers or code. It plans a course, writes the lessons with questions and simulations, checks them in a browser, and leaves you a folder that opens with a double click.
 
-[Showcase](#showcase) · [Installation](#installation) · [Usage](#usage) · [How it works](#how-it-works) · [What a site contains](#what-a-site-contains) · [Limits](#limits) · [Credits](#credits)
+[Showcase](#showcase) · [Installation](#installation) · [Usage](#usage) · [How it works](#how-it-works) · [What a site contains](#what-a-site-contains) · [Limits](#limits) · [Credits](#credits) · [License](#license)
 
 ## Showcase
 
@@ -105,3 +105,7 @@ The writing guide, [references/WRITING.md](references/WRITING.md), draws on:
 - [humanizer](https://github.com/blader/humanizer) by Siqi Chen (MIT License). Four of the five before-and-after examples are quoted from it. Humanizer in turn draws on Wikipedia's [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing).
 - [stop-slop](https://github.com/hardikpandya/stop-slop) by Hardik Pandya (MIT License).
 - *The Elements of Style* by William Strunk Jr. (1918, public domain), in the edition of [obra/the-elements-of-style](https://github.com/obra/the-elements-of-style). The example about the weather is quoted from it.
+
+## License
+
+[MIT](LICENSE). The notices for the works quoted in the writing guide are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
