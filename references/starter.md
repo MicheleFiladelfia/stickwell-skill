@@ -99,7 +99,7 @@ One picture for one idea, at most seven elements, and beside it a sentence or a 
 { q, write: 'SELECT ', solution: 'SELECT …', points: ['joins on the customer id', …], why }   // the learner writes, compares and ticks the points
 ```
 
-- `hint` and `sound` work everywhere, `code` beside every kind but `spots`, `fig` beside options.
+- `hint`, `sound` and `fig` work beside every kind, `code` beside every kind but `spots`, whose `fig` is the drawing pointed at.
 - **`vary: r => ({ q, num, no, why, … })`** makes the question again each time, with `r.int(a, b)`, `r.pick([…])`, `r.shuffle([…])`. Return everything that contains the numbers. Where nothing is calculated, pick one of three or four situations that need the same idea and do not all have the same answer: with other nouns and one answer, the learner remembers the answer. The checker tries 300 versions; `--vary` prints four of each, to be read.
 - `prose: true` shows a contract, a poem or a letter instead of a program, one clause to a line.
 

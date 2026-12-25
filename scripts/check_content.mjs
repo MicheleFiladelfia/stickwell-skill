@@ -131,9 +131,10 @@ const english = !has('index.html') || /<html[^>]*\blang="?en/i.test(fs.readFileS
    comes back in the review weeks later, alone, without the lesson or even its name: “back”. A question in the text is read after
    its paragraph, but on a phone that has scrolled away: “text”. Both say what they are about instead of pointing at where it stood.
    Only the plain pointing words are found here; what is merely left out is found by a reader: blind_test.mjs --cold */
-const POINTS = [/\bthe above\b/, /\b(as|see|shown|given|described|defined|listed|mentioned|explained|discussed) (above|earlier)\b/, /(?<=^\s*|[.!?:]\s+)as before\b/,
+/* “above” with something after it says where a thing is in the subject, not on the page: above the average, above 40, above-ground */
+const POINTS = [/\bthe above\b(?!-)/, /\b(as|see|shown|given|described|defined|listed|mentioned|explained|discussed) (above|earlier)\b(?!-|\s*[\d$€£−+]|\s+(?:the|a|an|its|their|zero|average|normal|freezing|ground|sea)\b)/, /(?<=^\s*|[.!?:]\s+)as before\b/,
   /(?<!\b(?:or|and) )\babove(?=\s*(?:[,;:?!)]|\.(?!\d)|$))/,
-  /\b(example|program|code|loop|table|figure|drawing|simulation|list|model|formula|case|numbers|text|picture|chart|diagram|kernel|function|class|array|queue) above\b(?!\s*[\d$€£−+-])/,
+  /\b(example|program|code|loop|table|figure|drawing|simulation|list|model|formula|case|numbers|text|picture|chart|diagram|kernel|function|class|array|queue) above\b(?!-|\s*[\d$€£−+]|\s+(?:the|a|an|its|their|zero|average|normal|freezing|ground|sea)\b)/,
   /\b(this|the) lesson\b/, /\bthis section\b/, /\b(of|in|from) the (worked )?example\b/, /\bour example\b/, /\b(in|under|by) (this|that|our) model\b/];
 /* these can mean what the question brings along: its code or its drawing */
 const POINTS_ALONE = [/\b(of|in|from) the (text|table|figure|drawing|diagram|chart)\b/, /\b(example|program|code|loop|table|figure|drawing|list|formula) below\b(?!\s*[\d$€£−+-])/];
@@ -152,7 +153,7 @@ function one(w, q, varied, fresh) {
   texts(w, varied ? { ...q, vary: null } : []);
   if (varied) { const m = JSON.stringify([q.q, q.why, q.hint, q.opts, q.items, q.order, q.write, q.solution, q.code, q.unit, Object.values(no)]).match(/.{0,25}(undefined|NaN|\[object Object\]).{0,10}/); if (m && !/undefined|NaN/.test(String(q.vary))) err(w, `vary writes “${m[0]}”: a value is missing in some versions`); }
   if (!q.q) err(w, 'has no question');
-  pointing(w, [q.q, q.opts, (q.items || []).map(i => i[0]), q.order, q.extra, q.fill, place === 'back' ? [q.why, Object.values(no).flat(), (q.items || []).map(i => i[2])] : []], q.code || q.fig || q.spots);
+  pointing(w, [q.q, q.opts, (q.items || []).map(i => i[0]), q.order, q.extra, q.fill, place === 'back' ? [q.why, Object.values(no).flat(), (q.items || []).map(i => i[2])] : []], q.code || q.fig || q.spots || q.make != null || q.write != null);
   if (!q.why) err(w, 'does not explain the answer (why)');
   /* “1 books”, but not “Test 1 finds”, “1 axis” or another language */
   if (varied && english) for (const m of plain([q.q, q.why, q.opts, Object.values(no)].flat(3).filter(x => typeof x === 'string').join(' ')).matchAll(/(?:^|[^\p{L}\d.,/])(?<![\p{Lu}][\p{L}-]*\s)1 (?!(?:is|was|has|less|plus|minus|times|as|always|this|its|series|species|means|news|lens|does|gives|makes|says|gets|takes|needs|costs|finds|shows|stays|across|versus|vs)\b)([a-z]{3,}s)\b/gu)) if (!/(ss|is|us|as)$/.test(m[1]) && !/\b(test|step|option|case|group|player|machine|box|day|week|lesson|task|item|line|row|page|figure|table|version|sample|trial|number|type|level|stage|part|question|example|server|process|node|person|worker) $/i.test(plain(m.input.slice(0, m.index + 1)))) { warn(w, `“1 ${m[1]}”: the plural is wrong for one`); break; }
@@ -170,13 +171,13 @@ function one(w, q, varied, fresh) {
   if (q.opts) {
     if (q.opts.length > 5) warn(w, `${q.opts.length} options: three or four good ones are enough`);
     if (q.opts.some(o => /\b(all|none) of the (above|others|these)\b/i.test(o))) warn(w, 'avoid “all/none of the above”: options are shuffled, and it tests reading');
-    if (q.fig) figure(w, q.fig);
     /* “A E F#m D”, “A E F# D”, “A D F#m E”: when each wrong option changes one piece of the right one, a vote on each piece finds it */
     const cut = q.opts.map(o => plain(o).trim().split(/[\s,]+/)); if (cut.length > 2 && cut[0].length > 2 && cut.every(c => c.length === cut[0].length)) { const vote = cut[0].map((_, i) => { const n = {}; cut.forEach(c => { n[c[i]] = (n[c[i]] || 0) + 1; }); return Object.keys(n).find(k => n[k] > cut.length / 2); }); if (vote.join(' ') === cut[q.a].join(' ')) warn(w, 'the most common piece in each position gives the right option: let the wrong ones share a mistake'); }
     /* “never enforced anywhere”, “completely froze all wages”: words that leave no exception mark a wrong option for whoever knows nothing */
     if (english && q.opts.length > 2) { const flat = o => /\b(never|always|all|none|nobody|no one|nothing|completely|entirely|totally|every|everyone|anywhere|impossible|overnight|no .{2,20} at all)\b/i.test(plain(o)), wrong = q.opts.filter((_, i) => i !== q.a); if (wrong.every(flat) && !flat(q.opts[q.a])) warn(w, 'every wrong option has a word such as “never”, “all” or “completely”, and the right one has none: that gives it away. Write what somebody would really believe'); }
     if (!q.keep && !varied) { choice.n++; const len = q.opts.map(o => plain(o).length), rest = Math.max(...len.filter((_, i) => i !== q.a)); const yes = q.opts.map(o => (plain(o).match(/^(yes|no)\b/i) || [])[1]?.toLowerCase()); if (q.opts.length > 2 && yes.every(Boolean)) { choice.yes++; if (yes.filter(x => x === yes[q.a]).length === 1) choice.odd++; } if (len[q.a] > rest * 1.25 && len[q.a] - rest > 5) { choice.longest++; choice.where.push(w); } }
   }
+  if (q.fig && !q.spots) figure(w, q.fig);
   if (q.spots) { figure(w, q.fig); q.spots.forEach(([x, y, name]) => { if (!(x >= 0 && x <= 100 && y >= 0 && y <= 100) || !name) err(w, 'each place is [x, y, name], with x and y from 0 to 100'); }); }
   if (q.text != null) { const all = [q.text, ...(q.also || [])].map(x => String(x).toLowerCase()); if (count(q.text) > 4) warn(w, 'text takes a word or a name: a longer answer can be right in too many ways, use write'); if (!no.length) warn(w, 'no feedback for typical wrong answers (no: [[answer, why people think so]])'); if (!q.exact) no.forEach(([v]) => { if (all.includes(String(v).toLowerCase())) err(w, `the “wrong” answer ${v} counts as right`); }); }
   if (q.sound != null) sound(w, q.sound);

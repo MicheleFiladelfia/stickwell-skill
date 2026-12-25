@@ -319,7 +319,7 @@ const placeOf = box => { let x = box.closest('.lesson > *'); while (x && x.tagNa
 const toCommit = row => { $('button', row).focus({ preventScroll: true }); row.scrollIntoView({ block: 'nearest' }); };                 // at once: an animated scroll would still run when the answer moves the page
 function questionEl(q0, done, { sure = false } = {}) {
   const q = q0.vary ? { ...q0, ...q0.vary(RANDOM) } : q0, id = newId('q');
-  const box = el('div', { class: 'qz', role: 'group', 'data-rid': q0.rid || null, 'aria-labelledby': id }, el('div', { class: 'q', id, tabindex: -1, html: md(q.q) }), q.sound ? soundEl(q.sound) : '');
+  const box = el('div', { class: 'qz', role: 'group', 'data-rid': q0.rid || null, 'aria-labelledby': id }, el('div', { class: 'q', id, tabindex: -1, html: md(q.q) }), q.sound ? soundEl(q.sound) : '', q.fig && !q.spots ? figEl(q.fig) : '');
   const why = el('div', { class: 'why', id: id + '-w', hidden: true, role: 'status', tabindex: -1 });
   const hint = q.hint ? el('div', { class: 'hint' }, el('button', { class: 'link-btn', type: 'button', onclick: () => hint.replaceChildren(el('p', { role: 'status', html: '<b>Hint.</b> ' + md(q.hint) })) }, 'Give me a hint')) : null;
   let answered = false;
@@ -422,7 +422,6 @@ function questionEl(q0, done, { sure = false } = {}) {
       box.append(el('div', { class: 'spots', style: q.fig.svg && natural(q.fig.svg) ? `max-width:${q.fig.w || natural(q.fig.svg)}px` : null }, picture(q.fig), btns), names); if (row) box.append(row);
     } else {
       if (q.code) box.append(codeEl(q.code, '', q.prose));
-      if (q.fig) box.append(figEl(q.fig));
       const shown = q.keep ? q.opts.map((_, i) => i) : shuffle(q.opts.map((_, i) => i));
       const btns = q.opts.map((o, i) => el('button', { type: 'button', class: 'opt' }, el('span', { class: 'm', 'aria-hidden': 'true' }, String(shown.indexOf(i) + 1)), el('span', { html: md(o) })));
       const row = choose(btns, shown, mark);

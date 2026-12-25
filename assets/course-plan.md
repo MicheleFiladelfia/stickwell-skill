@@ -76,9 +76,9 @@ Worked once from beginning to end in: …
 
 ## 6. Verification matrix
 
-| Lesson | check_content (err/warn) | blind_test | second fact-check | pictures looked at | browser_check |
-|---|---|---|---|---|---|
-| 1. | | | | | |
+| Lesson | check_content (err/warn) | cold read | blind_test | second fact-check | pictures looked at | browser_check |
+|---|---|---|---|---|---|---|
+| 1. | | | | | | |
 
 ## 7. Log
 

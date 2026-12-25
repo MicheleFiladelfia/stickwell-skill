@@ -60,7 +60,7 @@ function sheet(q0, key) {
   const r = tools(key), q = q0.vary ? { ...q0, ...q0.vary(r) } : q0, k = kindsOf(q)[0], name = s => s.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   const letters = (list, right) => { const o = r.shuffle(list.map((_, i) => i)); return { show: o.map((i, n) => `${L(n)}) ${text(list[i]).replace(/\n/g, '\n   ')}`).join('\n'), key: L(o.indexOf(right)), at: a => o[a.charCodeAt(0) - 65] }; };
   const code = (q.sound ? '[A sound that a reader cannot hear: answer only if the text is enough]\n' : '') + (q.code && !q.fill ? numbered(q.code) + '\n' : ''), out = { q, k };
-  if (k === 'opts') { const c = letters(q.opts, q.a); Object.assign(out, { ask: code + (q.fig ? `[Figure: ${q.fig.alt}]\n` : '') + c.show, how: 'one letter', key: c.key, ok: a => name(a) === c.key, said: a => (q.no || [])[c.at(name(a))] }); }
+  if (k === 'opts') { const c = letters(q.opts, q.a); Object.assign(out, { ask: code + c.show, how: 'one letter', key: c.key, ok: a => name(a) === c.key, said: a => (q.no || [])[c.at(name(a))] }); }
   if (k === 'spots') { const c = letters(q.spots.map(s => s[2]), q.a); Object.assign(out, { ask: `[Figure: ${q.fig.alt}]\nThe learner points at a place. Here, choose its name:\n${c.show}`, how: 'one letter', key: c.key, ok: a => name(a) === c.key }); }
   if (k === 'num') Object.assign(out, { ask: code, how: `a number${q.unit ? ' in ' + q.unit : ''}`, key: `${+q.num.toPrecision(4)} ± ${+tolerance(q).toPrecision(2)}`, ok: a => ctx.readNumber(a).some(v => Math.abs(v - q.num) <= tolerance(q)) });
   if (k === 'text') { const same = s => String(s).trim().replace(/\s+/g, ' ').replace(/[.!]$/, '')[q.exact ? 'toString' : 'toLowerCase'](), all = [q.text, ...(q.also || [])]; Object.assign(out, { ask: code, how: 'a word, a name or a symbol', key: all.join(' or '), ok: a => all.some(x => same(x) === same(a)) }); }
@@ -76,6 +76,7 @@ function sheet(q0, key) {
       ok: async a => { const x = js ? runCode(RUNNER, a, q.tests, q.setup) : await runExercise(q, a.replace(/\\n(?=(?:[^'"]|'[^']*'|"[^"]*")*$)/g, '\n'), SITE.runners || {}); return !x.error && x.out.every(t => t.ok); } });
   }
   if (k === 'write') Object.assign(out, { k: 'open', q: { ...q, why: q.solution + '\n' + q.points.map(p => '- ' + p).join('\n') }, ask: q.write ? numbered(q.write) + '\n' : '', how: 'your version, on one line. If the lesson does not give the basis, add “ ? ” and what is missing' });
+  if (q.fig && k !== 'spots') out.ask = `[Figure: ${q.fig.alt}]\n` + out.ask;
   return out;
 }
 /* parts: the text up to a question, then the question. Then the quiz, and what only the review asks */
@@ -142,7 +143,8 @@ if (coldAt > 0) {
   }
   const k = parseInt(args[coldAt + 1] || '1', 10), part = items.slice((k - 1) * SIZE, k * SIZE);
   if (!part.length) { console.log(`There are ${count} parts.`); process.exit(1); }
-  console.log(`Cold read, part ${k} of ${count}. You know the subject. You have not read these lessons and you must not: each question stands alone, as a learner meets it weeks later, without the text or its title.
+  console.log(`Cold read, part ${k} of ${count}, of the site “${text(SITE.name)}”: ${text(SITE.title)}
+You know the subject. You have not read these lessons and you must not: each question stands alone, as a learner meets it weeks later, without the text or its title.
 For each question write one line:
   12: your answer              when it says what it is about, and every condition that the answer depends on
   12: ? what is missing        when you would have to guess what it refers to, or two reasonable assumptions give two answers (say which answer under which)
