@@ -147,6 +147,8 @@ One or two sentences. No blame, no cheering. A hint asks the question that leads
 
 **When not.** Complete the sentence: “After moving [control], the learner has seen [visual change] when [condition].” If you cannot, or if the sentence is really “has read that…”, or if a table shows the same, redesign the simulation or make a table/drawing and write the reason into `still`: `still: { lesson: '…' }`, or for one section `{ section: '…' }`. “Not a scientific subject” is no reason. Neither is decoration one for having it: movement that shows nothing costs attention.
 
+**Mechanism and curve.** Where the idea is a relation between two quantities, the learner sees its curve once, beside or after the mechanism: the squares that vanish explain the halving, and only the curve shows how flat it becomes.
+
 **Four checks for every simulation:**
 1. **Visual cause and effect:** Moving *every* control visibly changes the drawing, chart, or diagram itself—never only a number or verdict sentence below it.
 2. **Phenomenon over formula:** Show the mechanism or failure mode directly (spatial layout, contrasting states, motion, distortion, queue, balance), not a generic curve when a diagram makes the cause obvious at a glance.

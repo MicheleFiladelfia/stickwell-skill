@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { iconsFit } from './make_icons.mjs';
-import { load, starterOnly, outdated, runCode, runLab, lines, KINDS, kindsOf, tolerance, smallLetters } from './load.mjs';
+import { load, starterOnly, outdated, runCode, runLab, lines, KINDS, kindsOf, tolerance, smallLetters, source, flat } from './load.mjs';
 import { runExercise, normalizeLang } from '../assets/starter/local/code.mjs';
 
 const args = process.argv.slice(2), root = path.resolve(args.find(a => !a.startsWith('--')) || '.');
@@ -415,10 +415,8 @@ CASES.forEach(c => { if (!c.steps.some(q => q.at)) warn(`case ${c.id}`, 'no step
    and so do the years and larger numbers of the claim. A source made up afterwards, or a number remembered wrongly, seldom passes */
 if (args.includes('--links')) {
   const claims = LESSONS.flatMap(l => (l.claims || []).map(c => ({ l: l.id, s: c[0], u: c[3], said: String(c[4] || '') }))), urls = [...new Set([...claims.map(c => c.u), ...LESSONS.flatMap(l => [...(l.more || []).map(m => m[1]), ...l.blocks.filter(b => b.t === 'real').flatMap(b => b.items.map(i => i[2]))])].filter(u => /^https?:/.test(u || '')))], where = u => LESSONS.filter(l => JSON.stringify([l.claims, l.more, l.blocks.filter(b => b.t === 'real')]).includes(u)).map(l => l.id).join(', '); let ok = 0, read = 0; const unsure = [], shut = new Set(), pages = new Map();
-  const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '-', mdash: '-', minus: '-', rsquo: "'", lsquo: "'", ldquo: '"', rdquo: '"', hellip: '…' };
-  const flat = t => t.normalize('NFKC').replace(/[‐‑‒–—−]/g, '-').replace(/[‘’]/g, "'").replace(/[“”«»]/g, '"').replace(/\s+/g, ' ').toLowerCase(), pageText = h => flat(h.replace(/<(script|style|noscript)\b[^]*?<\/\1>/gi, ' ').replace(/<\/?(?:a|b|i|em|strong|span|sup|sub|abbr|mark|u|small|font|cite|q)\b[^>]*>/gi, '').replace(/<[^>]+>/g, ' ').replace(/&#(x?)([\da-f]+);/gi, (_, x, n) => { try { return String.fromCodePoint(parseInt(n, x ? 16 : 10)); } catch (e) { return ' '; } }).replace(/&([a-z]+);/gi, (m, n) => ENT[n.toLowerCase()] ?? ' '));
   const letters = new Map(), bare = x => { if (!letters.has(x)) letters.set(x, x.replace(/[^\p{L}\p{N}]+/gu, '')); return letters.get(x); };      // spaces, signs and raised numbers come out differently on every page: letters and digits decide
-  await Promise.all(urls.map(async u => { try { const r = await fetch(u, { redirect: 'follow', signal: AbortSignal.timeout(20000), headers: { 'user-agent': 'Mozilla/5.0 (link check)' } }); if (r.status === 404 || r.status === 410) err(where(u), `${u} does not exist (${r.status})`); else if (r.ok) { ok++; if (/html|text|xml/.test(r.headers.get('content-type') || '')) pages.set(u, pageText(await r.text())); } else unsure.push(`${u} (${r.status})`); } catch (e) { unsure.push(`${u} (${e.cause?.code || e.name})`); } }));
+  await Promise.all(urls.map(async u => { const r = await source(u); if (r.gone) err(where(u), `${u} does not exist (${r.status})`); else if (r.ok) { ok++; if (r.text) pages.set(u, flat(r.text)); } else unsure.push(`${u} (${r.status})`); }));
   for (const c of claims.filter(c => /^https?:/.test(c.u || ''))) {
     const t = pages.get(c.u), at = `${c.l}, claim “${short(c.s, 50)}”`; if (!t || t.length < 1500) { shut.add(c.u); continue; } read++;      // a page of a few words builds itself in the browser, or asks for a login
     const quotes = [...c.said.matchAll(/[“"]([^“”"]{8,})[”"]/g)].map(m => m[1]), lost = quotes.filter(q => flat(q).split(/\s*(?:…|\.\.\.|\[[^\]]*\])\s*/).map(x => x.replace(/^[\s.,;:]+|[\s.,;:]+$/g, '')).some(x => bare(x) && !bare(t).includes(bare(x))));
@@ -430,7 +428,7 @@ if (args.includes('--links')) {
     if (absent.length && absent.length >= names.length / 2) warn(at, `${absent.join(', ')} ${absent.length === 1 ? 'is' : 'are'} not named on the page ${c.u}: cite the page or the work that says it`);
     else if (!gone.length && !quotes.length) warn(at, 'quote the words of the source that carry it, in “…”, in the fifth place: then this check can compare them with the page');
   }
-  console.log(`Links: ${ok} of ${urls.length} answer.${unsure.length ? ` ${ok ? 'Open these yourself, they refuse scripts or cannot be reached' : 'This computer reaches none of them from Node, which says nothing about the addresses. Behind a proxy set NODE_USE_ENV_PROXY=1, or open them yourself'}: ${unsure.join('; ')}` : ''}\nClaims compared with the text of their page: ${read} of ${claims.length}.${shut.size ? ` Not readable by a script (PDF, login, page built in the browser), so open them yourself: ${[...shut].join('; ')}` : ''}\nThat the words stand on the page does not mean that the lesson draws the right conclusion from them.\n`);
+  console.log(`Links: ${ok} of ${urls.length} answer.${unsure.length ? ` ${ok ? 'Open these yourself, they refuse scripts or cannot be reached' : 'This computer reaches none of them from Node, which says nothing about the addresses. Behind a proxy set NODE_USE_ENV_PROXY=1, or open them yourself'}: ${unsure.join('; ')}` : ''}\nClaims compared with the text of their page: ${read} of ${claims.length}.${shut.size ? ` Not readable by a script (scan, login, page built in the browser), so open them yourself: ${[...shut].join('; ')}` : ''}\nThat the words stand on the page does not mean that the lesson draws the right conclusion from them.\n`);
 }
 
 if (codeChecks.length) {

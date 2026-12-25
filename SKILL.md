@@ -21,7 +21,7 @@ Turn a subject into a website after which somebody can do something they could n
 | [references/phone.md](references/phone.md) | the user wants the site on a phone, as an app, or online |
 | `assets/starter/` | the engine and one example lesson, to copy |
 | `assets/course-plan.md` | the plan to fill in before writing |
-| `scripts/` | `check.mjs`, `blind_test.mjs`: section 7. `update_site.mjs`, `make_icons.mjs`: section 6 |
+| `scripts/` | `source.mjs`: section 2. `check.mjs`, `blind_test.mjs`: section 7. `update_site.mjs`, `make_icons.mjs`: section 6 |
 
 **Language.** The site is in English, interface and lessons, whatever the language of the sources. Talk with the user in theirs. Only an explicit request for a site in another language changes this.
 
@@ -61,9 +61,9 @@ Keep the notes in the plan, outside the published folder: concepts and their pre
 **Every claim is checked, none is assumed.** A claim is any statement about the world that could be false: a date, a number, a cause, a name, a law, what a study found, what a program does, a “real life” example. Also those in the sources, and above all those you “know”. A rule (“always”, “never”, “as soon as”) is a claim too, also one that you derived: try extreme values, and every example of the lesson and of its sources, and look for a counterexample. So is what a task at home is said to show. The learner cannot spot an error, and the site will make them remember it.
 
 1. Compare it with the user’s sources. Recompute numbers, run code.
-2. If they do not contain it, disagree, or may be outdated, **search the web** and open a reliable page: the original paper, law, dataset, manual or institution. A search result that you have not opened confirms nothing, and if your tool only gives a summary of the page, ask it for the sentence with the number. Two sources for what a lesson rests on: two pages that repeat the same original are one. If only one opens, say in the text whose finding it is.
+2. If they do not contain it, disagree, or may be outdated, **search the web** and open a reliable page: the original paper, law, dataset, manual or institution. A search result that you have not opened confirms nothing, and neither does a tool that summarises the page: `node <skill>/scripts/source.mjs <address> "words"` shows the sentences themselves, also of a PDF. Copy the one that carries the claim. Two sources for what a lesson rests on: two pages that repeat the same original are one. If only one opens, say in the text whose finding it is.
 3. What is still not confirmed is left out. If the lesson needs it, the text says beside it that it is not confirmed.
-4. What informed people dispute is not settled by a source for one side. Say who holds what, and why, and never make one side the right answer of a question.
+4. What informed people dispute is not settled by a source for one side. Say who holds what, by name, why, and how far apart they are in numbers, and never make one side the right answer of a question. A work behind a paywall often has a free version in the archive of a university: look for it before you leave the dispute out.
 
 Without web access, use the sources and what you can compute, treat the rest as not confirmed, and tell the user which claims wait for a search. Never invent a source or an address, and never write one from memory.
 
@@ -170,10 +170,10 @@ While you write, `check_content.mjs <site>` alone is enough. If a sandbox stops 
 
 It fails on warnings too. A warning that stays for a good reason goes into `accepted-warnings.txt` beside the site, one per line, `part of the warning  # reason`; without a reason the line does not count.
 
-The tools cannot judge the teaching. Do these passes one at a time:
+The tools cannot judge the teaching. Read the request of the user once more: does the site answer each part of it, a “how much” with a number? Then these passes, one at a time:
 
 1. **Fairness**: the blind test, on **every lesson**. It cannot see a quiz question that retells an example of the text: look for those yourself, and change the case. It needs a reader who has not seen the lesson being written: start a fresh agent, this skill asks for it. If you cannot, a person. Without either, say that nobody has tested it.
-2. **Truth**: run the programs. Read the lesson sentence by sentence: is each statement about the world in `claims`, and does the page behind it say this, with this number and this condition? The checker finds only those that look like facts. Options, feedback, cards and the texts of simulations count too, and so does what the simulations show at both ends of each control. Then a second reader: the same fresh agent, after the blind test, for **every lesson** (not only Lesson 1). Give them the lesson and this task: list every statement and every rule, also those in no claim, open each source and quote its sentence, check the direction of every comparison (which side is larger, earlier, stronger), what the source leaves open, and each constant of a simulation, look for a counterexample and for an independent account of each real case. Correct what they find and write it into `second`. Without one, say that nobody else has checked the facts.
+2. **Truth**: run the programs. Read the lesson sentence by sentence: is each statement about the world in `claims`, and does the page behind it say this, with this number and this condition? The checker finds only those that look like facts. Options, feedback, cards and the texts of simulations count too, and so does what the simulations show as they open and at both ends of each control. Do each task and challenge yourself with the controls: can the answer be reached? Then a second reader: the same fresh agent, after the blind test, for **every lesson** (not only Lesson 1). Give them the lesson and this task: list every statement and every rule, also those in no claim, open each source with `source.mjs` and quote its sentence, check the direction of every comparison (which side is larger, earlier, stronger), what the source leaves open, and each constant of a simulation, look for a counterexample and for an independent account of each real case. Correct what they find and write it into `second`. Without one, say that nobody else has checked the facts.
 3. **Wrong options**: is each one tempting for a reason, and does its feedback address that reason?
 4. **Brevity**: which sentence can go? Which term was watered down?
 5. **Pictures**: look at every picture in `<site>-pictures`, the phone first. Can you read each label? Does the drawing alone show the idea, without the sentence below it? The script sees neither.

@@ -2,6 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import os from 'node:os';
+import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 /* The parts of the engine that need a real page. The exact names: a lesson may be called 02-memory.js */
@@ -119,6 +121,27 @@ export function runLab({ ctx }, id) {
   return { errors: [...bad].slice(0, 5), warnings: [...warns].slice(0, 5) };
 }
 
+/* The text of a PDF, with what this computer has: pdftotext, on a Mac its own PDF reader, or a Python library. '' if there is nothing */
+const PDF_MAC = 'function run(a) { ObjC.import("PDFKit"); const d = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(a[0])); return d.isNil() ? "" : ObjC.unwrap(d.string) || ""; }';
+const PDF_PY = 'import sys\ntry:\n from pypdf import PdfReader\nexcept ImportError:\n from PyPDF2 import PdfReader\nprint("\\n".join((p.extract_text() or "") for p in PdfReader(sys.argv[1]).pages))';
+export async function pdfText(bytes) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'source-')), f = path.join(dir, 'source.pdf'); fs.writeFileSync(f, bytes);
+  const run = (cmd, args) => new Promise(r => execFile(cmd, args, { cwd: dir, timeout: 25000, maxBuffer: 5e7 }, (e, out) => r(e ? '' : String(out)))); let t = '';
+  for (const [cmd, args] of [['pdftotext', ['-q', f, '-']], ...(process.platform === 'darwin' ? [['osascript', ['-l', 'JavaScript', '-e', PDF_MAC, f]]] : []), ['python3', ['-I', '-c', PDF_PY, f]]]) if ((t = await run(cmd, args)).trim().length > 200) break;
+  try { fs.unlinkSync(f); fs.rmdirSync(dir); } catch (e) {} return t;
+}
+/* The text behind an address, a page or a PDF: { ok, status, gone, text } */
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '-', mdash: '-', minus: '-', rsquo: "'", lsquo: "'", ldquo: '"', rdquo: '"', hellip: '…' };
+const htmlText = h => h.replace(/<(script|style|noscript)\b[^]*?<\/\1>/gi, ' ').replace(/<\/?(?:a|b|i|em|strong|span|sup|sub|abbr|mark|u|small|font|cite|q)\b[^>]*>/gi, '').replace(/<[^>]+>/g, ' ').replace(/&#(x?)([\da-f]+);/gi, (_, x, n) => { try { return String.fromCodePoint(parseInt(n, x ? 16 : 10)); } catch (e) { return ' '; } }).replace(/&([a-z]+);/gi, (m, n) => ENT[n.toLowerCase()] ?? ' ');
+export async function source(url) {
+  try {
+    const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(25000), headers: { 'user-agent': 'Mozilla/5.0 (link check)' } }), type = r.headers.get('content-type') || ''; if (!r.ok) return { ok: false, status: r.status, gone: r.status === 404 || r.status === 410, text: '' };
+    let text = ''; if (/pdf/.test(type) || /\.pdf($|\?)/i.test(url) && !/html/.test(type)) { const b = Buffer.from(await r.arrayBuffer()); if (b.length < 4e7) text = await pdfText(b); } else if (/html|text|xml/.test(type)) text = htmlText(await r.text());
+    return { ok: true, status: r.status, text: text.replace(/\s+/g, ' ') };
+  } catch (e) { return { ok: false, status: e.cause?.code || e.name, text: '' }; }
+}
+/* for comparing: one kind of dash and quotation mark, no capitals */
+export const flat = t => t.normalize('NFKC').replace(/[‐‑‒–—−]/g, '-').replace(/[‘’]/g, "'").replace(/[“”«»]/g, '"').replace(/\s+/g, ' ').toLowerCase();
 /* The size that the letters of a drawing in a string have on a phone, for each size it uses */
 export function smallLetters(svg, w = 0) {
   const box = +(String(svg).match(/viewBox="[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)/) || [])[1] || w; if (!box) return [];
