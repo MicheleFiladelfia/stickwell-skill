@@ -200,7 +200,7 @@ function pageReview(arg, id) {
   const weak = () => studied().filter(i => { const c = S.cards[i.id]; return !resting(c) && (!c.ivl || c.miss > 0 && strength(c) < .97 || strength(c) < .88); }).sort((a, b) => strength(S.cards[a.id]) - strength(S.cards[b.id])).slice(0, 20);
   const pools = { today: () => portion().items, weak: () => mix(weak()), all: () => mix(shuffle(studied())) };
   let offered = null;                                      // the choices do not change under the finger during a sitting
-  const start = m => { offered = null; mode = m; good = again = spared = 0; queue = pools[m] ? pools[m]() : mix(shuffle(itemsOf(m))); drawPills(); draw(); };
+  const start = m => { offered = null; mode = m; good = again = spared = 0; queue = pools[m] ? pools[m]() : mix(shuffle(itemsOf(m).filter(i => !cantDo(i.quiz)))); drawPills(); draw(); };
   const drawPills = () => {
     const sel = el('select', { class: 'inp', 'aria-label': 'Review one lesson', onchange: e => { if (e.target.value) start(e.target.value); } }, el('option', { value: '' }, 'One lesson…'), LESSONS.map(l => el('option', { value: l.id }, l.title)));
     sel.value = lessonById(mode) ? mode : '';
@@ -264,7 +264,7 @@ function pageReview(arg, id) {
     card.append(mid, bot);
     foot.textContent = carry || hint; carry = ''; area.replaceChildren(card, foot);
   };
-  const key = e => { if (pal.open || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.closest('.lab')) return; const gs = $$('.grade', area); if (gs.length && '1234'.includes(e.key)) { e.preventDefault(); gs[+e.key - 1].click(); } else if (e.key === ' ' && !gs.length && !/^(BUTTON|A)$/.test(e.target.tagName)) { const b = $('.fc .bot .btn', area); if (b) { e.preventDefault(); b.click(); } } };
+  const key = e => { if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || pal.open || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.closest('.lab')) return; const gs = $$('.grade', area); if (gs.length && /^[1-4]$/.test(e.key)) { e.preventDefault(); gs[+e.key - 1].click(); } else if (e.key === ' ' && !gs.length && !e.target.closest('button,a,summary,[role=button]')) { const b = $('.fc .bot .btn', area); if (b) { e.preventDefault(); b.click(); } } };
   addEventListener('keydown', key);
   const page = el('div', { class: 'page' }, el('h1', { class: 'pgt' }, 'Review'), pills, area);
   const leave = () => { removeEventListener('keydown', key); parkedReview = queue.length ? { day: today(), mode, open: () => { main.replaceChildren(page); addEventListener('keydown', key); onLeave(leave); drawPills(); } } : null; };

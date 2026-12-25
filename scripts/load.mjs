@@ -40,6 +40,10 @@ export function load(root, err = () => {}) {
 export function runLab({ ctx }, id) {
   const any = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'length' ? 0 : any, set: () => true, apply: () => any, construct: () => any });
   const made = [], bad = new Set(), warns = new Set(), strip = s => String(s).replace(/<[^>]*>/g, ' ');
+  /* the selectors that simulations use: tag, .class, #id, [attribute], with spaces and >. Text set with innerHTML has no nodes here */
+  const fits = (n, c) => { const m = c.match(/^([\w-]+|\*)?((?:[.#][\w-]+|\[[^\]]+\])*)$/); if (!m || m[1] && m[1] !== '*' && n.tagName !== m[1].toUpperCase()) return false; return (m[2].match(/[.#][\w-]+|\[[^\]]+\]/g) || []).every(p => p[0] === '.' ? classesOf(n).split(/\s+/).includes(p.slice(1)) : p[0] === '#' ? n.at.id === p.slice(1) : (([, k, v]) => k in n.at && (v == null || n.at[k] === v))(p.match(/^\[([\w-]+)(?:=["']?([^"'\]]*)["']?)?\]$/) || [0, '', ''])); };
+  const real = n => (n.kids || []).filter(k => k && k.kids), below = n => real(n).flatMap(k => [k, ...below(k)]);
+  const find = (root, s) => { const hits = String(s).split(',').flatMap(one => { const t = one.trim().replace(/\s*>\s*/g, ' > ').split(/\s+/); let at = [root], child = false; if (t[0] === ':scope') t.shift(); for (const x of t) { if (x === '>') { child = true; continue; } at = [...new Set(at.flatMap(n => child ? real(n) : below(n)))].filter(n => fits(n, x)); child = false; } return at; }); return below(root).filter(n => hits.includes(n)); };
   const node = tag => {
     const at = {}, on = {}, kids = [], cls = new Set(), canvasLog = [];
     const base = {
@@ -48,7 +52,7 @@ export function runLab({ ctx }, id) {
       setAttribute(k, v) { at[k] = String(v); if (k === 'value') this.value = String(v); if (k.startsWith('data-')) this.dataset[k.slice(5).replace(/-(.)/g, (_, c) => c.toUpperCase())] = String(v); if (k === 'selected' && this.parentNode) this.parentNode.value = at.value; }, getAttribute: k => at[k] ?? null, hasAttribute: k => k in at, removeAttribute: k => { delete at[k]; },
       addEventListener: (t, f) => { (on[t] ??= []).push(f); }, removeEventListener: (t, f) => { on[t] = (on[t] || []).filter(x => x !== f); }, dispatchEvent(e) { (on[e.type] || []).forEach(f => f.call(this, e)); return true; }, click() { this.dispatchEvent({ type: 'click', target: this, currentTarget: this, preventDefault() {}, stopPropagation() {} }); }, focus() {},
       append(...x) { x.flat().forEach(c => { kids.push(c); if (c && c.kids) { c.parentNode = c.parentElement = this; if (c.tagName === 'OPTION' && (this.value == null || 'selected' in c.at)) this.value = c.at.value ?? c.textContent; } }); }, appendChild(c) { this.append(c); return c; }, prepend(...x) { kids.unshift(...x); }, replaceChildren(...x) { kids.length = 0; this.append(...x); }, remove() {},
-      getBoundingClientRect: () => ({ x: 0, y: 0, left: 0, top: 0, right: 600, bottom: 300, width: 600, height: 300 }), querySelectorAll: () => [], closest: () => null, matches: () => false, contains: () => false,
+      getBoundingClientRect: () => ({ x: 0, y: 0, left: 0, top: 0, right: 600, bottom: 300, width: 600, height: 300 }), querySelectorAll(s) { return find(this, s); }, querySelector(s) { return find(this, s)[0] ?? any; }, closest: () => null, matches: () => false, contains: () => false,
       get children() { return kids.filter(k => k && k.kids); }, get childNodes() { return kids; }, get firstChild() { return kids[0] ?? null; }, get textContent() { return kids.map(k => k && k.kids ? k.textContent : strip(k)).join(' '); }, set textContent(v) { kids.length = 0; kids.push(String(v)); }, get innerHTML() { return kids.join(''); }, set innerHTML(v) { kids.length = 0; kids.push(String(v)); }
     };
     if (base.tagName === 'CANVAS') {

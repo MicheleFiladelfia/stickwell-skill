@@ -99,7 +99,7 @@ function question(w, q0) {
   /* made again each time it is asked: try it 300 times, and say how often something goes wrong */
   const was = [new Set(errors), new Set(warnings)], seen = new Map(), shown = new Set(); let base;
   for (let k = 0; k < 300; k++) {
-    let v; try { v = q0.vary(RANDOM); } catch (e) { return err(w, 'vary fails: ' + e.message); }
+    let v; try { v = q0.vary(RANDOM); } catch (e) { errors.clear(); warnings.clear(); was[0].forEach(x => errors.add(x)); was[1].forEach(x => warnings.add(x)); return err(w, 'vary fails: ' + e.message); }
     const q = { ...q0, ...v }; shown.add(plain(q.q) + JSON.stringify([q.code, q.opts, q.items, q.order, q.fill, q.write])); errors.clear(); warnings.clear(); one(w, q, true, v);
     for (const [list, t] of [['E', errors], ['W', warnings]]) for (const m of t) { const key = list + m.replace(/-?[\d.]+/g, '#'); const e = seen.get(key) || { list, m, n: 0 }; e.n++; seen.set(key, e); }
   }

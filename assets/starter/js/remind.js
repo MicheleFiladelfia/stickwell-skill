@@ -48,7 +48,7 @@ function recallBox(it, { onDone = () => {}, extra = null, note = '' } = {}) {
     root.append(questionEl({ ...it.quiz, rid: it.id }, (ok, sure, helped) => { countSure(ok && !helped, sure); finish(gradeOf(ok, sure, helped)); }, { sure: S.set.sure }), row); put(extra);
     return root;
   }
-  root.append(el('p', { class: 'ask-q', html: md(it.q) }), row);
+  root.append(el('p', { class: 'ask-q', html: it.q ? md(it.q) : `A question from “${esc(it.lesson.title)}”. It comes with other numbers or another case each time.` }), row);
   if (inline(it)) {
     put(el('button', { class: 'btn sm primary', type: 'button', onclick: () => {
       row.before(answerEl(it));
@@ -194,7 +194,7 @@ function pageProgress(part) {
   const now = today(), st = studied(), T = S.set;
   /* memory, lesson by lesson */
   const rows = LANE_IDS.flatMap(k => inLane(k).map(l => {
-    const v = lessonStrength(l.id), due = itemsOf(l.id).filter(i => active(i) && dueOf(i.id) <= now).length, hs = headings(l).length, rd = (S.read[l.id] || []).length;
+    const v = lessonStrength(l.id), due = itemsOf(l.id).filter(i => active(i) && !cantDo(i.quiz) && dueOf(i.id) <= now).length, hs = headings(l).length, rd = (S.read[l.id] || []).length;
     const state = v == null && !S.learn[l.id] ? (rd ? `${rd} of ${hs} sections read` : S.seen[l.id] ? 'Opened' : 'Not started') : S.learn[l.id] === 0 ? 'Paused' : due ? `${due} due` : v == null ? 'Not asked yet' : 'Nothing due';
     return el('li', {}, el('a', { href: '#' + l.id + (S.pos[l.id] && !S.done[l.id] ? '/' + S.pos[l.id] : '') }, l.title, el('span', { class: 'mins' }, `${l.mins} min`)), v == null ? el('span', { class: 'meter' }) : meter(v, LANES[k].color), el('span', { class: 'st' }, state), v == null && !S.learn[l.id] ? el('span') : link('#review/' + l.id, 'Review', 'btn sm quiet'));
   }));

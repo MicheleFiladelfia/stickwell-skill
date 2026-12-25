@@ -2,7 +2,7 @@
    Everything that can come back is an “item”:
      c:LESSON:ID    a recall card               q:LESSON:ID    a question of a lesson quiz
      r:IDEA:n       an idea in one of its forms e:ID           something to explain in your own words
-     l:LESSON:LAB   a challenge in a simulation s:LESSON       a situation from real life
+     l:LESSON:LAB   a challenge in a simulation (:2, :3 for further ones) s:LESSON       a situation from real life
    For each item S.cards keeps { ivl, due, last, n, ok, miss, e, t }:
      ivl   days between the last answer and the next      due, last   day numbers
      n     answers given      ok, miss   right and wrong ones
@@ -27,7 +27,8 @@ LESSONS.forEach(l => {
   const add = (id, kind, sec, first, rest) => ITEMS.push({ id, kind, lesson: l, sec: 's-' + sec, secName: secName(l, sec), first, ...rest });
   l.cards.forEach(c => add(`c:${l.id}:${c.id}`, 'card', c.sec, 1, { q: c.q, a: c.a }));
   l.quiz.forEach((q, i) => add(`q:${l.id}:${q.id}`, 'quiz', q.sec, 2 + i % 3, { q: q.q, quiz: q }));
-  (l.challenges || []).forEach((c, i) => add(`l:${l.id}:${c.lab}`, 'lab', c.sec, 4 + i, { q: c.q, a: c.a, lab: c.lab }));
+  /* the first challenge of a simulation keeps the plain id, a second one gets its number */
+  const labs = {}; (l.challenges || []).forEach((c, i) => { const n = labs[c.lab] = (labs[c.lab] || 0) + 1; add(`l:${l.id}:${c.lab}${n > 1 ? ':' + n : ''}`, 'lab', c.sec, 4 + i, { q: c.q, a: c.a, lab: c.lab }); });
   if (l.situation) add('s:' + l.id, 'real', l.situation.sec, 6, { q: l.situation.q, a: l.situation.a });
   let k = 0;
   ROSETTA.forEach(r => r.forms.forEach((f, i) => {
@@ -66,12 +67,12 @@ function plan(c, g) {
   if (g === GUESS && !(c.doubt && days)) return { ...r, ivl: 1, due: now + 1, doubt: 1, back: Math.max(c.n ? c.ivl : 0, c.back || 1) };
   if (g === GUESS) { g = 1; r.doubt = 1; }                                             // right again on another day: it was not luck
   if (!c.ivl && !days) return { ...r, ivl: 1, due: now + 1 };                                   // right after a mistake: only tomorrow shows whether it stays
-  else if (!days && c.n) r.ivl = Math.max(1, c.due - now);                             // twice in a day teaches little: keep the date
+  else if (!days && c.n) return { ...r, ivl: Math.max(1, c.ivl), due: Math.max(now + 1, c.due) };      // twice in a day teaches little: keep the date
   else {
     // an answer before its date counts for the days that really passed, a late one earns a little extra
     const d = days < c.ivl ? days : c.ivl + (days - c.ivl) / 2, back = c.doubt ? Math.max((c.back || 0) + 1, Math.round((c.back || 0) * 1.2)) : c.back || 0;
     if (days) delete r.back;
-    r.ivl = g === 1 ? Math.max(c.ivl + (days < c.ivl ? 0 : 1), Math.round(d * 1.2)) : g === 2 ? Math.max(c.ivl + (days ? 1 : 0), Math.round(d * e)) : Math.max(c.ivl + 2, Math.round(d * e * 1.4));
+    r.ivl = g === 1 ? Math.max(c.ivl + (days < c.ivl ? 0 : 1), Math.round(d * 1.2)) : g === 2 ? Math.max(c.ivl + (days < c.ivl ? 0 : 1), Math.round(d * e)) : Math.max(c.ivl + (days < c.ivl ? 0 : 2), Math.round(d * e * 1.4));
     if ((g > 1 || c.doubt) && days) r.ivl = Math.max(r.ivl, back);
   }
   r.ivl = clamp(r.ivl, 1, 180);
@@ -104,7 +105,7 @@ function cover(it, c) {
 }
 function grade(id, g) {
   countDay(id); const before = stateOf(id), c = S.cards[id] = plan(before, g), it = ITEM.get(id);
-  if (g) { delete c.run; delete c.rest; if (g >= 2 && it && S.weak[secKey(it)] < today() && (it.kind === 'quiz' || !itemsOf(it.lesson.id).some(i => i.kind === 'quiz' && i.sec === it.sec))) delete S.weak[secKey(it)]; } else settleMiss(c, before);
+  if (g) { if (before.last < today()) { delete c.run; delete c.rest; } if (g >= 2 && it && S.weak[secKey(it)] < today() && (it.kind === 'quiz' || !itemsOf(it.lesson.id).some(i => i.kind === 'quiz' && i.sec === it.sec))) delete S.weak[secKey(it)]; } else settleMiss(c, before);
   delete c.wait; if (!g && it) itemsOf(it.lesson.id).forEach(i => { const o = S.cards[i.id]; if (i.sec === it.sec && o && o.wait) { o.due = Math.min(o.due, today() + 1); delete o.wait; } });
   if (g >= 2 && it) cover(it, c); save(); refreshCounts(); return c;
 }
@@ -113,7 +114,7 @@ function gradeQuiz(id, ok, sure, helped) {
   const before = S.cards[id], c = plan(stateOf(id), gradeOf(ok, sure, helped));
   if (!ok) c.due = today() + 1;                              // the pause stays 0: “missed last time”, first in line tomorrow
   else if (gradeOf(ok, sure, helped) > 1 && (!before || !before.n)) { c.ivl = 3; c.due = today() + 3; }
-  if (ok) { delete c.run; delete c.rest; }
+  if (ok && !(before && before.last >= today())) { delete c.run; delete c.rest; }       // right again minutes after a mistake does not end a row of misses
   countDay(id); if (!before || !before.n || before.last < today()) countSure(ok && !helped, sure);      // a retry minutes later says nothing about the feeling
   S.cards[id] = c; save(); refreshCounts(); return c;
 }
@@ -163,7 +164,7 @@ const lessonStrength = id => { if (!S.learn[id]) return null; const s = itemsOf(
 /* What the answers say about one goal, from the items of the sections that teach it:
    miss: something there is still wrong. holds: every quiz question (or a card, if there is none) was known again on a later day. due: it was, and fades. new: no proof yet */
 function goalState(l, secs) {
-  const its = itemsOf(l.id).filter(i => secs.includes(i.sec.slice(2)) && active(i)), cs = its.map(i => S.cards[i.id]), asked = its.filter(i => i.kind === 'quiz').map(i => S.cards[i.id]);
+  const its = itemsOf(l.id).filter(i => secs.includes(i.sec.slice(2)) && active(i) && !cantDo(i.quiz)), cs = its.map(i => S.cards[i.id]), asked = its.filter(i => i.kind === 'quiz').map(i => S.cards[i.id]);
   if (secs.some(s => S.weak[l.id + '/' + s]) || cs.some(c => c.n && !c.ivl || c.rest || c.back && c.miss && !c.doubt)) return 'miss';
   const kept = cs.filter(c => c.kept); return !kept.length || asked.some(c => !c.kept) ? 'new' : kept.some(c => !c.doubt && strength(c) >= .85) ? 'holds' : 'due';
 }

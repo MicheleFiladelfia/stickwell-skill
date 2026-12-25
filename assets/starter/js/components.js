@@ -428,13 +428,15 @@ function questionEl(q0, done, { sure = false } = {}) {
    “1,500” can be read in two ways, so both are returned and the right one counts. */
 function readNumber(text) {
   const one = t => {
-    const v = [parseFloat(t.replace(',', '.'))], m = t.match(/^[-+]?\d{1,3}(?:([.,])\d{3}(?!\d))(?:\1\d{3}(?!\d))*/);
+    const m = t.match(/^[-+]?[1-9]\d{0,2}(?:([.,])\d{3}(?!\d))(?:\1\d{3}(?!\d))*/), after = m && t[m[0].length];
+    /* two groups, or a second kind of sign behind them, leave one reading: 1,000,000 and 1,234.5 */
+    const v = m && (m[0].split(m[1]).length > 2 || /[.,]/.test(after || '') && after !== m[1]) ? [] : [parseFloat(t.replace(',', '.'))];
     if (m) v.push(parseFloat(m[0].split(m[1]).join('') + t.slice(m[0].length).replace(',', '.')));
     return v.filter(x => !isNaN(x));
   };
   /* “3 or 9” and “1 2” are two answers, so none */
   if (/\d[\s\u00a0]+(?!\d{3}(?!\d))\d|\d\s*(or|to|and|[-–—?])\s*\d/i.test(text.replace(/e[-−]\d/gi, ''))) return [];
-  const t = text.replace(/[\s\u00a0'’]/g, '').replace('−', '-'), f = t.match(/^([^/]+)\/([^/]+)$/);
+  const t = text.replace(/[\s\u00a0'’]/g, '').replace(/−/g, '-'), f = t.match(/^([^/]+)\/([^/]+)$/);
   return f ? one(f[1]).flatMap(a => one(f[2]).filter(b => b).map(b => a / b)) : one(t);
 }
 /* Put the lines in order: a tap adds a piece at the end, a tap on a placed line takes it back.
@@ -446,7 +448,7 @@ const see = x => { x.focus({ preventScroll: true }); x.scrollIntoView({ block: '
 function looksLikeCode(s) {
   const t = String(s ?? '');
   if (t.search(INERT) >= 0 || /\*\*[^*\n]+\*\*/.test(t)) return false;
-  return /[{}]\s*$|[\])'"\d];\s*$|^\s*\}|=>|::|!=|==|<=|>=|\+=|-=|^\s*[A-Za-z_][\w.\[\]]*\s*=(?!=)|[A-Za-z_]\w*\((?!s\))[^)]*\)|^\s{2,}\S/m.test(t)
+  return /[{}]\s*$|[\])'"\d];\s*$|^\s*\}|=>|::|!=|==|<=|>=|\+=|-=|^\s*[A-Za-z_][\w.\[\]]*\s*=(?!=)|(?:^|[\s=:(.])(?!(?:log|ln|exp|sin|cos|tan|max|min|lim)\()[a-z_]\w{2,}\((?!s\))[^)]*\)|^\s{2,}\S/m.test(t)
     || /^\s*(?:(?:for|while|if|elif)\b.*(?:[<>\[\]()]| in | True| False).*|(?:if|while)\s+(?:not\s+)?[\w.]+|else|try|finally|except\b[^:]*)\s*:\s*$|^\s*(?:return|import)\s+[\w.]+\s*$|^\s*(?:const|let|var)\s+[\w\[{].*=|^\s*(?:def|class)\s+\w+.*[:({]|^\s*#\s*(?:include|pragma)|\b(?:SELECT|INSERT INTO|DELETE FROM|UPDATE \w+ SET|CREATE TABLE|WHERE|GROUP BY|ORDER BY)\b/m.test(t);
 }
 function orderEl(q, box, finish, commit) {
@@ -786,7 +788,7 @@ function lineChart(host, get) {
     const W = Math.max(280, wrap.clientWidth), Hh = Math.min(340, Math.max(230, W * .46));
     const m = { l: 48, r: 14, t: 14, b: 42 };
     const xs = series.flatMap(s => s.pts.map(p => p[0])), x0 = Math.min(...xs), x1 = Math.max(...xs);
-    const top = ymax || Math.max(0, ...series.filter(s => !s.ref).flatMap(s => s.pts.map(p => p[1]))) * 1.1;      // when everything lies below zero, the zero line is the top
+    const own = Math.max(0, ...series.filter(s => !s.ref).flatMap(s => s.pts.map(p => p[1]))), refs = series.filter(s => s.ref).flatMap(s => s.pts.map(p => p[1])).filter(v => v <= own * 3), top = ymax || Math.max(own, ...refs) * 1.1;      // a limit above the curve is seen, unless it lies so high that the curve would vanish      // when everything lies below zero, the zero line is the top
     const low = Math.min(0, ...series.flatMap(s => s.pts.map(p => p[1]))) * 1.1, fx = /\b(year|date)s?\b/i.test(xl) && !/\b(after|since|from|of)\b/i.test(xl) ? v => String(+v.toFixed(2)) : fmt; const st = nice((top - low) / 4), X = v => m.l + (v - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = v => Hh - m.b - (v - low) / (top - low || 1) * (Hh - m.t - m.b);
     let h = '';
     for (let k = Math.ceil(low / st), v = k * st || 0; v <= top + 1e-9; v = ++k * st) h += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 8}" y="${Y(v) + 4.5}" text-anchor="end">${fmt(v)}</text>`;
