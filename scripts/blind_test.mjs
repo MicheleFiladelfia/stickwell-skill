@@ -11,7 +11,7 @@
    answers.txt has one line for each question:   3: B     and optionally   3: B ? the reason why it was hard */
 import fs from 'node:fs';
 import path from 'node:path';
-import { load, starterOnly, runCode, lines, kindsOf, tolerance } from './load.mjs';
+import { load, starterOnly, runCode, lines, kindsOf, tolerance, RULE } from './load.mjs';
 import { runExercise, normalizeLang } from '../assets/starter/local/code.mjs';
 
 const args = process.argv.slice(2), root = path.resolve(args[0] || '.'); starterOnly(root);
@@ -92,6 +92,19 @@ LESSONS.push(...CASES.map(c => ({ id: 'case-' + c.id, title: c.title, short: c.s
 const lesson = LESSONS.find(l => l.id === args[1]);
 if (!lesson) { LESSONS.forEach(l => { const p = parts(l); console.log(`${l.id}: ${p.length} parts, ${p.flatMap(x => x.qs).length} questions`); }); process.exit(args[1] ? 1 : 0); }
 const all = parts(lesson);
+/* what the lesson promises and what it says about the world, for somebody whose task is to find the exception */
+if (args[2] === '--refute') {
+  const said = [...(lesson.rules || []).map(r => [r.s, r.sec]), ...(lesson.claims || []).map(c => [c[0], c[1]])], has = new Set(said.map(([s]) => text(s)));
+  let sec = ''; const look = s => text(s).split(/(?<=[.!?])\s+(?=[A-Z“"(])/).forEach(x => { x = x.replace(/^[-\d.\s]+/, '').trim(); if (RULE.test(x) && !/\?$/.test(x) && !has.has(x)) { has.add(x); said.push([x, sec]); } });
+  lesson.blocks.forEach(b => { if (b.t === 'h') sec = b.id; else if (b.t !== 'ask') look(block(b)); }); sec = 'cards'; lesson.cards.forEach(c => look(c.a));
+  console.log(`Try to break each of these sentences of “${text(lesson.title)}”. You win when you find the case in which one is false, not when you agree.
+- Read the sentence alone and take it literally, as somebody would who follows it. What does it promise, and for which cases?
+- Where cases can be computed, write your own test from the sentence, run it over all of them, and do not look at the tests of the author in the files of the site.
+- Where they cannot, search for the exception: another country, year, size, edition, a study with the opposite result, an extreme value. Open the page that says it.
+- Is a condition missing, or so vague that two readers would apply it differently?
+For each number answer: BROKEN and the case; UNCLEAR and the two readings; or HOLDS and what you tried, in a few words. “Seems right” is no answer.\n`);
+  said.forEach(([s, at], i) => console.log(`${i + 1}. [${at}] ${text(s).replace(/\s+/g, ' ')}`)); process.exit(0);
+}
 if (args[2] === '--grade') {
   const given = new Map(fs.readFileSync(args[3], 'utf8').split('\n').map(x => x.match(/^[\s>*#-]*(?:question\s+|q)?(\d+)\s*(?:\*\*)?\s*[:.)]\s*(?:\*\*\s*)?([^]*?)\s*(?:\*\*)?\s*$/i)).filter(Boolean).map(m => [+m[1], m[2]]));
   if (!given.size) { console.log(`No answer found in ${args[3]}. One line for each question: the number, a colon, the answer, such as “3: B”.`); process.exit(1); }

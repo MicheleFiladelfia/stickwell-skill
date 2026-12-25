@@ -160,6 +160,8 @@ export async function source(url) {
 }
 /* for comparing: one kind of dash and quotation mark, no capitals */
 export const flat = t => t.normalize('NFKC').replace(/[‐‑‒–—−]/g, '-').replace(/[‘’]/g, "'").replace(/[“”«»]/g, '"').replace(/\s+/g, ' ').toLowerCase();
+/* Sentences that promise something for every case: one exception makes them false */
+export const RULE = /\b(always|never|whenever|as soon as|as long as|no matter|only (if|when)|if and only if|in (every|any|all) cases?|guarantees?|cannot|impossible|is enough|(wins?|draws?|loses?|works?|holds?|fails?) (if|when|from (any|every)))\b/i;
 /* The size that the letters of a drawing in a string have on a phone, for each size it uses */
 const pixels = v => { const m = String(v ?? '').match(/^\s*([\d.]+)\s*(px|pt|r?em)?/); return m ? m[1] * ({ em: 16, rem: 16, pt: 4 / 3 }[m[2]] || 1) : 0; };
 export function smallLetters(svg, w = 0) {

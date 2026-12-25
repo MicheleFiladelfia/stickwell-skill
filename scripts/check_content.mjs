@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { iconsFit } from './make_icons.mjs';
-import { load, starterOnly, outdated, runCode, runLab, lines, KINDS, kindsOf, tolerance, smallLetters, source, flat } from './load.mjs';
+import { load, starterOnly, outdated, runCode, runLab, lines, KINDS, kindsOf, tolerance, smallLetters, source, flat, RULE } from './load.mjs';
 import { runExercise, normalizeLang } from '../assets/starter/local/code.mjs';
 
 const args = process.argv.slice(2), root = path.resolve(args.find(a => !a.startsWith('--')) || '.');
@@ -226,7 +226,7 @@ function repeats(w, q, blocks) {
 }
 
 /* Every number that the learner reads in a lesson: 11,460  11\\,460  0.5  −3  6.02 × 10²³  1/8 */
-const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', NOT_SHOWN = new Set(['id', 't', 'sec', 'lab', 'lane', 'src', 'sums', 'more', 'claims', 'checked', 'second', 'still', 'mins', 'needs', 'w', 'h', 'tol']);
+const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹', NOT_SHOWN = new Set(['id', 't', 'sec', 'lab', 'lane', 'src', 'sums', 'more', 'claims', 'rules', 'checked', 'second', 'still', 'mins', 'needs', 'w', 'h', 'tol']);
 function shownText(v, k) {
   if (v && ['bars', 'lines'].includes(v.t)) return [madeText(v), v.cap, v.series ? v.series.map(s => Array.isArray(s[1]) ? s[1].flat() : '') : ''].flat(3).join('\n') + '\n';
   if (typeof v === 'string') return v + '\n';
@@ -290,6 +290,32 @@ function claimsOf(l, w) {
   const uniq = [...new Set(missing)]; if (uniq.length) warn(w, `${plural(uniq.length, 'statement looks', 'statements look')} like facts, and no claim covers them. Check them against a source and list them, or leave them out: ${uniq.slice(0, 6).map(s => `“${short(s, 70)}”`).join('; ')}${uniq.length > 6 ? `; and ${uniq.length - 6} more` : ''}`);
 }
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+
+/* ---------- rules: what the lesson promises for every case, tried on every case ----------
+   { s: the sentence as it stands in the lesson, sec, all: () => [cases], when: c => does it speak of this one?, then: c => does it hold?, show: c => 'the case in words' }
+   or, where nothing can be computed, { s, sec, tried: 'who looked for which exceptions, and what they found' }, or { s, sec, untested: 'why' }: then the page tells the learner */
+const tested = [], untested = [];
+function rulesOf(l, w) {
+  const list = l.rules || [], letters = s => plain(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), whole = letters(shownText([l, GLOSSARY.filter(g => g.lesson === l.id), l.blocks.filter(b => b.t === 'lab' && LABS[b.id]).map(b => [LABS[b.id].blurb, LABS[b.id].model])]));
+  if (!Array.isArray(list)) return err(w, 'rules is a list: rules: [{ s: \'the sentence\', sec, all, when, then, show }]');
+  list.forEach((r, i) => {
+    const at = `${w}, rule ${i + 1} “${short(r.s, 50)}”`; if (!r.s) return err(`${w}, rule ${i + 1}`, 'has no sentence (s)'); hasSec(at, w, r.sec);
+    if (!whole.includes(letters(r.s))) err(at, 'does not stand in the lesson in these words. Copy the sentence: what is tested has to be what the learner reads');
+    if (r.untested != null) { untested.push(`  ${l.id}: ${plain(r.s)} (${r.untested})`); if (count(r.untested) < 4) err(at, 'untested: say why nobody could test it'); return warn(at, 'nobody has tried to break it, and the page tells the learner'); }
+    if (r.tried != null) { if (count(r.tried) < 8) err(at, 'tried: say who looked for which exceptions, where, and what they found'); return; }
+    if (typeof r.all !== 'function' || typeof r.then !== 'function') return err(at, 'needs all: () => every case, and then: c => does the sentence hold? Where nothing can be computed: tried, or untested');
+    const say = c => { try { return r.show ? String(r.show(c)) : JSON.stringify(c); } catch (e) { return '?'; } }; let n = 0, out = 0, bad = 0, first, left; const began = Date.now();
+    try { for (const c of r.all()) { if (r.when && !r.when(c)) { out++; if (left === undefined || out % 997 === 0) left = c; continue; } n++; if (!r.then(c)) { bad++; if (first === undefined) first = c; } } } catch (e) { return err(at, `its test breaks: ${e.message}`); }
+    if (Date.now() - began > 15000) console.log(`${at}: its test took ${Math.round((Date.now() - began) / 1000)} seconds. Names such as Math are slow in here: take them into constants, compute tables once.`);
+    if (bad) err(at, `is false in ${bad} of ${n} cases, for example: ${say(first)}. Correct the sentence, wherever it stands, not the test`);
+    else if (!n) err(at, 'its test never meets a case of which the sentence speaks: it proves nothing');
+    else { tested.push(`  ${l.id}: “${short(r.s, 90)}” holds in ${n === 1 ? 'its only case' : `all ${n} cases`}.${out ? ` Its condition leaves out ${out}, such as ${say(left)}: does the sentence say so?` : ''}`); if (n < 5) warn(at, `tried on ${plural(n, 'case', 'cases')} only: is that every case, or the examples of the lesson?`); }
+  });
+  const known = [...list.map(r => stems(r.s || '')), ...(Array.isArray(l.claims) ? l.claims : []).map(c => stems(c[0] || ''))], open = new Set();
+  const look = v => [v].flat(9).filter(x => typeof x === 'string').flatMap(sentences).forEach(s => { if (!RULE.test(s) || /\?$/.test(s.trim())) return; if (/\b(usually|often|mostly|sometimes|some|rarely|almost)\b|^\W*(always|never)\b/i.test(s)) return; const st = stems(s); if (st.size > 2 && !known.some(k => [...k].filter(x => st.has(x)).length >= .5 * Math.min(k.size, st.size))) open.add(s); });
+  l.blocks.forEach(b => { if (['p', 'key', 'trap', 'ul', 'ol', 'form'].includes(b.t)) look(words(b)); if (b.t === 'ex') look(b.end); if (b.t === 'real') look(b.habit); }); look(l.cards.map(c => c.a)); look(l.idea);
+  if (open.size) warn(w, `${plural(open.size, 'sentence promises', 'sentences promise')} something for every case, and nobody has looked for the exception: ${[...open].slice(0, 6).map(s => `“${short(s, 80)}”`).join('; ')}${open.size > 6 ? `; and ${open.size - 6} more` : ''}. List them in rules with a test, or say what limits them`);
+}
 
 /* ---------- what moves: a lesson has a simulation or an animation, or says why not ---------- */
 const MOVES = /\b(increas|decreas|grow|shrink|rises?\b|falls?\b|faster|slower|over time|step by step|cycles?\b|spreads?\b|flows?\b|depends? on|proportional|feedback loop|then[^.]{3,60}then\b|chain of|leads? to|triggers?\b)/gi;
@@ -391,7 +417,7 @@ for (const l of LESSONS) {
   /* numbers in the text, recomputed: sums: [['what it is', 64, () => 80 / 125 * 100]] */
   const shown = l.sums ? numbersIn(shownText([l, EXPLAIN.filter(x => x.lesson === l.id)])) : [];
   (l.sums || []).forEach(([name, said, f]) => { if (!shown.some(x => Math.abs(x - Math.abs(said)) <= 1e-9 * Math.abs(said))) err(`${w}, sum “${name}”`, `${said} is nowhere in the texts of the lesson: is another number written there?`); const d = (String(said).split('.')[1] || '').length, v = f(); if (!(Math.abs(v - said) <= .5 * 10 ** -d * 1.0001)) err(`${w}, sum “${name}”`, `the text says ${said}, the computation gives ${v}`); });
-  claimsOf(l, w); movesOf(l, w);
+  claimsOf(l, w); rulesOf(l, w); movesOf(l, w);
   if (!(l.more || []).length) warn(w, 'no source or further reading (more)'); else l.more.forEach(m => { if (!/^https?:\/\//.test(m[1] || '') && !has(m[1] || '?')) err(w, `the source “${short(m[0])}” has no working address`); });
   const back = new Set([...l.quiz, ...l.cards].map(x => x.sec));
   l.goals.forEach(([g, ...ss]) => {
@@ -485,16 +511,17 @@ const wide = head.map((h, i) => Math.max(h.length, ...rows.map(r => String(r[i])
 console.log([head, ...rows].map(r => r.map((c, i) => String(c)[i ? 'padStart' : 'padEnd'](wide[i])).join('  ')).join('\n') + '\n');
 /* a warning that stays for a reason: a line of accepted-warnings.txt beside the site, “part of the warning  # why it stays” */
 const accepted = [root, path.dirname(root)].map(d => path.join(d, 'accepted-warnings.txt')).filter(f => fs.existsSync(f)).map(f => fs.readFileSync(f, 'utf8')).join('\n').split('\n').map(l => l.match(/^([^#].*?)\s+#\s*(\S.*)$/)).filter(Boolean).map(m => m[1]);
-const READER = /nobody but the author has checked the facts|nobody has opened its source/, LATER = /the course ends without a task|the course has no end/;
+const READER = /nobody but the author has checked the facts|nobody has opened its source|nobody has tried to break it/, LATER = /the course ends without a task|the course has no end/;
 const stays = [...warnings].filter(w => !READER.test(w) && accepted.some(a => w.includes(a)));      // a missing reader is no matter of taste: it stays visible, and does not make --strict fail
 stays.forEach(w => warnings.delete(w));
 errors.forEach(e => console.log('ERROR    ' + e));
 warnings.forEach(e => console.log('WARNING  ' + e));
 stays.forEach(e => console.log('ACCEPTED ' + e));
 if (quiet.length) console.log('\nWithout a simulation, by decision. Read each reason again:\n' + quiet.map(q => '  ' + q).join('\n') + '\n');
+if (tested.length) console.log('\nRules tried on every case. Read each one with its condition:\n' + tested.join('\n') + '\n'); if (untested.length) console.log('\nRules that nobody has tried to break. Tell the user:\n' + untested.join('\n') + '\n');
 const doubt = LESSONS.flatMap(l => (Array.isArray(l.claims) ? l.claims : []).filter(c => !c[2]).map(c => `  ${l.id}: ${plain(c[0])}`)); if (doubt.length) console.log('\nNot confirmed. Tell the user:\n' + doubt.join('\n') + '\n');
-const unverified = [...warnings].filter(w => /nobody but the author has checked the facts/.test(w)).length, shut = [...warnings].filter(w => /nobody has opened its source/.test(w)).length, later = [...warnings].filter(w => LATER.test(w)).length, otherWarns = warnings.size - unverified - shut - later;
+const unverified = [...warnings].filter(w => /nobody but the author has checked the facts/.test(w)).length, shut = [...warnings].filter(w => /nobody has opened its source|nobody has tried to break it/.test(w)).length, later = [...warnings].filter(w => LATER.test(w)).length, otherWarns = warnings.size - unverified - shut - later;
 if (errors.size || warnings.size) console.log('\nRepair the errors, and every warning that is serious or can be repaired, then run this again. One that stays needs a reason: a line in accepted-warnings.txt.');
-console.log(`${errors.size} errors, ${warnings.size} warnings${unverified || shut || later ? ` (${unverified} missing second reader, ${shut ? `${shut} source${shut > 1 ? 's' : ''} not opened, ` : ''}${later ? `${later} for the end of the course, ` : ''}${otherWarns} content/lab)` : ''}.`);
+console.log(`${errors.size} errors, ${warnings.size} warnings${unverified || shut || later ? ` (${unverified} missing second reader, ${shut ? `${shut} not opened or not tried, ` : ''}${later ? `${later} for the end of the course, ` : ''}${otherWarns} content/lab)` : ''}.`);
 if (unverified) console.log(`Tell the user: nobody but you has checked the facts${unverified > 1 ? ` of ${unverified} lessons` : ''}. Better: find a second reader (SKILL.md, section 7).`);
 process.exit(errors.size || (args.includes('--strict') && otherWarns) ? 1 : 0);      // a reader who cannot be had is no reason to fail, but it is said every time

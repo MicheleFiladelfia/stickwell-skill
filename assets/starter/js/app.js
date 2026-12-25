@@ -146,9 +146,9 @@ function pageLesson(l, sec) {
 
 /* Where each claim of the lesson comes from. What nobody could confirm says so */
 function sourcesOf(l) {
-  if (!(l.claims || []).length) return '';
+  const open = (l.rules || []).filter(r => r.untested != null); if (!(l.claims || []).length && !open.length) return '';
   return el('details', { class: 'sources claims' }, el('summary', {}, `Where the facts come from${l.checked ? `, checked on ${new Date(l.checked + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}`),
-    el('ul', {}, l.claims.map(([s, , from, url, said]) => el('li', {}, el('span', { html: md(s) + ' ' }), from ? [/^not opened/i.test(said || '') ? el('b', {}, 'Named, but not opened by the author: ') : '', url ? el('a', { href: url, target: '_blank', rel: 'noopener' }, from) : el('span', {}, `(${from})`)] : el('b', {}, `Not confirmed${said ? ': ' + said : '.'}`)))));
+    el('ul', {}, (l.claims || []).map(([s, , from, url, said]) => el('li', {}, el('span', { html: md(s) + ' ' }), from ? [/^not opened/i.test(said || '') ? el('b', {}, 'Named, but not opened by the author: ') : '', url ? el('a', { href: url, target: '_blank', rel: 'noopener' }, from) : el('span', {}, `(${from})`)] : el('b', {}, `Not confirmed${said ? ': ' + said : '.'}`))), open.map(r => el('li', {}, el('span', { html: md(r.s) + ' ' }), el('b', {}, `Not tested for exceptions: ${r.untested}`)))));
 }
 
 /* What the lesson is for */

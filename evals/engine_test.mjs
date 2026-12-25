@@ -3,6 +3,9 @@
    Each line is something that was wrong once. The pages themselves: scripts/browser_check.mjs assets/starter */
 import fs from 'node:fs';
 import vm from 'node:vm';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { load, runLab, smallLetters, tolerance } from '../scripts/load.mjs';
 
@@ -41,4 +44,7 @@ test('what a simulation says in each state can be read', () => { const s = load(
 test('a small number is not right by being small', () => { const s = load(new URL('.', root).pathname); for (const [x, ok, no] of [[1 / 250, 1 / 252, 1 / 200], [.015, .0153, .02], [1 / 3, .33, .36], [.1, .105, .12], [50, 51, 52], [.0875, .088, .09]]) { const t = s.ctx.slack(x); assert(Math.abs(ok - x) <= t && Math.abs(no - x) > t, String(x)); assert.equal(tolerance({ num: x, unit: 'm' }), t); } });
 test('a bracket stays with its formula', () => { assert.match(X.md('light ($a/b$), then'), /<span class="nb">\(<math.*<\/math>\),<\/span>/); assert.match(X.md('see (‹x›).'), /see \(<code/); });
 test('units of letters', () => { assert(Math.min(...smallLetters('<svg viewBox="0 0 360 300"><text font-size="1rem">x</text></svg>')) > 13); });
+test('a rule is tried on every case, a sentence that promises too much is found', () => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sw-')); fs.cpSync(new URL('.', root).pathname, dir, { recursive: true }); const f = path.join(dir, 'js/content/01-base-rates.js'), was = fs.readFileSync(f, 'utf8'), out = more => { fs.writeFileSync(f, was.replace("    H('Low prevalence'", "    P('A square of a whole number is always even.'),\n    H('Low prevalence'").replace('  quiz: [', more + '\n  quiz: [')); return spawnSync(process.execPath, [new URL('../scripts/check_content.mjs', import.meta.url).pathname, dir], { encoding: 'utf8' }).stdout; };
+  const rule = (s, rest) => `  rules: [{ s: '${s}', sec: 'count', ${rest} }],`, all = 'all: () => [1, 2, 3, 4, 5, 6, 7, 8], then: c => c * c % 2 === 0, show: c => `the number ${c}`';
+  assert.match(out(''), /promises something for every case/); assert.match(out(rule('A square of a whole number is always even.', all)), /is false in 4 of 8 cases, for example: the number 1/); assert.match(out(rule('A square of a whole number is always even.', all + ', when: c => c % 2 === 0')), /holds in all 4 cases\. Its condition leaves out 4/); assert.match(out(rule('A square of a whole number is always even.', all + ', when: c => c > 9')), /it proves nothing/); assert.match(out(rule('Squares are even.', all)), /does not stand in the lesson/); });
 console.log(process.exitCode ? 'Some tests failed.' : `${n} tests passed.`);
