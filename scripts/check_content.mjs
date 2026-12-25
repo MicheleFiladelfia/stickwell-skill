@@ -420,7 +420,7 @@ if (args.includes('--links')) {
   const letters = new Map(), bare = x => { if (!letters.has(x)) letters.set(x, x.replace(/[^\p{L}\p{N}]+/gu, '')); return letters.get(x); };      // spaces, signs and raised numbers come out differently on every page: letters and digits decide
   await Promise.all(urls.map(async u => { const r = await source(u); if (r.gone) err(where(u), `${u} does not exist (${r.status})`); else if (r.ok) { ok++; if (r.text) pages.set(u, flat(r.text)); } else unsure.push(`${u} (${r.status})`); }));
   for (const c of claims.filter(c => /^https?:/.test(c.u || ''))) {
-    const t = pages.get(c.u), at = `${c.l}, claim “${short(c.s, 50)}”`; if (!t || t.length < 1500) { shut.add(c.u); continue; } read++;      // a page of a few words builds itself in the browser, or asks for a login
+    const t = pages.get(c.u), at = `${c.l}, claim “${short(c.s, 50)}”`; if (!t || t.length < (/doi\.org|pubmed/.test(c.u) ? 200 : 1500)) { shut.add(c.u); continue; } read++;      // a page of a few words builds itself in the browser, or asks for a login
     const quotes = [...c.said.matchAll(/[“"]([^“”"]{8,})[”"]/g)].map(m => m[1]), lost = quotes.filter(q => flat(q).split(/\s*(?:…|\.\.\.|\[[^\]]*\])\s*/).map(x => x.replace(/^[\s.,;:]+|[\s.,;:]+$/g, '')).some(x => bare(x) && !bare(t).includes(bare(x))));
     if (lost.length) warn(at, `the page does not contain the words “${lost[0].slice(0, 80)}”: open ${c.u} again and copy the sentence, or correct the claim`);
     const nums = numbersIn(t), gone = lost.length || quotes.length ? [] : numbersIn(plain(c.s).replace(/\b[A-Z][A-Za-z]*-?\d+\S*/g, ' ')).filter(x => (x > 12 || x % 1) && !nums.some(y => Math.abs(x - y) <= 1e-9 * Math.abs(x)));
@@ -456,7 +456,7 @@ const wide = head.map((h, i) => Math.max(h.length, ...rows.map(r => String(r[i])
 console.log([head, ...rows].map(r => r.map((c, i) => String(c)[i ? 'padStart' : 'padEnd'](wide[i])).join('  ')).join('\n') + '\n');
 /* a warning that stays for a reason: a line of accepted-warnings.txt beside the site, “part of the warning  # why it stays” */
 const accepted = [root, path.dirname(root)].map(d => path.join(d, 'accepted-warnings.txt')).filter(f => fs.existsSync(f)).map(f => fs.readFileSync(f, 'utf8')).join('\n').split('\n').map(l => l.match(/^([^#].*?)\s+#\s*(\S.*)$/)).filter(Boolean).map(m => m[1]);
-const stays = [...warnings].filter(w => accepted.some(a => w.includes(a)));
+const stays = [...warnings].filter(w => !/nobody but the author has checked the facts/.test(w) && accepted.some(a => w.includes(a)));      // a missing reader is no matter of taste: it stays visible, and does not make --strict fail
 stays.forEach(w => warnings.delete(w));
 errors.forEach(e => console.log('ERROR    ' + e));
 warnings.forEach(e => console.log('WARNING  ' + e));

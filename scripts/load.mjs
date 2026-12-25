@@ -135,12 +135,19 @@ export async function pdfText(bytes) {
 /* The text behind an address, a page or a PDF: { ok, status, gone, text } */
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '-', mdash: '-', minus: '-', rsquo: "'", lsquo: "'", ldquo: '"', rdquo: '"', hellip: '…' };
 const htmlText = h => h.replace(/<(script|style|noscript)\b[^]*?<\/\1>/gi, ' ').replace(/<\/?(?:a|b|i|em|strong|span|sup|sub|abbr|mark|u|small|font|cite|q)\b[^>]*>/gi, '').replace(/<[^>]+>/g, ' ').replace(/&#(x?)([\da-f]+);/gi, (_, x, n) => { try { return String.fromCodePoint(parseInt(n, x ? 16 : 10)); } catch (e) { return ' '; } }).replace(/&([a-z]+);/gi, (m, n) => ENT[n.toLowerCase()] ?? ' ');
+const nap = ms => new Promise(r => setTimeout(r, ms)), turn = new Map();
+/* one request at a time for each server, a short pause between them, and a second try when it says “too many” */
+const polite = (url, more = {}) => { const h = new URL(url).host, mine = (turn.get(h) || Promise.resolve()).then(async () => { for (let k = 0; ; k++) { const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(25000), headers: { 'user-agent': 'Mozilla/5.0 (link check)', ...more } }); await nap(350); if (r.status !== 429 || k > 1) return r; await nap(1500 * (k + 1)); } }); turn.set(h, mine.catch(() => {})); return mine; };
 export async function source(url) {
+  const pm = /^https?:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/(\d+)/.exec(url), doi = /^https?:\/\/(?:dx\.)?doi\.org\/(10\..+)$/.exec(url); let out;
   try {
-    const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(25000), headers: { 'user-agent': 'Mozilla/5.0 (link check)' } }), type = r.headers.get('content-type') || ''; if (!r.ok) return { ok: false, status: r.status, gone: r.status === 404 || r.status === 410, text: '' };
-    let text = ''; if (/pdf/.test(type) || /\.pdf($|\?)/i.test(url) && !/html/.test(type)) { const b = Buffer.from(await r.arrayBuffer()); if (b.length < 4e7) text = await pdfText(b); } else if (/html|text|xml/.test(type)) text = htmlText(await r.text());
-    return { ok: true, status: r.status, text: text.replace(/\s+/g, ' ') };
-  } catch (e) { return { ok: false, status: e.cause?.code || e.name, text: '' }; }
+    /* PubMed gives its abstracts to programs at another address */
+    const r = await polite(pm ? `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=${pm[1]}&rettype=abstract&retmode=text` : url), type = r.headers.get('content-type') || ''; if (!r.ok) out = { ok: false, status: r.status, gone: r.status === 404 || r.status === 410, text: '' };
+    else { let text = ''; if (/pdf/.test(type) || /\.pdf($|\?)/i.test(url) && !/html/.test(type)) { const b = Buffer.from(await r.arrayBuffer()); if (b.length < 4e7) text = await pdfText(b); } else if (/html|text|xml/.test(type)) text = htmlText(await r.text()); out = { ok: true, status: r.status, text: text.replace(/\s+/g, ' ') }; }
+  } catch (e) { out = { ok: false, status: e.cause?.code || e.name, text: '' }; }
+  /* a publisher that turns programs away: the abstract of the same work, from the open catalogue OpenAlex */
+  if (doi && !out.gone && out.text.length < 1500) try { const w = await (await polite('https://api.openalex.org/works/doi:' + doi[1])).json(), words = []; Object.entries(w.abstract_inverted_index || {}).forEach(([x, at]) => at.forEach(k => { words[k] = x; })); if (words.length > 40) out = { ok: true, status: out.status, abstract: true, text: `${w.title}. ${words.join(' ')}` }; } catch (e) {}
+  return out;
 }
 /* for comparing: one kind of dash and quotation mark, no capitals */
 export const flat = t => t.normalize('NFKC').replace(/[‐‑‒–—−]/g, '-').replace(/[‘’]/g, "'").replace(/[“”«»]/g, '"').replace(/\s+/g, ' ').toLowerCase();
