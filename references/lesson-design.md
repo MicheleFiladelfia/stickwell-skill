@@ -193,7 +193,7 @@ For data charts, follow the dataviz skill if it is available.
 
 **Cases** combine lessons: one after every three or four, and one at the end. A situation as it arrives in practice (measurements, a complaint, a wrong suspicion), then three to five decisions that build on each other. Prefer **progressive evidence**: after step 1, step 2 reveals the updated measurement, outcome, or next symptom that exposes a deeper layer of the problem, rather than asking four static questions on an unchanging paragraph. Do not name the lesson: recognising it is the exercise. Close with what to take from it.
 
-**REAL**: two or three real applications in every lesson, and one habit to take from them. They come after the learner has used the idea: in the section where it fits, or at the end.
+**REAL**: two or three real applications in every lesson (one, if only one holds), and one habit to take from them. They come after the learner has used the idea: in the section where it fits, or at the end.
 
 - **Real**: a person, firm, authority, place or product with a name, and a date or a figure. “Companies use this to optimise” is none. An invented scenario is none either, however likely: it goes into a question or a case.
 - **An application** that belongs to the question of this learner: what they did with exactly this idea, and what came of it. Not where the topic “plays a role”. Use the terms and, where there are any, the numbers of the lesson, so that the learner recognises the step they have just taken.

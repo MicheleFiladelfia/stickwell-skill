@@ -166,7 +166,7 @@ function one(w, q, varied, fresh) {
       if (good.error) err(w, 'the solution does not run: ' + good.error); else good.out.forEach((o, i) => { if (!o.ok) err(w, `the solution fails the test ${q.tests[i][0]}: it gives ${o.got}`); });
       if (!start.error && start.out.every(o => o.ok)) err(w, 'the starting code already passes every test');
     } else {
-      if (varied) err(w, 'vary on non-JS make exercises is not supported by the local runner');
+      if (varied) err(w, 'vary works only for make in JavaScript: for another language write several make questions, or use write with vary');
       const key = `${w}|${lang}|${q.solution}`;
       if (!codeSeen.has(key)) { codeSeen.add(key); codeChecks.push({ w, q, lang }); }
     }
@@ -207,7 +207,7 @@ function shownText(v, k) {
 }
 const WORDS = 'zero one two three four five six seven eight nine ten eleven twelve'.split(' ');
 function numbersIn(s) {
-  const t = s.replace(new RegExp(`\\b(${WORDS.join('|')})\\b`, 'gi'), x => ` ${WORDS.indexOf(x.toLowerCase())} `).replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, x => '^' + [...x].map(c => c === '⁻' ? '-' : SUP.indexOf(c)).join('')).replace(/<sup>/g, '^').replace(/<[^>]*>/g, ' ').replace(/−/g, '-')
+  const t = s.replace(new RegExp(`\\b(${WORDS.join('|')})\\b`, 'gi'), x => ` ${WORDS.indexOf(x.toLowerCase())} `).replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, x => '^' + [...x].map(c => c === '⁻' ? '-' : SUP.indexOf(c)).join('')).replace(/<sup>/g, '^').replace(/<\/?(?:p|br|b|i|em|strong|span|sup|sub|div|ul|ol|li|a|table|thead|tbody|tr|td|th|code|small|kbd|mark|h[1-6])(?=[\s/>])[^>]*>/g, ' ').replace(/−/g, '-')
     .replace(/(\d)(?:\{,\}|\\,|,|[\u00a0\u2009\u202f ])(?=\d{3}(?!\d))/g, '$1'), out = [];
   for (const m of t.matchAll(/(\d*\.?\d+)\s*(?:×|·|\\times|\\cdot)\s*10\^\{?(-?\d+)/g)) out.push(+m[1] * 10 ** +m[2]);
   for (const m of t.matchAll(/(\d+)\s*\/\s*(\d+)|\\frac\{(\d+)\}\{(\d+)\}/g)) out.push((m[1] ?? m[3]) / (m[2] ?? m[4]));
@@ -353,7 +353,7 @@ for (const l of LESSONS) {
   const back = new Set([...l.quiz, ...l.cards].map(x => x.sec));
   l.goals.forEach(([g, ...ss]) => {
     if (!ss.some(s => back.has(s))) warn(w, `the goal “${short(g, 40)}” never comes back: no quiz question or card from “${ss.join('”, “')}”`);
-    else if (/^(write|draft|compose|formulate|word)\b/i.test(g) && !l.quiz.some(q => ss.includes(q.sec) && (q.write != null || q.make))) warn(w, `the goal “${short(g, 40)}” is about writing, but nothing in the quiz makes the learner write: a “your turn” is asked once, only quiz questions return. Use write or make, with vary`);
+    else if (/^(write|draft|compose|formulate|word)\b/i.test(g) && !l.quiz.some(q => ss.includes(q.sec) && (q.write != null || q.make))) warn(w, `the goal “${short(g, 40)}” is about writing, but nothing in the quiz makes the learner write: a “your turn” is asked once, only quiz questions return. Use write with vary, or make (with vary in JavaScript only)`);
   });
   /* a method practised once and never asked again: the calculation of a “your turn” whose section has no calculation in the quiz */
   { let sec = ''; const once = new Set(), calcSecs = new Set(); for (const b of l.blocks) { if (b.t === 'h' && b.id) sec = b.id; if (b.t === 'ask' && b.q.num != null && sec) { calcSecs.add(sec); if (b.tag && !l.quiz.some(q => q.sec === sec && (q.num != null || q.vary))) once.add(sec); } } for (const q of l.quiz) if (q.num != null && q.sec) calcSecs.add(q.sec); for (const s of once) warn(`${w}, ${s}`, 'its “your turn” is a calculation, but no quiz question of this section asks for one, so the method never returns: add one with vary'); if (n.ex < 2 && calcSecs.size >= 3) warn(w, `only ${n.ex} worked example for ${calcSecs.size} calculation sections: give each distinct method its own worked example`); }

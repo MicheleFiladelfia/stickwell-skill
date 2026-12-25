@@ -92,7 +92,10 @@ export function runLab({ ctx }, id) {
   const host = node('div'), run = (what, f) => { try { f(); const now = frames; frames = []; now.forEach(g => g(0)); const m = host.textContent.match(/.{0,20}\b(NaN|undefined|Infinity)\b.{0,20}/); if (m) bad.add(`shows “${m[0].trim()}” ${what}`); } catch (e) { bad.add(`breaks ${what}: ${e.name}: ${e.message}`); } };
   const send = (e, type) => e.dispatchEvent({ type, target: e, currentTarget: e, preventDefault() {}, stopPropagation() {} });
   run('when it opens', () => ctx.LAB_TO_RUN(id, host));
+  /* a control that another one has replaced is no longer on the page */
+  const onPage = (n, e) => n === e || !!n?.kids?.some(k => onPage(k, e));
   if (!bad.size) for (const e of [...made]) {
+    if (!onPage(host, e)) continue;
     const label = e.at['aria-label'] || 'a control';
     if (e.at.type === 'range') {
       const old = e.value, states = [];
