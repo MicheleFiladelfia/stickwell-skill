@@ -11,7 +11,7 @@ Ask for its date, form, minutes and points, what is allowed, past papers, and wh
 
 ```js
 EXAMS.push({ id: 'mock', title: 'Practice exam', mins: 90, note: 'No books. A calculator is allowed.', tasks: [
-  { q: 'Find all keys of R(A, B, C) with A → B and B → C, and show the closures.', pts: 6, points: [['computes the closure of A', 3], ['says why no other key exists', 3]], solution: '…', at: [['keys', 'closure']] } ] });   // also story: [blocks], code. at: what to read again
+  { q: 'Price 80, cost 50 a unit, fixed costs 6000: find the break-even quantity and show each step.', pts: 6, points: [['computes the margin per unit', 3], ['divides the fixed costs by it', 3]], solution: '…', at: [['breakeven', 'margin']] } ] });   // also story: [blocks], code. at: what to read again
 ```
 
 The learner enters the date in the settings. Then everything comes once more in the last days, and the page makes a plan by day.

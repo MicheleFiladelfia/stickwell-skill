@@ -92,7 +92,7 @@ function figure(w, f) {
   if (!f.alt) err(w, 'the figure has no alt: say in words what it shows, for people who cannot see it');
   if (f.src && /^https?:/.test(f.src)) warn(w, 'the picture is on another server: copy it into the site'); else if (f.src && !has(f.src)) err(w, `the picture ${f.src} does not exist`);
   if (f.src && !(f.w && f.h)) warn(w, 'the picture has no w and h: the text jumps when it loads');
-  if (f.svg) { const px = Math.min(Infinity, ...smallLetters(f.svg)); if (px < 10) warn(w, `letters of about ${px.toFixed(1)} pixels on a phone: 11 or more, which is font-size = viewBox width / 30`); if (!/viewBox=/.test(f.svg)) err(w, 'the drawing has no viewBox, so it does not scale'); if (/(fill|stroke)\s*[=:]\s*["']?\s*(#[\da-f]{3,8}|black|white)\b/i.test(f.svg)) warn(w, 'the drawing has fixed colours, which vanish in the dark theme: use var(--ink), var(--rule), var(--t0) and so on. A thing that keeps its colour, such as a chess piece, gets a name of its own in css/theme.css'); }
+  if (f.svg) { const px = Math.min(Infinity, ...smallLetters(f.svg)); if (px < 10) warn(w, `letters of about ${px.toFixed(1)} pixels on a phone: 11 or more, which is font-size = viewBox width / 30`); if (!/viewBox=/.test(f.svg)) err(w, 'the drawing has no viewBox, so it does not scale'); if (/(fill|stroke)\s*[=:]\s*["']?\s*(#[\da-f]{3,8}|black|white)\b/i.test(f.svg)) warn(w, 'the drawing has fixed colours, which vanish in the dark theme: use var(--ink), var(--rule), var(--t0) and so on. A thing that keeps its colour, such as a flag, gets a name of its own in css/theme.css'); }
 }
 
 /* ---------- questions ---------- */

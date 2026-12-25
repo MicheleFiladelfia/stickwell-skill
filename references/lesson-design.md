@@ -2,9 +2,11 @@
 
 How a lesson explains, asks and shows. Names in capitals (EX, YOU, LAB…) are blocks: [starter.md](starter.md) has their formats. The checker (`check_content.mjs`) knows many more rules than this page and says them when one is broken: here stands what it cannot see.
 
+Contents: 1. First the explanation · 2. A section · 3. The words · 4. Worked examples · 5. Questions · 6. Simulations · 7. Outside the page · 8. What comes back
+
 ## 1. First the explanation
 
-Before questions, simulations and claims, write what you would tell this learner at a whiteboard: the idea, why it holds, and each method as steps that work for every case, not only for the one in the example, from the first move to the last. Where no short list covers every case, a habit that usually works, with its exception, beats a gap and beats a list of twelve conditions. The rest serves it.
+Before questions, simulations and claims, write what you would tell this learner at a whiteboard: the idea, why it holds, and each method as steps that work for every case, not only for the one in the example, from the first move to the last. Where no short list covers every case, a habit that usually works, with its exception, beats a gap and beats a list of twelve conditions. Everything else in the lesson serves this explanation.
 
 Then the lists that hold the lesson together:
 
@@ -33,17 +35,17 @@ Not every section needs all seven. After 200 words at most, the learner does som
 - **Short.** Start with the point. One statement per sentence. No announcements, evaluations (“crucial”), stories beside the point. Read once more and cut again: a first draft usually loses a third without losing information.
 - **What brevity must not remove:** definitions, the meaning and unit of each symbol, conditions, the basis of a question.
 - **Exact.** The terms of the field, always the same one for the same thing, defined at first use in one sentence, and in the glossary. An analogy may introduce a mechanism, never replace it, and it says where it fails.
-- **For this learner.** Somebody who bakes at home needs to know that warm dough rises faster, not to count moles. One name less is worth more than one definition more.
+- **For this learner.** Somebody who bakes at home needs to know that warm dough rises faster, not to count moles. One term fewer is worth more than one more definition.
 - **Human.** “You”, active verbs, what you would say to a colleague. No slogans, no enthusiasm on demand.
 - **From the case to the rule**, not the reverse. Numbers instead of adjectives: “6.1 s instead of 0.65 s”.
-- **A rule says when it holds.** “Beside the pawn” that can be read in two ways is two rules. The condition stands in the same sentence, not three paragraphs later.
-- One quantity has one value. Where sources differ, say so beside the second number, and say what each one measures: in coins or in what they buy, per day or per year, of whom.
+- **A rule says when it holds.** “Take the tax off the total” that can be read in two ways is two rules. The condition stands in the same sentence, not three paragraphs later.
+- One quantity has one value. Where sources differ, say so beside the second number, and say what each one measures: gross or net, per day or per year, of whom.
 - **No spoilers.** Headings, goals and short descriptions are visible from the start: they name the question (“Low prevalence”), not the result.
 
 | | |
 |---|---|
 | Wordy | “Load balancing is a crucial concept in parallel computing that plays a key role in achieving optimal performance.” |
-| Simplified | “Some workers finish early and get bored.” |
+| Too simple | “Some workers finish early and get bored.” |
 | Right | “All threads wait at the barrier for the slowest one: the running time is the maximum of their times, not the mean.” |
 
 ## 4. Worked examples
@@ -69,9 +71,9 @@ Not every section needs all seven. After 200 words at most, the learner does som
 | write a query, a clause, an explanation, a decision with its reason | `write` |
 | write a piece of a program | `make`: [code.md](code.md) |
 
-- **Options.** Each wrong one is what somebody really believes, in their words, as long and as careful as the right one. It survives the crudest shortcut: “the largest”, “the one in front of the pawn”. Words such as “never” or “completely” in the wrong ones give them away. Ask about a situation, not a definition.
+- **Options.** Each wrong one is what somebody really believes, in their words, as long and as careful as the right one. It survives the crudest shortcut: “the largest”, “the one that repeats a word of the heading”. Words such as “never” or “completely” in the wrong ones give them away. Ask about a situation, not a definition.
 - **Sorting.** Cases that look alike and differ in the point that matters. The case does not name the criterion.
-- **Numbers.** Compute what the typical mistakes give: those values get their own feedback. Ask for the quantity itself (“Which shutter speed?”).
+- **Numbers.** Compute what the typical mistakes give: those values get their own feedback. Ask for the quantity itself (“Which resistor?”).
 - **Not too easy.** Three questions in a quiz of eight need more than one step, contain a number that does not matter, or ask what cannot be decided from what is given. If a reader gets everything right and could have done so without the lesson, the quiz proves nothing.
 - **Other cases than the text.** The quiz asks its ideas with other stories and numbers. For every method, and for the two ideas that matter most, let `vary` choose the case: in the review the learner then meets the idea again, not the wording.
 - **Show what will be seen.** What the learner will have before their eyes, a board, a screen, a dial, a page, stands in the question as a drawing (`fig`), not as a description in notation.
@@ -111,7 +113,7 @@ One or two sentences, no blame, no cheering. A hint asks the question that leads
 
 ## 7. Outside the page
 
-**REAL**, in every lesson, after the learner has used the idea: two or three cases (one, if only one holds) in which a named person, firm, authority or place did something with exactly this idea, and what came of it. From different fields, one of them a failure if there is one. Search first and write afterwards. The maker’s own story is not enough. The `habit` at the end is asked for in the quiz, in a new case.
+**REAL**, in every lesson, after the learner has used the idea: two or three cases (one, if only one holds) in which a named person, firm, authority or place did something with exactly this idea, and what came of it. From different fields, one of them a failure if there is one. Search first and write afterwards. The maker’s own story is not enough, and a failure that names somebody needs a reliable source that states it as fact. The `habit` at the end is asked for in the quiz, in a new case.
 
 **TRY**, always in the last lesson: the learner’s own material, program or instrument. *Predict, Run, Investigate, Modify, Make.* An expected result is a claim too: from a source or from your own run.
 

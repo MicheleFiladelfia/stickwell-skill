@@ -2,6 +2,8 @@
 
 `assets/starter` is plain HTML, CSS and JavaScript: no build step, no dependencies, nothing loaded from other servers. It opens with a double click.
 
+Contents: 1. Start a site · 2. A lesson (with rules and claims) · 3. Blocks · 4. Questions · 5. Shared material · 6. Simulations
+
 ## 1. Start a site
 
 `cp -R <skill>/assets/starter <new-folder>`, then:
@@ -43,15 +45,16 @@ addLesson({
 
 ```js
 rules: [
-  { s: 'A king on one of the two squares in front of the pawn holds the draw.', sec: 'defend',   // the sentence, copied from the lesson
-    all: () => positions(), when: c => c.rank <= 5, then: c => !wins(c),                         // every case; does the sentence speak of it?; does it hold?
-    show: c => `White K${c.w}, pawn ${c.p}, Black K${c.b}` },
-  { s: 'Raise the ISO last.', sec: 'order', tried: 'second reader: night sports and concerts, where the photographers cited start from the ISO; the text now says so' },
-  { s: 'Usually step forward on the other side when he steps aside.', sec: 'win', all, when, then, show, mostly: .9 },              // a habit: the share in which it holds, and a sentence that says so
-  { s: '…', sec: '…', untested: 'why nobody could try' } ]                                       // the page tells the learner
+  { s: 'A year that divides by 4 but not by 100 is a leap year.', sec: 'leap',                 // the sentence, copied from the lesson
+    all: () => years, when: y => y % 4 === 0 && y % 100 !== 0, then: y => isLeap(y),            // every case; does the sentence speak of it?; does it hold?
+    show: y => `the year ${y}` },
+  { s: 'A year that divides by 4 is usually a leap year.', sec: 'leap',                         // a habit: the share in which it holds, and a sentence that says so
+    all: () => years, when: y => y % 4 === 0, then: y => isLeap(y), show: y => `the year ${y}`, mostly: .9 },
+  { s: 'Put what you want in the first line of a complaint.', sec: 'open', tried: 'second reader: looked for advice that says otherwise …; the text now says when' },
+  { s: '…', sec: '…', untested: 'why nobody could try' } ]                                      // the page tells the learner
 ```
 
-`all` returns every case, not the examples of the lesson. `when` may exclude only what the sentence itself excludes: the checker prints how many cases it leaves out, and one of them. If a rule turns out false, correct the sentence, never the test. A solver or a table that several rules or a simulation need goes into a file of its own in `js/`, loaded before the lessons.
+Here `years` and `isLeap` are your own (a list of the years, and the calendar’s full rule). `all` returns every case, not the examples of the lesson. `when` may exclude only what the sentence itself excludes: the checker prints how many cases it leaves out, and one of them. If a rule turns out false, correct the sentence, never the test. A solver or a table that several rules or a simulation need goes into a file of its own in `js/`, loaded before the lessons.
 
 **Claims.** One line for each statement about the world. A book needs no address, but its page. The fifth place quotes the words that carry the claim, in “…”, copied from the page that you opened: `--links` looks for them there. A source that you know of but could not open: begin the fifth place with “Not opened”, and the page says so. A statement that nobody could confirm: `['statement', 'section', '', '', 'where you looked']`, and the text says “not confirmed” beside it. What you computed yourself is no claim: it goes into `calc`, `sums`, `rules` or `model`. The learner can read the list: no private material in it when the site is public.
 
@@ -121,6 +124,7 @@ LABS.loan = SLIDERS({ title, lesson, blurb, model,
 
 - **Helpers:** `el(tag, attributes, …children)`, also for `svg`; `sliderEl(label, { min, max, step, value, set, show })`; `selectEl(label, [[value, text], …], value, set)`; `segEl([[value, text], …], value, set, label)`; `kpis([[number, label], …])`; `lineChart(host, () => ({ series, xl, yl, ymax, label, mark }))`; `playEl(n, i => { draw step i; return 'what happens now'; }, { label, show, ms })`; `ganttEl`, `traceEl` (formats above their code in `components.js`); `fmt`, `clamp`, `shuffle`, `TC(i)`. `onLeave(f)` stops timers.
 - The sentence that says what the state means: `el('div', { class: 'verdict', role: 'status', html: md('**Balanced.** …') })`, with `good`, `bad` or `warn`. `--labs` prints what a simulation says in each state.
+- **One `LAB` of an id in a lesson.** For a second view of the same model, register a second simulation.
 - **One scope.** All scripts share it: helpers go inside `mount` or a block `{ … }`, or a name such as `line` or `pick` collides with the engine and nothing loads.
 - **For the phone first.** A drawing shrinks to about 310 pixels, and its letters with it: a `viewBox` about 360 wide, letters of 13 to 15. Two parts side by side: `el('div', { class: 'split' }, visual, panel)`.
 - `mount` gets `{ hero: true }` on the home page. The model is a pure function, apart from the drawing, so that Node can test it.

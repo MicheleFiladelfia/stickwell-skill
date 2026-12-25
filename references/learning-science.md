@@ -24,7 +24,7 @@ Contents
 
 ## 1. Recall beats rereading
 
-Taking a test on something strengthens it more than reading it again. After five minutes rereading looked better; after two days and after a week the tested group remembered much more, although the rereaders felt more confident [1]. A meta-analysis found practice tests better than restudying and than every other comparison [2], and a meta-analysis of classroom quizzing confirms these benefits generalize to authentic courses ($g = 0.50$) [47]. The benefit is larger when the answer is produced than when it is recognised [3], consistent with the generation effect across 86 studies ($d = 0.40$): producing an answer or completing a structure beats passively reading it [48]†. It also extends to questions that need inference [4].
+Taking a test on something strengthens it more than reading it again. After five minutes rereading looked better; after two days and after a week the tested group remembered much more, although the rereaders felt more confident [1]. A meta-analysis found practice tests better than restudying and than every other comparison [2], and a meta-analysis of classroom quizzing confirms these benefits generalize to authentic courses (g = 0.50) [47]. The benefit is larger when the answer is produced than when it is recognised [3], consistent with the generation effect across 86 studies (d = 0.40): producing an answer or completing a structure beats passively reading it [48]. It also extends to questions that need inference [4].
 
 **Do.** Put questions inside the text, at the end of each lesson, and in the review. Mix the kinds: type a number, order the steps, click the line, sort cases, write a function, say it aloud. Multiple choice is fine for decisions and misconceptions, but should not be the only kind.
 
@@ -66,7 +66,7 @@ Beginners learn more from studying a solved problem than from solving one withou
 
 ## 6. Let them explain
 
-Prompting learners to explain something to themselves helps (g = 0.55) [19]. Preparing to teach ($g = 0.35$) and actually teaching ($g = 0.56$) also raise deep and delayed learning, with larger gains when the teaching is interactive (responding to questions) than one-way [49]. Both fit into a broader review of eight generative learning strategies—self-testing, self-explaining, teaching, drawing, mapping, summarizing, imagining, and enacting—that help by making learners select, organize, and integrate information [50].
+Prompting learners to explain something to themselves helps (g = 0.55) [19]. Preparing to teach (g = 0.35) and actually teaching (g = 0.56) also raise deep and delayed learning, with larger gains when the teaching is interactive (responding to questions) than one-way [49]. Both fit into a broader review of eight generative learning strategies—self-testing, self-explaining, teaching, drawing, mapping, summarizing, imagining, and enacting—that help by making learners select, organize, and integrate information [50].
 
 **Do.** After the main idea of a lesson, ask for an explanation “to a friend”, then show one good answer and the points it touches, to tick. Ask why and when, not what. Where an AI tutor is connected, let it ask follow-up questions so the explanation becomes a dialogue.
 
@@ -96,16 +96,16 @@ New material passes through a working memory that holds very little [28]. Search
 
 **Do.**
 - Put the explanation next to what it explains: labels in the drawing, notes beside the lines of code (g = 0.63 for integrated layouts [29]).
-- Use signaling (visual cues linking key words, equations, and diagram parts): across 103 studies ($N = 12{,}201$), cues raised retention ($g = 0.53$) and transfer ($g = 0.33$) and reduced cognitive load regardless of prior knowledge [51].
+- Use signaling (visual cues linking key words, equations, and diagram parts): across 103 studies (N = 12,201), cues raised retention (g = 0.53) and transfer (g = 0.33) and reduced cognitive load regardless of prior knowledge [51].
 - Cut the material into pieces that the learner opens at their own speed [30].
 - Leave out what is interesting and beside the point: jokes, decorative pictures, anecdotes. They cost learning [31].
 - Name every symbol where it is used, with its unit. One idea per section. One colour per thing, everywhere.
 
-A meta-meta-analysis of 29 reviews (1,189 studies, $N = 78{,}177$) confirms these multimedia principles matter most when the material is complex and the pace is fixed; on simple, self-paced material the layout difference shrinks [52].
+A meta-meta-analysis of 29 reviews (1,189 studies, N = 78,177) confirms these multimedia principles matter most when the material is complex and the pace is fixed; on simple, self-paced material the layout difference shrinks [52].
 
 ## 10. From the concrete case to the rule, and contrasting cases
 
-Begin with a concrete case and move towards the general form step by step, so that the symbols have something to stand for [32]. Comparing cases side by side outperforms studying single or sequential cases across 57 experiments ($d = 0.50$) [53]. Aligning the shared structure of two cases—analogical encoding—helps learners transfer the principle to new situations [54], and inspecting contrasting cases *before* the explanation (“a time for telling”) prepares them to notice the exact distinctions the rule names [55].
+Begin with a concrete case and move towards the general form step by step, so that the symbols have something to stand for [32]. Comparing cases side by side outperforms studying single or sequential cases across 57 experiments (d = 0.50) [53]. Aligning the shared structure of two cases—analogical encoding—helps learners transfer the principle to new situations [54], and inspecting contrasting cases *before* the explanation (“a time for telling”) prepares them to notice the exact distinctions the rule names [55].
 
 **Do.** “A program runs for 100 seconds, 20 of them cannot be split” comes before S(p) = 1 / (f + (1 − f)/p). Put two contrasting cases side by side (before and after, or working and broken) before stating the general rule. Then come back from the rule to a new case.
 
@@ -113,7 +113,7 @@ Begin with a concrete case and move towards the general form step by step, so th
 
 ## 11. Refute misconceptions directly
 
-Standard expository text often leaves false intuitions intact. A meta-analysis of 44 between-subjects comparisons ($n = 3{,}869$) found **refutation texts** improve learning over alternative texts ($g = 0.41$) [56]: they state the common misconception explicitly, refute it, and give the causal explanation that replaces it.
+Standard expository text often leaves false intuitions intact. A meta-analysis of 44 between-subjects comparisons (n = 3,869) found **refutation texts** improve learning over alternative texts (g = 0.41) [56]: they state the common misconception explicitly, refute it, and give the causal explanation that replaces it.
 
 **Do.** Write every `TRAP` block and every wrong-answer explanation as a mini refutation text: name the belief, show why it fails on a concrete case, and state the rule that holds instead.
 

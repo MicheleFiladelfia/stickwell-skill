@@ -2,6 +2,8 @@
 
 For whoever changes the interface or the review, or has to test without a browser that a script can start. To build a site you need none of it.
 
+Contents: 1. Files · 2. The review · 3. When you change or extend the interface · 4. Testing without `check.mjs`
+
 ## 1. Files
 
 | File | What it holds |
