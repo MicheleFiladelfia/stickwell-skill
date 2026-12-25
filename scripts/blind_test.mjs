@@ -20,7 +20,7 @@ const { SITE, LESSONS, CASES, EXAMS, LABS, EXPLAIN, INERT, plain, RUNNER, madeTe
 /* the same order on every run, so that A means the same thing when the answers are graded */
 const seeded = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
 const tools = key => { const r = seeded(key), pick = a => a[Math.floor(r() * a.length)]; return { int: (a, b) => a + Math.floor(r() * (b - a + 1)), pick, shuffle: a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; } }; };
-const text = s => String(s ?? '').replace(INERT, (_, code, tex) => code != null ? '`' + code + '`' : '$' + tex.replace(/\\hue\{?\d\}?/g, '') + '$').replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, '$1').replace(/\{[#a-z0-9:-]+\|([^}]+)\}/g, '$1').replace(/<[^>]+>/g, ' ');
+const text = s => String(s ?? '').replace(INERT, (_, code, tex) => code != null ? '`' + code + '`' : '$' + tex.replace(/\\hue\{?\d\}?/g, '') + '$').replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, '$1').replace(/\{[#a-z0-9:-]+\|([^}]+)\}/g, '$1').replace(/<\/?[a-z][^>]*>/gi, ' ');
 const numbered = code => '```\n' + lines(code).map((l, i) => `${String(i + 1).padStart(3)}  ${l}`).join('\n') + '\n```';
 const L = i => String.fromCharCode(65 + i);
 

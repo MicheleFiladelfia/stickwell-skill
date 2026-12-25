@@ -36,7 +36,7 @@ const emptyState = () => ({
   exams: {},                              // practice exams: best result in percent
   days: {},                               // answers given on each day
   own: {},                                // what the learner wrote: { q, t, d } question, text, day
-  notes: {},                              // problems that the learner noted: { q, k, t, a, l, s, d } question, kind, words, their answer, lesson, section, day
+  notes: {},                              // problems that the learner noted: { q, k, t, a, l, s, d, f } question, kind, words, their answer, lesson, section, day, day of the correction it already knew
   regroup: 0,                             // day on which the review was put in order after a break
   rev: { d: 0, n: 0 },                    // how much of the portion of day d is done
   sure: { y: [0, 0], n: [0, 0] },         // answers given when sure (y) and not sure (n): [right, all]
@@ -44,8 +44,18 @@ const emptyState = () => ({
   plan: {},                               // the study plan for an exam (see memory.js)
   set: { nudge: 'normal', daily: 20, time: '18:30', cal: 'daily', calHas: false, sure: true, exam: '', mins: 45, wish: '' }      // exam: its date, 2027-01-28, or '' without one
 });
-const readState = k => { try { const o = JSON.parse(localStorage.getItem(k)); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (e) { return null; } };
-function fillState(o) { const f = emptyState(), r = Object.assign(emptyState(), o); ['rem', 'set', 'look'].forEach(k => { r[k] = Object.assign(f[k], r[k]); }); return r; }
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const readState = k => { try { const o = JSON.parse(localStorage.getItem(k)); return isObj(o) && (o.cards === undefined || isObj(o.cards)) ? o : null; } catch (e) { return null; } };
+/* a part that is damaged starts empty, the others stay: one bad entry never costs the whole site */
+function fillState(o) {
+  const r = emptyState();
+  for (const [k, v] of Object.entries(o)) if (isObj(r[k])) { if (isObj(v)) Object.assign(r[k], v); } else if (v != null) r[k] = v;
+  for (const k of ['y', 'n']) if (!Array.isArray(r.sure[k])) r.sure[k] = [0, 0];
+  for (const [id, c] of Object.entries(r.cards)) if (!isObj(c) || ![c.due, c.last, c.ivl].every(Number.isFinite)) delete r.cards[id];
+  for (const k of ['own', 'notes']) for (const id in r[k]) if (!isObj(r[k][id])) delete r[k][id];
+  for (const id in r.read) if (!Array.isArray(r.read[id])) delete r.read[id];
+  return r;
+}
 const S = fillState(readState(KEY) || readState(BACKUP) || {});
 let saveOK = true, onSaveProblem = () => {}, saves = 0;       // saves: what was worked out from the state is old after each one
 function save() {
@@ -73,7 +83,7 @@ function repair(s) {
   if (s.rev.d > now) s.rev = { d: 0, n: 0 }; if (s.regroup > now) s.regroup = 0; if (s.rem.at > Date.now()) s.rem.at = 0;
 }
 /* Where we are: the parts of the address after #. A damaged one leads home */
-const hashParts = () => { try { return decodeURIComponent(location.hash.slice(1)).split('/'); } catch (e) { return ['']; } };
+const hashParts = () => { try { return location.hash.slice(1).split('/').map(decodeURIComponent); } catch (e) { return ['']; } };
 const today = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5); };
 repair(S);
 
@@ -210,7 +220,7 @@ function md(s) {
 /* A text of several lines, such as a model solution: the lines stay */
 const mdLines = s => md(s).replace(/\n+/g, '<br>');
 /* The same text without markup, for titles, labels and the search */
-const plain = s => { const kept = []; return String(s ?? '').replace(/(`|‹[^›]*›|\$[^$\n]+\$)|(^|[^\w*])\*(?![\s*),;])([^*\n]*?[^\s*(,])\*(?![\w*])/g, (m, kept, a, b) => kept ?? a + b).replace(INERT, (_, code, tex) => '\u0001' + (kept.push(code ?? tex.replace(/\\hue\{?\d\}?(?:\{([^{}]*)\})?/g, '$1').replace(/\\(?:text|math[a-z]+)\{([^{}]*)\}/g, '$1').replace(/\s*\\mid\s*/g, ' | ').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2').replace(/\\(?:cdot|times)\b/g, '·').replace(/\\[,;! ]/g, ' ').replace(/\\([a-zA-Z]+)/g, '$1').replace(/[{}\\]/g, '')) - 1) + '\u0002').replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, '$1').replace(/\{[#a-z0-9:-]+\|([^}]+)\}/g, '$1').replace(/\*\*|<[^>]*>/g, '').replace(/\u0001(\d+)\u0002/g, (_, k) => kept[k]); };      // <div> in code is text, <b> around it is not
+const plain = s => { const kept = []; return String(s ?? '').replace(/(`|‹[^›]*›|\$[^$\n]+\$)|(^|[^\w*])\*(?![\s*),;])([^*\n]*?[^\s*(,])\*(?![\w*])/g, (m, kept, a, b) => kept ?? a + b).replace(INERT, (_, code, tex) => '\u0001' + (kept.push(code ?? tex.replace(/\\hue\{?\d\}?(?:\{([^{}]*)\})?/g, '$1').replace(/\\(?:text|math[a-z]+)\{([^{}]*)\}/g, '$1').replace(/\s*\\mid\s*/g, ' | ').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2').replace(/\\(?:cdot|times)\b/g, '·').replace(/\\[,;! ]/g, ' ').replace(/\\([a-zA-Z]+)/g, '$1').replace(/[{}\\]/g, '')) - 1) + '\u0002').replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, '$1').replace(/\{[#a-z0-9:-]+\|([^}]+)\}/g, '$1').replace(/\*\*|<\/?[a-z][^>]*>/gi, '').replace(/\u0001(\d+)\u0002/g, (_, k) => kept[k]); };      // <div> in code is text, <b> around it is not
 const frac = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;
 
 /* ---------- code highlighting, one line at a time: comments, strings, numbers, SITE.code.keywords, SITE.code.types ---------- */

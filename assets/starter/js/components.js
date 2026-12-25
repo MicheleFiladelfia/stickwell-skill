@@ -304,7 +304,8 @@ function noteEl(about, text = 'Something wrong with this question?', secs) {
   const ask = el('button', { class: 'link-btn small', type: 'button', onclick: () => {
     const kinds = secs ? NOTE_TEXT : NOTE_KINDS, kind = selectEl('What is wrong?', kinds.map(k => [k, k]), kinds[0], () => {}), where = secs && selectEl('Where?', secs, secs[0][0], () => {}), t = el('textarea', { class: 'inp', rows: 2, maxlength: 1000, 'aria-label': 'In your words', placeholder: 'In your words, if you like.' });
     box.replaceChildren(where || '', kind, t, el('div', { class: 'row' }, el('button', { class: 'btn sm', type: 'button', onclick: () => {
-      const o = about(where && $('select', where).value); S.notes[o.id] = { q: plain(o.q).slice(0, 600), k: $('select', kind).value, t: t.value.trim(), a: plain(o.a || '').slice(0, 400), l: o.l || '', s: o.s || '', d: today() }; save();
+      const o = about(where && $('select', where).value), f = fixedDay(ITEM.get(o.id)); let id = o.id; if (/^[nt]:/.test(id)) for (let k = 2; S.notes[id]; k++) id = `${o.id}:${k}`;      // a section, or two questions that begin alike, can have several
+      S.notes[id] = { q: plain(o.q).slice(0, 600), k: $('select', kind).value, t: t.value.trim(), a: plain(o.a || '').slice(0, 400), l: o.l || '', s: o.s || '', d: today(), ...(f ? { f } : {}) }; save();
       box.replaceChildren(el('p', { class: 'small', role: 'status', tabindex: -1 }, 'Noted. ', el('a', { href: '#progress/notes' }, 'Your notes'), ' become one report for whoever makes this site.')); $('p', box).focus({ preventScroll: true });
     } }, 'Save the note'), el('button', { class: 'btn sm quiet', type: 'button', onclick: () => shut(true) }, 'Cancel'))); $('select', box).focus({ preventScroll: true });
   } }, text);
@@ -394,7 +395,7 @@ function questionEl(q0, done, { sure = false } = {}) {
     const words = s => same(s).split(' ').length, longest = Math.max(...[q.text, ...(q.also || [])].map(words)), msg = el('p', { class: 'small msg', role: 'status' }); let told = q.exact;
     /* “neap tides” for “neap”: whoever writes more than was asked for hears it once, before it counts */
     const near = (a, b) => { if (a === b || Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0; while (a[i] && a[i] === b[i]) i++; while (j < Math.min(a.length, b.length) - i && a.at(-1 - j) === b.at(-1 - j)) j++; return Math.max(a.length, b.length) - i - j === 1; };      // one letter apart
-    const settle = conf => { if (answered) return; const v = same(inp.value); if (!v) return inp.focus(); if (!told && [q.text, ...(q.also || [])].some(x => near(same(x), v)) && ![q.text, ...(q.also || []), ...(q.no || []).map(x => x[0])].some(x => same(x) === v)) { told = true; msg.textContent = 'Check the spelling once more.'; return inp.focus(); } if (!told && words(v) > longest && !(q.no || []).some(([x]) => same(x) === v)) { told = true; msg.textContent = longest === 1 ? 'One word is enough. Shorten it, or send it as it is.' : `${longest} words are enough. Shorten it, or send it as it is.`; return inp.focus(); } msg.remove(); inp.disabled = true; row.remove(); const ok = [q.text, ...(q.also || [])].some(x => same(x) === v); finish(ok, ok ? '' : [(q.no || []).find(([x]) => same(x) === v)?.[1], `The answer is **${q.text}**.`].filter(Boolean).join(' '), conf); };
+    const settle = conf => { if (answered) return; const v = same(inp.value); if (!v) return inp.focus(); if (!told && [q.text, ...(q.also || [])].some(x => near(same(x), v)) && ![q.text, ...(q.also || []), ...(q.no || []).map(x => x[0])].some(x => same(x) === v)) { told = true; msg.textContent = 'Check the spelling once more.'; return inp.focus(); } if (!told && words(v) > longest && !(q.no || []).some(([x]) => same(x) === v)) { told = true; msg.textContent = longest === 1 ? 'One word is enough. Shorten it, or send it as it is.' : `${longest} words are enough. Shorten it, or send it as it is.`; return inp.focus(); } msg.remove(); inp.disabled = true; row.remove(); const ok = [q.text, ...(q.also || [])].some(x => same(x) === v); finish(ok, ok ? '' : [(q.no || []).find(([x]) => same(x) === v)?.[1], `The answer is **${esc(q.text)}**.`].filter(Boolean).join(' '), conf); };
     const row = commit(settle); if (q.code) box.append(codeEl(q.code, '', q.prose));
     box.append(el('form', { class: 'nline', onsubmit: e => { e.preventDefault(); if (sure && inp.value.trim()) $('button', row)?.focus(); else settle(); } }, inp, row), msg);
   } else if (q.num != null) {
@@ -431,19 +432,17 @@ function questionEl(q0, done, { sure = false } = {}) {
   box.append(...[hint, why].filter(Boolean));
   return box;
 }
-/* What a typed number can mean: “0,31” and “0.31”, “30,000” and “30 000”, and simple fractions such as “5/16”.
-   “1,500” can be read in two ways, so both are returned and the right one counts. */
+/* What a typed number can mean: “0,31” and “0.31”, “30,000” and “30 000”, simple fractions such as “5/16”, “3 × 10^8”.
+   “1,500” can be read in two ways, so both are returned and the right one counts. A unit behind it is fine.
+   “15 + 3”, “3 or 9” and “1 2” are no number yet: nothing comes back, and the learner is asked again. */
 function readNumber(text) {
   const one = t => {
-    const m = t.match(/^[-+]?[1-9]\d{0,2}(?:([.,])\d{3}(?!\d))(?:\1\d{3}(?!\d))*/), after = m && t[m[0].length];
-    /* two groups, or a second kind of sign behind them, leave one reading: 1,000,000 and 1,234.5 */
-    const v = m && (m[0].split(m[1]).length > 2 || /[.,]/.test(after || '') && after !== m[1]) ? [] : [parseFloat(t.replace(',', '.'))];
-    if (m) v.push(parseFloat(m[0].split(m[1]).join('') + t.slice(m[0].length).replace(',', '.')));
-    return v.filter(x => !isNaN(x));
+    const m = t.match(/^[$€£≈~]?([-+]?)(\d[\d.,]*|[.,]\d+)(e[-+]?\d+)?(.*)$/i); if (!m || !/^([\p{L}%‰°µ][\p{L}%°²³^\/.()-]*\d?)?$/u.test(m[4]) || /^[x]\d/i.test(m[4])) return [];
+    const b = m[2].replace(/[.,]$/, ''), g = b.match(/^([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*)((?!\2)[.,]\d+)?$/), out = /^\d*([.,]\d+)?$/.test(b) ? [b.replace(',', '.')] : []; if (g) out.push(g[1].split(g[2]).join('') + (g[3] || '').replace(',', '.'));
+    return out.map(x => Number(m[1] + x + (m[3] || ''))).filter(Number.isFinite);
   };
-  /* “3 or 9” and “1 2” are two answers, so none */
   if (/\d[\s\u00a0]+(?!\d{3}(?!\d))\d|\d\s*(or|to|and|[-–—?])\s*\d/i.test(text.replace(/e[-−]\d/gi, ''))) return [];
-  const t = text.replace(/[\s\u00a0'’]/g, '').replace(/−/g, '-'), f = t.match(/^([^/]+)\/([^/]+)$/);
+  const t = text.replace(/[\s\u00a0'’]/g, '').replace(/[−⁻]/g, '-').replace(/[⁰¹²³⁴-⁹]+/g, (s, at, all) => /10-?$/.test(all.slice(0, at)) ? [...s].map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('') : s).replace(/(\d)[x×·*]10\^?(-?\d+)/i, '$1e$2').replace(/^([-+]?)10\^(-?\d+)/, '$11e$2'), f = t.match(/^([^/]+)\/([-+]?[\d.,][^/]*)$/);
   return f ? one(f[1]).flatMap(a => one(f[2]).filter(b => b).map(b => a / b)) : one(t);
 }
 /* Put the lines in order: a tap adds a piece at the end, a tap on a placed line takes it back.
@@ -614,11 +613,11 @@ function makeEl(q, box, finish) {
       const s = ed.selectionStart, en = ed.selectionEnd, v = ed.value;
       if (!e.shiftKey && s === en) { ed.setRangeText(tab, s, en, 'end'); }
       else {
-        const lineStart = v.lastIndexOf('\n', s - 1) + 1;
-        const block = v.slice(lineStart, en);
+        const lineStart = s ? v.lastIndexOf('\n', s - 1) + 1 : 0, lineEnd = s < en ? en : v.indexOf('\n', s) < 0 ? v.length : v.indexOf('\n', s);
+        const block = v.slice(lineStart, lineEnd);
         const lines = block.split('\n').map(l => e.shiftKey ? l.replace(new RegExp(`^ {1,${tab.length}}`), '') : tab + l);
         const next = lines.join('\n');
-        ed.setRangeText(next, lineStart, en, 'select');
+        ed.setRangeText(next, lineStart, lineEnd, 'select'); if (s === en) ed.selectionStart = ed.selectionEnd = Math.max(lineStart, s - block.length + next.length);
       }
       ed.dispatchEvent(new Event('input'));
       return;

@@ -117,7 +117,7 @@ export function runLab({ ctx }, id) {
     } else if (e.tagName === 'BUTTON' && e.on.click && e.disabled !== true && !/\bseg\b/.test(classesOf(e.parentNode || {at: {}, classList: ''}))) run(`after “${(e.textContent || label).trim().slice(0, 30)}”`, () => e.click());
   }
   /* letters on a phone: the drawing shrinks to about 310 pixels, and its letters with it */
-  const tiny = new Set(), letters = (n, w) => { if (!n || !n.kids) return; const box = n.tagName === 'SVG' && +String(n.at.viewBox || '').trim().split(/[\s,]+/)[2]; if (box) w = box; if (w && n.tagName === 'TEXT') { const f = parseFloat(n.at['font-size'] ?? n.style.fontSize ?? (String(n.at.style || '').match(/font-size:\s*([\d.]+)/) || [])[1]); if (f) tiny.add(f * Math.min(1, 310 / w)); } n.kids.forEach(k => typeof k === 'string' ? smallLetters(k, w).forEach(x => tiny.add(x)) : letters(k, w)); };
+  const tiny = new Set(), letters = (n, w) => { if (!n || !n.kids) return; const box = n.tagName === 'SVG' && +String(n.at.viewBox || '').trim().split(/[\s,]+/)[2]; if (box) w = box; if (w && n.tagName === 'TEXT') { const said = v => typeof v === 'string' || typeof v === 'number' ? String(v) : '', f = pixels(said(n.at['font-size']) || said(n.style.fontSize) || (`${said(n.at.style)};${said(n.style.cssText)}`.match(/font-size:\s*([\d.]+\w*)/) || [])[1]); if (f) tiny.add(f * Math.min(1, 310 / w)); } n.kids.forEach(k => typeof k === 'string' ? smallLetters(k, w).forEach(x => tiny.add(x)) : letters(k, w)); };
   letters(host, 0); const least = Math.min(Infinity, ...tiny); if (least < 10) warns.add(`letters of about ${least.toFixed(1)} pixels on a phone: make the drawing narrower (viewBox about 360 wide, parts under each other) or the letters larger. 11 pixels or more: font-size = viewBox width / 28`);
   for (const [k, [o, v]] of Object.entries(was)) if (v === undefined) delete o[k]; else o[k] = v;
   return { errors: [...bad].slice(0, 5), warnings: [...warns].slice(0, 5) };
@@ -152,9 +152,10 @@ export async function source(url) {
 /* for comparing: one kind of dash and quotation mark, no capitals */
 export const flat = t => t.normalize('NFKC').replace(/[‐‑‒–—−]/g, '-').replace(/[‘’]/g, "'").replace(/[“”«»]/g, '"').replace(/\s+/g, ' ').toLowerCase();
 /* The size that the letters of a drawing in a string have on a phone, for each size it uses */
+const pixels = v => { const m = String(v ?? '').match(/^\s*([\d.]+)\s*(px|pt|r?em)?/); return m ? m[1] * ({ em: 16, rem: 16, pt: 4 / 3 }[m[2]] || 1) : 0; };
 export function smallLetters(svg, w = 0) {
   const box = +(String(svg).match(/viewBox="[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)/) || [])[1] || w; if (!box) return [];
-  return [...String(svg).matchAll(/<(?:text|tspan|g)\b[^>]*?font-size\s*[=:]\s*["']?\s*([\d.]+)/g)].map(m => +m[1] * Math.min(1, 310 / box));
+  return [...String(svg).matchAll(/<(?:text|tspan|g)\b[^>]*?font-size\s*[=:]\s*["']?\s*([\d.]+(?:[a-z]+|%)?)/g)].filter(m => !/%/.test(m[1])).map(m => pixels(m[1]) * Math.min(1, 310 / box));
 }
 /* Runs an exercise in which the learner writes code, as the page does it, with a limit of 3 seconds */
 export function runCode(RUNNER, code, tests, setup) {

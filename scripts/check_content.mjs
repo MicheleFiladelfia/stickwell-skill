@@ -113,13 +113,22 @@ function versions(w, q0) {
   const t = v => plain(String(v ?? '')).replace(/\s+/g, ' '); console.log(`\n${w}`);
   for (let k = 0; k < 4; k++) { const q = { ...q0, ...q0.vary(RANDOM) }, no = (Array.isArray(q.no) ? q.no.flat() : Object.values(q.no || {})).filter(x => typeof x === 'string' && x); console.log([`  ${k + 1}. ${t(q.q)}`, q.opts && '     options: ' + q.opts.map(t).join(' | '), q.items && '     cases: ' + q.items.map(i => t(i[0])).join(' | '), q.num != null && `     answer: ${+q.num.toFixed(3)} ${q.unit || ''}`, '     why: ' + t(q.why), no.length && '     no: ' + no.map(t).join(' / ')].filter(Boolean).join('\n')); }
 }
+/* a sound is a file, or a function that plays it: called once with an audio context that accepts everything */
+function sound(at, s, name = 'Listen') {
+  if (typeof s === 'string') { if (!has(s)) err(at, `the sound ${s} does not exist`); return; }
+  if (typeof s !== 'function') return err(at, `the sound “${name}” is neither a file nor a function (ctx, t) => …`);
+  const any = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : any, set: () => true, apply: () => any }); try { s(any, 0); } catch (e) { err(at, `the sound “${name}” fails: ${e.message}`); }
+}
+const sounds = (at, b) => !Array.isArray(b.list) || !b.list.length || b.list.some(x => !Array.isArray(x) || !x[0] || !x[1]) ? err(at, "SOUND([[name, 'audio/x.mp3' or (ctx, t) => …], …], what to listen for)") : b.list.forEach(([n, s]) => sound(at, s, n));
+const english = !has('index.html') || /<html[^>]*\blang="?en/i.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
 function one(w, q, varied, fresh) {
   const no = q.no || (q.opts || q.num != null || q.text != null || q.spots ? [] : {});
   wordy(w, [q.q, q.why, q.hint, q.opts, Array.isArray(no) ? no.flat() : Object.values(no), q.sort ? q.items.flat() : []].flat());
   texts(w, varied ? { ...q, vary: null } : []);
   if (!q.q) err(w, 'has no question');
   if (!q.why) err(w, 'does not explain the answer (why)');
-  if (varied) { const m = plain([q.q, q.why, q.opts, Object.values(no)].flat(3).filter(x => typeof x === 'string').join(' ')).match(/(?:^|[^\d.,/])1 (?!(?:is|was|has|less|plus|minus|times|as|always|this|its|series|does|gives|makes|means|says|class|process|pass|across|versus|vs)\b)[a-z]{3,}s\b/); if (m) warn(w, `“${m[0].trim()}”: the plural is wrong for one`); }
+  /* “1 books”, but not “Test 1 finds”, “1 axis” or another language */
+  if (varied && english) for (const m of plain([q.q, q.why, q.opts, Object.values(no)].flat(3).filter(x => typeof x === 'string').join(' ')).matchAll(/(?:^|[^\d.,/])(?<![\p{Lu}][\p{L}-]*\s)1 (?!(?:is|was|has|less|plus|minus|times|as|always|this|its|series|species|means|news|lens|does|gives|makes|says|gets|takes|needs|costs|finds|shows|stays|across|versus|vs)\b)([a-z]{3,}s)\b/gu)) if (!/(ss|is|us|as)$/.test(m[1]) && !/\b(test|step|option|case|group|player|machine|box|day|week|lesson|task|item|line|row|page|figure|table|version|sample|trial|number|type|level|stage|part|question|example|server|process|node|person|worker) $/i.test(plain(m.input.slice(0, m.index + 1)))) { warn(w, `“1 ${m[1]}”: the plural is wrong for one`); break; }
   const kinds = kindsOf(q);
   if (kinds.length !== 1) return err(w, `needs exactly one of ${KINDS.join(', ')} (found: ${kinds.join(', ') || 'none'})`);
   const mute = list => { const t = list.filter(x => !no[x]); if (t.length) warn(w, `no feedback for ${t.map(x => `“${short(x, 30)}”`).join(', ')} (no: { 'the wrong piece': 'why not' })`); };
@@ -140,7 +149,7 @@ function one(w, q, varied, fresh) {
   }
   if (q.spots) { figure(w, q.fig); q.spots.forEach(([x, y, name]) => { if (!(x >= 0 && x <= 100 && y >= 0 && y <= 100) || !name) err(w, 'each place is [x, y, name], with x and y from 0 to 100'); }); }
   if (q.text != null) { const all = [q.text, ...(q.also || [])].map(x => String(x).toLowerCase()); if (count(q.text) > 4) warn(w, 'text takes a word or a name: a longer answer can be right in too many ways, use write'); if (!no.length) warn(w, 'no feedback for typical wrong answers (no: [[answer, why people think so]])'); if (!q.exact) no.forEach(([v]) => { if (all.includes(String(v).toLowerCase())) err(w, `the “wrong” answer ${v} counts as right`); }); }
-  if (typeof q.sound === 'string' && !has(q.sound)) err(w, `the sound ${q.sound} does not exist`);
+  if (q.sound != null) sound(w, q.sound);
   if (q.num != null) {
     if (typeof q.num !== 'number' || !isFinite(q.num)) return err(w, 'num is not a number');
     const tol = tolerance(q), calc = fresh ? fresh.calc : q.calc;
@@ -331,10 +340,10 @@ for (const l of LESSONS) {
     if (ACTIVE.has(b.t)) { flush(); acts.set(sec, (acts.get(sec) || 0) + 1); }
     else run += count([b.title, words(b)].flat().join(' '));
     if (b.t === 'ask') { question(at, b.q); kindsOf(b.q).forEach(k => kinds.add(k)); if (!b.tag) { reveals(at, b.q, heads); toldAbove(at, b.q, l.blocks.slice(Math.max(0, i - 3), i).filter(x => ['p', 'key', 'trap', 'ul', 'ol'].includes(x.t)).map(words)); } }
-    if (b.t === 'sound') { if (!Array.isArray(b.list) || b.list.some(x => !Array.isArray(x) || !x[0] || !x[1])) err(at, "SOUND([[name, 'audio/x.mp3' or (ctx, t) => …], …], what to listen for)"); else b.list.forEach(([n, s]) => { if (typeof s === 'string' && !has(s)) err(at, `the sound ${s} does not exist`); if (typeof s === 'function') { const any = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : any, set: () => true, apply: () => any }); try { s(any, 0); } catch (e) { err(at, `the sound “${n}” fails: ${e.message}`); } } }); }
+    if (b.t === 'sound') sounds(at, b);
     if (b.t === 'fig') figure(at, b); if (MADE.includes(b.t)) picture(at, b);
     if (b.t === 'lab' && !LABS[b.id]) err(at, `the simulation “${b.id}” does not exist`);
-    if (b.t === 'ex') b.steps.forEach(([, d], k) => [].concat(d).forEach(x => { if (x && x.t === 'ask') { question(`${at}, step ${k + 1}`, x.q); if (x.q.make != null) err(`${at}, step ${k + 1}`, 'code to write has no place in a worked example: put it below, as a “your turn”'); } }));
+    if (b.t === 'ex') b.steps.forEach(([, d], k) => [].concat(d).forEach(x => { if (x && x.t === 'sound') sounds(`${at}, step ${k + 1}`, x); if (x && x.t === 'ask') { question(`${at}, step ${k + 1}`, x.q); if (x.q.make != null) err(`${at}, step ${k + 1}`, 'code to write has no place in a worked example: put it below, as a “your turn”'); } }));
     if (b.t === 'lab' && !b.opts?.task) warn(at, "a simulation without a task is only moved about: LAB('id', { task: 'what to find or to bring about, and to predict first' })");
     if (b.t === 'ex' && b.steps.length < 2) warn(at, 'a worked example with a single step hides the reasoning');
     if (b.t === 'table') b.rows.forEach(r => { if (r.length !== b.head.length) err(at, `a row has ${r.length} cells, the head has ${b.head.length}`); });
@@ -405,7 +414,7 @@ unique('cases', CASES.map(c => c.id));
 CASES.forEach(c => { const w = `case ${c.id}`; if (!c.wrap) err(w, 'needs wrap: what to take from it'); c.steps.forEach((q, i) => question(`${w}, step ${i + 1}`, q)); c.ideas.forEach(([l, s]) => hasSec(w, l, s)); if (new Set(c.ideas.map(i => i[0])).size < 2 && LESSONS.length > 1) warn(w, 'uses a single lesson: a case should make the learner choose between ideas'); texts(w, [c.story, c.steps, c.wrap, c.short]); c.story.forEach(b => wordy(w, words(b))); wordy(w, [c.short, c.wrap]); });
 unique('exams', EXAMS.map(x => x.id));
 EXAMS.forEach(x => { const w = `exam ${x.id}`; if (!x.title || !(x.mins > 0) || !(x.tasks || []).length) return err(w, 'needs title, mins and tasks');
-  x.tasks.forEach((t, i) => { const at = `${w}, task ${i + 1}`; if (!t.q || !(t.pts > 0) || !t.solution) err(at, 'needs q, pts and a solution'); const sum = (t.points || []).reduce((a, p) => a + p[1], 0); if (!(t.points || []).length) err(at, "needs points: [['what earns them', 3], …]"); else if (sum !== t.pts) err(at, `points add up to ${sum}, pts says ${t.pts}`); if (!(t.at || []).length) err(at, 'needs at: [[lesson, section]], where the learner reads again'); else t.at.forEach(a => Array.isArray(a) ? hasSec(at, ...a) : err(at, 'at is a list of pairs: [[lesson, section]]')); texts(at, [t.q, t.story, t.points, t.solution]); wordy(at, t.q); repeats(at, { q: t.q, code: t.code }, LESSONS.flatMap(l => l.blocks)); }); });
+  x.tasks.forEach((t, i) => { const at = `${w}, task ${i + 1}`; if (!t.q || !(t.pts > 0) || !t.solution) err(at, 'needs q, pts and a solution'); const sum = (t.points || []).reduce((a, p) => a + p[1], 0); if (!(t.points || []).length) err(at, "needs points: [['what earns them', 3], …]"); else if (Math.abs(sum - t.pts) > 1e-6) err(at, `points add up to ${+sum.toFixed(6)}, pts says ${t.pts}`); if (!(t.at || []).length) err(at, 'needs at: [[lesson, section]], where the learner reads again'); else t.at.forEach(a => Array.isArray(a) ? hasSec(at, ...a) : err(at, 'at is a list of pairs: [[lesson, section]]')); texts(at, [t.q, t.story, t.points, t.solution]); wordy(at, t.q); repeats(at, { q: t.q, code: t.code }, LESSONS.flatMap(l => l.blocks)); }); });
 unique('forms', ROSETTA.map(r => r.id));
 ROSETTA.forEach(r => r.forms.forEach(f => hasSec(`forms ${r.id}, ${f.name}`, f.lesson, f.sec)));
 IDEAS.forEach(i => i.at.forEach(([l, s]) => hasSec(`idea “${i.name}”`, l, s)));

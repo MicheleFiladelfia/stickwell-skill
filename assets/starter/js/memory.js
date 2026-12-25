@@ -13,7 +13,7 @@
      run   misses in a row, on different days
      kept  1 once it was known again on a later day, without doubt: before that, a right answer proves little
      rest, rests   the day until which it rests after many misses, and how often it has rested
-     redo  1 once its past was dropped, because its key was wrong (fixed)
+     redo  the day of the last correction of its key that these answers know (fixed)
    S.weak keeps, for each LESSON/SECTION, the day on which an answer to the AI or a step of a case showed that it was not understood. */
 'use strict';
 
@@ -45,9 +45,10 @@ const secKey = it => it.lesson.id + it.sec.replace('s-', '/');
 
 /* fixed: 'YYYY-MM-DD' on a question or a card whose key or text was wrong until that day. What was answered before it proves nothing:
    the item starts again, tomorrow at the latest, and a note about it is settled */
+const fixedDay = i => { const f = i && (i.quiz || i).fixed, d = f ? Math.floor(Date.parse(f + 'T00:00:00Z') / 864e5) : 0; return d && d <= today() ? d : 0; };
 function dropWrongPast() {
-  let some = false; const at = d => Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5);
-  ITEMS.forEach(i => { const f = (i.quiz || i).fixed; if (!f || !(at(f) <= today())) return; const c = S.cards[i.id], n = S.notes[i.id]; if (n && n.d <= at(f)) { delete S.notes[i.id]; some = true; } if (c && c.n && (c.last < at(f) || c.last === at(f) && !c.redo)) { S.cards[i.id] = { ivl: 1, due: Math.min(c.due, today() + 1), last: today(), n: 0, ok: 0, miss: 0, t: Date.now(), redo: 1 }; some = true; } });
+  let some = false;
+  ITEMS.forEach(i => { const f = fixedDay(i); if (!f) return; const c = S.cards[i.id], n = S.notes[i.id]; if (n && (n.d < f || n.d === f && n.f !== f)) { delete S.notes[i.id]; some = true; } if (c && c.n && (c.last < f || c.last === f && !(c.redo >= f))) { S.cards[i.id] = { ivl: 1, due: Math.min(c.due, today() + 1), last: today(), n: 0, ok: 0, miss: 0, t: Date.now(), redo: f }; some = true; } });
   if (some) save();
 }
 dropWrongPast();
@@ -117,6 +118,7 @@ function grade(id, g) {
   countDay(id); const before = stateOf(id), c = S.cards[id] = plan(before, g), it = ITEM.get(id);
   if (g) { if (before.last < today()) { delete c.run; delete c.rest; } if (g >= 2 && it && S.weak[secKey(it)] < today() && (it.kind === 'quiz' || !itemsOf(it.lesson.id).some(i => i.kind === 'quiz' && i.sec === it.sec))) delete S.weak[secKey(it)]; } else settleMiss(c, before);
   delete c.wait; if (!g && it) itemsOf(it.lesson.id).forEach(i => { const o = S.cards[i.id]; if (i.sec === it.sec && o && o.wait) { o.due = Math.min(o.due, today() + 1); delete o.wait; } });
+  const f = fixedDay(it); if (f) c.redo = f; if (g && resting(c)) c.due = Math.max(c.due, c.rest);      // right again on the same day: the rest goes on
   if (g >= 2 && it) cover(it, c); save(); refreshCounts(); return c;
 }
 /* An answer given in a quiz: right ones return after a few days, guesses and wrong ones tomorrow */
@@ -125,6 +127,7 @@ function gradeQuiz(id, ok, sure, helped) {
   if (!ok) c.due = today() + 1;                              // the pause stays 0: “missed last time”, first in line tomorrow
   else if (gradeOf(ok, sure, helped) > 1 && (!before || !before.n)) { c.ivl = 3; c.due = today() + 3; }
   if (ok && !(before && before.last >= today())) { delete c.run; delete c.rest; }       // right again minutes after a mistake does not end a row of misses
+  const f = fixedDay(ITEM.get(id)); if (f) c.redo = f; if (resting(c)) c.due = Math.max(c.due, c.rest); else delete c.rest;
   countDay(id); if (!before || !before.n || before.last < today()) countSure(ok && !helped, sure);      // a retry minutes later says nothing about the feeling
   S.cards[id] = c; save(); refreshCounts(); return c;
 }
@@ -356,7 +359,7 @@ function mergeProgress(o, which = () => false) {
   join('done', Math.min, isLesson); join('learn', Math.max, isLesson); join('seen', Math.max, isLesson); join('quiz', Math.max, isLesson);
   join('explain', Math.max, id => EXPLAIN.some(x => x.id === id)); join('days', Math.max, id => /^\d+$/.test(id)); join('cases', Math.max, id => CASES.some(x => x.id === id)); join('exams', Math.max, id => EXAMS.some(x => x.id === id)); join('tried', Math.max, id => CASES.some(x => x.id === id));
   for (const [id, w] of Object.entries(o.own || {})) if (w && typeof w.t === 'string' && typeof w.q === 'string' && num(w.d) && !(S.own[id] && S.own[id].d >= w.d)) S.own[id] = { q: w.q, t: w.t.slice(0, 4000), d: w.d };
-  for (const [id, w] of Object.entries(o.notes || {})) if (w && ['q', 'k', 't', 'a', 'l', 's'].every(k => typeof w[k] === 'string') && num(w.d) && !(S.notes[id] && S.notes[id].d >= w.d)) S.notes[id] = { q: w.q.slice(0, 600), k: w.k.slice(0, 60), t: w.t.slice(0, 1000), a: w.a.slice(0, 400), l: w.l, s: w.s, d: w.d };
+  for (const [id, w] of Object.entries(o.notes || {})) if (w && ['q', 'k', 't', 'a', 'l', 's'].every(k => typeof w[k] === 'string') && num(w.d) && !(S.notes[id] && S.notes[id].d >= w.d)) S.notes[id] = { q: w.q.slice(0, 600), k: w.k.slice(0, 60), t: w.t.slice(0, 1000), a: w.a.slice(0, 400), l: w.l, s: w.s, d: w.d, ...(num(w.f) ? { f: w.f } : {}) };
   join('weak', Math.max, k => { const l = lessonById(k.split('/')[0]); return !!l && headings(l).some(h => k === l.id + '/' + h.id); });
   for (const [id, r] of Object.entries(o.read || {})) if (isLesson(id) && Array.isArray(r)) S.read[id] = [...new Set([...(S.read[id] || []), ...r.filter(x => typeof x === 'string' && /^s-[a-z0-9-]*$/.test(x))])];
   for (const [id, x] of Object.entries(o.pos || {})) if (isLesson(id) && S.pos[id] == null && /^s-[a-z0-9-]*$/.test(x)) S.pos[id] = x;
