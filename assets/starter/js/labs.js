@@ -1,5 +1,5 @@
 /* Simulations. Each one answers a question that the lesson has just asked, and says in words what the learner is seeing.
-   LABS.id = { title, lesson, blurb, mount(host, opts) }
+   LABS.id = { title, lesson, blurb, model, mount(host, opts) }      model: what it computes and from which source, what it leaves out, which numbers are invented
    Helpers: el, sliderEl, selectEl, segEl, kpis, lineChart, ganttEl, traceEl, playEl for animations (js/components.js). TC(i) is the colour of thing number i.
    playEl has play, pause and steps. Timers of your own: stop them with onLeave(f), respect prefers-reduced-motion. */
 'use strict';
@@ -8,6 +8,7 @@
 LABS.screening = {
   title: 'Predictive value of a screening test', lesson: 'base-rates',
   blurb: '1000 people. How do prevalence and error rates split the positives?',
+  model: 'Bayes’ theorem with whole people. The numbers are invented. A real test has error rates that also depend on whom it tests.',
   mount(host, { hero } = {}) {
     const N = 1000, v = { base: 10, sens: 80, fa: 5 };      // the numbers of the worked example, never those of an open question
     const pic = el('div', { role: 'img', style: 'display:grid;grid-template-columns:repeat(50,minmax(0,1fr));gap:2px;margin:6px 0 14px' });

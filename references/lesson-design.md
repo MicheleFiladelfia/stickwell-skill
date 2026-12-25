@@ -160,7 +160,7 @@ One or two sentences. No blame, no cheering. A hint asks the question that leads
 2. **Compare strategies on the same case:** Hold the scenario fixed and switch between two to four policies, methods, or models (`segEl` / `selectEl`) to see visually and quantitatively why one fails where another succeeds.
 3. **One reusable engine with presets (`opts`):** Build one deep visual simulator and call `LAB('id', { ... })` with different presets across lessons instead of building several shallow throwaway widgets.
 
-What it computes or shows is a claim like any other: the model has a source or is derived in the lesson, and the values it starts with are real or called invented.
+What it computes or shows is a claim like any other. `model` says it below the simulation, in one or two sentences: what is computed and from which source or section, what is left out, which numbers are invented. A constant chosen to make the picture come out is an invented fact, and the learner takes it for evidence: derive it, find it, or leave that part out.
 
 - The question stands above it, and the learner has committed to an answer.
 - **It has a task** (`LAB('id', { task: '…' })`): something to find or to bring about, with a prediction first. “Set the prevalence to 1%. Which of the other two controls can lift the PPV above 50%?” Not “explore what happens”.

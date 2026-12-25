@@ -173,6 +173,7 @@ When everything is done, the home page shows every goal with what the answers sa
 
 ```js
 LABS.curve = { title: '…', lesson: 'laws', blurb: 'the question, in one or two sentences',
+  model: 'what it computes and from where, what it leaves out, which numbers are invented',              // stands below it, also with STEPS and SLIDERS
   mount(host, opts) { let p = 4; const out = el('div', { role: 'status' });
     const draw = () => { out.replaceChildren(kpis([[fmt(speedup(p)), 'speedup']])); };
     host.append(el('div', { class: 'ctl' }, sliderEl('Workers', { min: 1, max: 64, value: p, set: v => { p = v; draw(); } })), out); draw(); } };

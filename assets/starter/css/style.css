@@ -442,6 +442,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .why p{margin:0 0 .5em}
 .ask .again{margin-top:.8rem}
 .lab .lab-task{margin-top:.5rem;color:var(--ink)}
+.lab .lab-model{margin:1rem 0 0;font-size:var(--s2);color:var(--ink2);max-width:var(--txt)}
 .paper-ex .task{margin:2rem 0;padding-top:1.25rem;border-top:1px solid var(--rule)}
 .paper-ex .task h3{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin-top:0}
 .paper-ex textarea{width:100%;margin-top:.8rem}

@@ -244,7 +244,7 @@ function labEl(id, opts, h = 'h3') {
   if (L.bare) { const d = el('div', { id: 'lab-' + id }); L.mount(d, opts || {}); return d; }
   const body = el('div', { class: 'body' });
   const w = el('section', { class: 'lab', id: 'lab-' + id, 'aria-label': L.title },
-    el('header', {}, el('div', { class: 'tag' }, 'Simulation'), el(h, {}, L.title), el('p', { html: md(L.blurb) }), opts && opts.task ? el('p', { class: 'lab-task', html: '<b>Your task.</b> ' + md(opts.task) }) : null), body);
+    el('header', {}, el('div', { class: 'tag' }, 'Simulation'), el(h, {}, L.title), el('p', { html: md(L.blurb) }), opts && opts.task ? el('p', { class: 'lab-task', html: '<b>Your task.</b> ' + md(opts.task) }) : null), body, L.model && !(opts && opts.hero) ? el('p', { class: 'lab-model', html: '<b>The model.</b> ' + md(L.model) }) : null);
   const fit = () => $$('.canvas > svg[viewBox]', body).forEach(s => { const n = s.viewBox.baseVal.width; if (n && !s.style.maxWidth) s.style.maxWidth = n + 'px'; });      // the same for drawings of a simulation, each time it draws
   if (window.MutationObserver) new MutationObserver(fit).observe(body, { childList: true, subtree: true });
   L.mount(body, opts || {}); fit();
@@ -723,7 +723,7 @@ function playEl(n, draw, { label = 'Step', show = i => `${i + 1} of ${n}`, ms = 
 /* ---------- simulations that only need to be filled in, in js/labs.js ----------
    LABS.predators = STEPS({ title, lesson, blurb, label: 'Year', unit, bars: ['Hares', 'Foxes'], frames: [['1900', [30, 4], 'what happens now'], …] })       values that change
    LABS.water = STEPS({ title, lesson, blurb, flow: ['Sea', 'Cloud', 'Rain'], loop: true, frames: [['1', 0, 'what happens here'], …] })                     a place that moves on: the number of the step, or several */
-const STEPS = ({ title, lesson, blurb, label = 'Step', unit, bars, flow, loop, frames, ms = 1600 }) => ({ title, lesson, blurb, mount(host) {
+const STEPS = ({ title, lesson, blurb, model, label = 'Step', unit, bars, flow, loop, frames, ms = 1600 }) => ({ title, lesson, blurb, model, mount(host) {
   const top = bars && Math.max(...frames.flatMap(f => f[1])), made = bars ? barsEl({ rows: bars.map((n, i) => [n, frames[0][1][i]]), unit, colors: bars.length > 1, top }) : flowEl({ steps: flow, loop }), li = $$(':scope > li, :scope > ol > li', made);
   host.append(made, playEl(frames.length, i => {
     const [, now, say] = frames[i];
@@ -733,7 +733,7 @@ const STEPS = ({ title, lesson, blurb, label = 'Step', unit, bars, flow, loop, f
 } });
 /* LABS.loan = SLIDERS({ title, lesson, blurb, inputs: { rate: ['Interest rate', 0, 10, 3, .1, '%'], years: ['Term', 5, 40, 20, 1, 'years'] },      name, least, most, at the start, step, unit
      results: [['Monthly payment', v => pay(v.rate, v.years), '€', 0]], plot: 'years', say: v => 'what this state means' })                          plot: the input along which the first result is drawn. limit: [2.6, 'needed'] draws a line that must be reached or not passed */
-const SLIDERS = ({ title, lesson, blurb, inputs, results, plot, limit, say }) => ({ title, lesson, blurb, mount(host) {
+const SLIDERS = ({ title, lesson, blurb, model, inputs, results, plot, limit, say }) => ({ title, lesson, blurb, model, mount(host) {
   const v = Object.fromEntries(Object.entries(inputs).map(([k, x]) => [k, x[3]])), first = { ...v }, out = el('div', { role: 'status' }), pic = el('div', { style: 'margin-bottom:.9rem' }), [name, f, unit] = results[0], P = plot && inputs[plot];
   const curve = w => Array.from({ length: 101 }, (_, i) => P[1] + (P[2] - P[1]) * i / 100).map(x => [x, f({ ...w, [plot]: x })]), moved = () => Object.keys(v).some(k => k !== plot && v[k] !== first[k]), of = (n, u) => n + (u ? ', ' + u : '');
   const paint = plot && lineChart(pic, () => {
