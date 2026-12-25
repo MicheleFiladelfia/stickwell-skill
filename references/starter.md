@@ -8,7 +8,7 @@ Contents: 1. Start a site · 2. A lesson (with rules and claims) · 3. Blocks ·
 
 `cp -R <skill>/assets/starter <new-folder>`, then:
 
-1. `js/content/site.js`: name, key, title, lead, lanes, `map`, `apply`, code words. `key` never changes afterwards: the progress of the learners is stored under it.
+1. `js/content/site.js`: name, key, title, lead, lanes, `map`, `apply`, code words, and `real` (`true` only if the user wants real applications). `key` never changes afterwards: the progress of the learners is stored under it.
 2. `index.html`: `<title>`, description, the name in `.brand`, and one `<script>` line for each lesson, added when its file exists. The same name and description in `manifest.webmanifest`.
 3. `css/theme.css` and `icon.svg` ([design.md](design.md)), then `node <skill>/scripts/make_icons.mjs <new-folder>`.
 4. Read the example lesson for its rhythm and feedback, then delete it: `01-base-rates.js`, the lab in `js/labs.js`, the entries in `shared.js`, `heroLab` in `site.js`.
@@ -74,7 +74,7 @@ Here `years` and `isLeap` are your own (a list of the years, and the calendar’
 | `CODE(src)`, `WALK({ title, intro, code, steps: [{ h, lines: [1, [3, 5]], d }] })` | a source, alone or with its explanation beside it |
 | `TABS([{ name, s, code }])` | variants that are not compared: for a comparison use `TABLE` |
 | `TRY({ title, cmd, files, intro, steps: [[word, text, what you see]] })` | something to do outside the site, inside a section that has a question |
-| `REAL([[where, what, url, name]], habit)` | real applications, each with a source in `claims` |
+| `REAL([[where, what, url, name]], habit)` | real applications, only if the user asked for them; each with a source in `claims` |
 | `TIME([[when, what, sentence], …], cap)` | moments, a history. Dates that can be read are also drawn to scale |
 | `FLOW([[step, sentence, word on the arrow], …], { cap, loop })` | a process, a chain of causes. `loop: 'why it begins again'` for a cycle |
 | `TREE([name, note, [parts of the same form]], cap)` | parts, kinds, a decision: the name of a branch is the answer |

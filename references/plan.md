@@ -4,7 +4,7 @@ From the request to a path that the user has approved. Copy [course-plan.md](../
 
 ## 1. The brief
 
-A review, a correction or an added lesson needs no questions: the request is one. **Before a new site, ask, and wait for the answers.** Read the request and skim the sources first: do not ask what they already say. One message, at most four questions that would change the path, one line each, with the answer you would assume, so that “ok” is enough as a reply. Choose from these, and assume the rest:
+A review, a correction or an added lesson needs no questions: the request is one. **Before a new site, ask, and wait for the answers.** Read the request and skim the sources first: do not ask what they already say. One message, at most four questions that would change the path, one line each, with the answer you would assume, so that “ok” is enough as a reply. Below them, always, one more line that offers real applications (the last point of the list). Choose from these, and assume the rest:
 
 - **Who learns, and what do they know already?**
 - **What should they be able to do at the end, and with what?** The program, the documents, the instrument that they will really use.
@@ -13,8 +13,9 @@ A review, a correction or an added lesson needs no questions: the request is one
 - **An exam**, if they say so or the sources are a course with past papers: date, form, what the teacher said counts. Do not assume one: exam talk is out of place for somebody who is curious.
 - **Private or published?** Assume private. Ask only if the request points to other people.
 - **Code to write in the site**, only if the subject is programming. Assume yes then.
+- **Real applications:** should each lesson show cases in which somebody really used the idea, with sources? Always offer it. Assume no: it costs research, and a learner of a skill often gains little.
 
-If the user wants no questions, or nobody can answer: a curious adult who studies alone in half-hour sessions, a complete site, no test. Say so in one sentence and go on.
+If the user wants no questions, or nobody can answer: a curious adult who studies alone in half-hour sessions, a complete site, no test, no real applications. Say so in one sentence and go on.
 
 **Only what they do not know** leaves out the known ideas and says so in the path. What a lesson needs from one of them stands there in a sentence or two. **The complete site** leaves nothing out: a known idea gets a short section with a question.
 
@@ -66,7 +67,7 @@ Without web access use the sources and what you can compute, and tell the user w
 6. **The thread**: each lesson answers the question that the one before left open. One line each, before the lessons. If two lessons can be swapped without loss, say so instead.
 7. **Less help over time**: a full example at first, later one whose last steps are the learner’s. In the last third of a course a problem comes first, without the name of the method.
 8. **Cases**: a new situation that needs several lessons, after every three or four of them, and one at the end that needs all. In a site of one or two lessons the last section does this.
-9. **Real applications**: for each lesson two or three cases in which somebody really used the idea, with name and source. Search for them now: they are the claims that go wrong most often.
+9. **Real applications**, only if the user said yes: set `real: true` in `js/content/site.js`, and find for each lesson two or three cases in which somebody really used the idea, with name and source. Search for them now: they are the claims that go wrong most often.
 
 **Titles are plain.** The site is called what it teaches (“Tides”, “Contract law”), never an invented name. A lesson title says its topic.
 

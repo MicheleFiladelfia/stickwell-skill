@@ -284,7 +284,7 @@ function claimsOf(l, w) {
     const ys = yearsIn(s); if (!ys.length && !FACT.test(s)) continue; if (ys.length && ys.every(y => listed.has(y))) continue;
     const st = stems(s); if (!ys.length && known.some(k => { const n = [...k.st].filter(x => st.has(x)).length; return n >= 3 || n >= .4 * Math.min(k.st.size, st.size); })) continue; missing.push(s); } };
   l.blocks.forEach(b => { if (b.t === 'h') sec = b.id; else { look(b.t === 'real' ? [b.items.map(i => i.slice(0, 2)), b.habit] : words(b), sec); if (b.q) look([b.q.why, b.q.no], sec); } if (b.t === 'real') realOnes(b, sec); });
-  if (!l.blocks.some(b => b.t === 'real')) err(w, 'no real application (REAL): show two or three cases in which somebody really used this, with name, place or date, and a source. Section 7 of references/lesson-design.md');
+  if (SITE.real && !l.blocks.some(b => b.t === 'real')) err(w, 'site.js says real: true, and there is no real application (REAL): show two or three cases in which somebody really used this, with name, place or date, and a source. Section 7 of references/lesson-design.md');
   look([l.idea, l.cards.flatMap(c => [c.q, c.a]), l.quiz.map(q => q.why)], null);
   function realOnes(b, sec) {
     const items = b.items || [], n = list.filter(c => c[1] === sec && c[2]).length; if (!items.length) err(`${w}, ${sec}`, 'REAL is empty');

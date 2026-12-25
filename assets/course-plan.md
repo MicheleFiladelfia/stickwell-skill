@@ -11,6 +11,7 @@
 - **Complete, or only what they do not know:**
 - **Test before the path:** no, or its date. Known: … Shaky: … New: … Left out because of it: …
 - **Exam (if there is one):** date, minutes, points, kinds of task, what is allowed, what the teacher said counts or does not
+- **Real applications:** no (default), or yes, the user asked
 - **Coding exercises (if applicable):** no, or yes (<language>, desktop-only small snippets)
 - **Decided by the user:** …  **Assumed by me:** …
 - **Path approved by the user:** date, and what they changed. Nothing is built before this
@@ -36,7 +37,7 @@ Collect them here while you read. Once a lesson exists, they move into its `clai
 
 ## 3. Path
 
-| # | id | Lesson | Goals (can-do) | Needs | Simulation or animation, or why none | Real applications (who, where, source) | State |
+| # | id | Lesson | Goals (can-do) | Needs | Simulation or animation, or why none | Real applications, if wanted (who, where, source) | State |
 |---|---|---|---|---|---|---|---|
 | 1 | | | | | | | planned / written / checked / tested by a reader |
 

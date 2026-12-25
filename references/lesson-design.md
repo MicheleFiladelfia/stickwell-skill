@@ -113,7 +113,7 @@ One or two sentences, no blame, no cheering. A hint asks the question that leads
 
 ## 7. Outside the page
 
-**REAL**, in every lesson, after the learner has used the idea: two or three cases (one, if only one holds) in which a named person, firm, authority or place did something with exactly this idea, and what came of it. From different fields, one of them a failure if there is one. Search first and write afterwards. The maker’s own story is not enough, and a failure that names somebody needs a reliable source that states it as fact. The `habit` at the end is asked for in the quiz, in a new case.
+**REAL**, only if the user said yes to real applications (`real: true` in `site.js`): then in every lesson, after the learner has used the idea, two or three cases (one, if only one holds) in which a named person, firm, authority or place did something with exactly this idea, and what came of it. From different fields, one of them a failure if there is one. Search first and write afterwards. The maker’s own story is not enough, and a failure that names somebody needs a reliable source that states it as fact. The `habit` at the end is asked for in the quiz, in a new case.
 
 **TRY**, always in the last lesson: the learner’s own material, program or instrument. *Predict, Run, Investigate, Modify, Make.* An expected result is a claim too: from a source or from your own run.
 

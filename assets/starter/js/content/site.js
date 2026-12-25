@@ -11,6 +11,7 @@ const SITE = {
   heroLab: 'screening',                    // a simulation for the home page, below the learning path, or ''. Its mount gets { hero: true }
   forms: 'One idea, several forms',        // title of the side-by-side page, for example “Concept to code”
 
+  real: false,                             // real applications (REAL) in every lesson: true only if the user asked for them
   ai: true,                                // the AI that explains, asks and judges answers, once the learner connects one. false: a site without it
 
   // Groups of lessons, in order. The first gets colour --t0, the second --t1, …
