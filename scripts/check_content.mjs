@@ -96,6 +96,7 @@ function figure(w, f) {
 const choice = { n: 0, longest: 0, yes: 0, odd: 0, where: [] }, open = [], codeChecks = [], codeSeen = new Set();
 function question(w, q0) {
   if (!q0.vary) { one(w, q0, false); return; }
+  if (args.includes('--vary')) try { versions(w, q0); } catch (e) {}
   /* made again each time it is asked: try it 300 times, and say how often something goes wrong */
   const was = [new Set(errors), new Set(warnings)], seen = new Map(), shown = new Set(); let base;
   for (let k = 0; k < 300; k++) {
@@ -107,12 +108,18 @@ function question(w, q0) {
   for (const { list, m, n } of seen.values()) if (/counts as right/.test(m) ? n > 15 : true) (list === 'E' ? errors : warnings).add(n === 300 ? m : `${m} (in ${n} of 300 versions)`);
   if (shown.size < 3) warn(w, `vary makes only ${shown.size} different questions`);
 }
+/* node check_content.mjs path/to/site --vary: four versions of each question that is made anew, to be read: a script does not hear that “Reading novels protects against life” is no sentence */
+function versions(w, q0) {
+  const t = v => plain(String(v ?? '')).replace(/\s+/g, ' '); console.log(`\n${w}`);
+  for (let k = 0; k < 4; k++) { const q = { ...q0, ...q0.vary(RANDOM) }, no = (Array.isArray(q.no) ? q.no.flat() : Object.values(q.no || {})).filter(x => typeof x === 'string' && x); console.log([`  ${k + 1}. ${t(q.q)}`, q.opts && '     options: ' + q.opts.map(t).join(' | '), q.items && '     cases: ' + q.items.map(i => t(i[0])).join(' | '), q.num != null && `     answer: ${+q.num.toFixed(3)} ${q.unit || ''}`, '     why: ' + t(q.why), no.length && '     no: ' + no.map(t).join(' / ')].filter(Boolean).join('\n')); }
+}
 function one(w, q, varied, fresh) {
   const no = q.no || (q.opts || q.num != null || q.text != null || q.spots ? [] : {});
   wordy(w, [q.q, q.why, q.hint, q.opts, Array.isArray(no) ? no.flat() : Object.values(no), q.sort ? q.items.flat() : []].flat());
   texts(w, varied ? { ...q, vary: null } : []);
   if (!q.q) err(w, 'has no question');
   if (!q.why) err(w, 'does not explain the answer (why)');
+  if (varied) { const m = plain([q.q, q.why, q.opts, Object.values(no)].flat(3).filter(x => typeof x === 'string').join(' ')).match(/(?:^|[^\d.,/])1 (?!(?:is|was|has|less|plus|minus|times|as|always|this|its|series|does|gives|makes|means|says|class|process|pass|across|versus|vs)\b)[a-z]{3,}s\b/); if (m) warn(w, `“${m[0].trim()}”: the plural is wrong for one`); }
   const kinds = kindsOf(q);
   if (kinds.length !== 1) return err(w, `needs exactly one of ${KINDS.join(', ')} (found: ${kinds.join(', ') || 'none'})`);
   const mute = list => { const t = list.filter(x => !no[x]); if (t.length) warn(w, `no feedback for ${t.map(x => `“${short(x, 30)}”`).join(', ')} (no: { 'the wrong piece': 'why not' })`); };

@@ -59,7 +59,7 @@ Keep the notes in the plan, outside the published folder: concepts and their pre
 1. Compare it with the user’s sources. Recompute numbers, run code.
 2. If they do not contain it, disagree, or may be outdated, **search the web** and open a reliable page: the original paper, law, dataset, manual or institution. A search result that you have not opened confirms nothing, and neither does a tool that summarises the page: `node <skill>/scripts/source.mjs <address> "words"` shows the sentences themselves, also of a PDF, and the abstract behind a DOI or a PubMed page. Copy the one that carries the claim. Two sources for what a lesson rests on: two pages that repeat the same original are one. What somebody holds in a dispute, their own work shows. If only one opens, say in the text whose finding it is.
 3. What is still not confirmed is left out. If the lesson needs it, the text says beside it that it is not confirmed.
-4. What informed people dispute is not settled by a source for one side. Say who holds what, by name, why, and how far apart they are in numbers, and never make one side the right answer of a question. A work behind a paywall often has a free version in the archive of a university: look for it before you leave the dispute out.
+4. What informed people dispute is not settled by a source for one side. Say who holds what, by name, why, and how far apart they are in numbers, and never make one side the right answer of a question. A work behind a paywall often has a free version in PubMed Central or the archive of a university: look for it before you leave the dispute out.
 
 Without web access, use the sources and what you can compute, treat the rest as not confirmed, and tell the user which claims wait for a search. Never invent a source or an address, and never write one from memory.
 
@@ -166,7 +166,7 @@ node <skill>/scripts/blind_test.mjs <site> <lesson> 1     a reader who has only 
 
 While you write, `check_content.mjs <site>` alone is enough. If a sandbox stops the browser or the network, ask for the permission to run the command outside it. Without a browser of any kind: [starter.md](references/starter.md), section 11.
 
-It fails on warnings too. A warning that stays for a good reason goes into `accepted-warnings.txt` beside the site, one per line, `part of the warning  # reason`; without a reason the line does not count.
+It fails on warnings too, only a missing second reader is just named. A warning that stays for a good reason goes into `accepted-warnings.txt` beside the site, one per line, `part of the warning  # reason`; without a reason the line does not count.
 
 The tools cannot judge the teaching. Read the request of the user once more: does the site answer each part of it, a “how much” with a number? Then these passes, one at a time:
 
@@ -174,7 +174,7 @@ The tools cannot judge the teaching. Read the request of the user once more: doe
    The blind test cannot see a quiz question that retells an example of the text: look for those yourself, and change the case. It needs a reader who has not seen the lesson being written: start a fresh agent, this skill asks for it. If you cannot, a person. Without either, say that nobody has tested it.
 2. **Truth**: run the programs. Read the lesson sentence by sentence: is each statement about the world in `claims`, and does the page behind it say this, with this number and this condition? The checker finds only those that look like facts. Options, feedback, cards and the texts of simulations count too, and so does what the simulations show as they open and at both ends of each control. Do each task and challenge yourself with the controls: can the answer be reached? Then a second reader: the same fresh agent, after the blind test, for **every lesson** (not only Lesson 1). Give them the lesson and this task: list every statement and every rule, also those in no claim, open each source with `source.mjs` and quote its sentence, check the direction of every comparison (which side is larger, earlier, stronger), what the source leaves open, and each constant of a simulation, look for a counterexample and for an independent account of each real case, and compare the explanation with an overview of the subject: is a main cause, a condition or the usual estimate missing? Correct what they find and write it into `second`. Without one, say that nobody else has checked the facts.
 3. **Wrong options**: is each one tempting for a reason, and does its feedback address that reason?
-4. **Brevity**: which sentence can go? Which term was watered down?
+4. **Text**: which sentence can go? Which term was watered down? Read the questions that are made anew as the learner gets them, `check_content.mjs <site> --vary`: a sentence put together from parts is often none.
 5. **Pictures**: look at the pictures in `<site>-pictures`: every simulation and drawing at both sizes, the rest at the size of a phone. Can you read each label? Does the drawing alone show the idea, without the sentence below it? The script sees neither.
 
 **What the checks and readers find, you repair, without asking.** Before you hand over:

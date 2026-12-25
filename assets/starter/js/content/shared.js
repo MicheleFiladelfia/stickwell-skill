@@ -1,6 +1,10 @@
 /* What belongs to more than one lesson. Leave a list empty and its page disappears. */
 'use strict';
 
+/* The few ideas that return in many lessons, for the home page. Write them last.
+   { name, s: 'one or two sentences', at: [[lesson, section, 'what it looks like there']] } */
+const IDEAS = [];
+
 /* Glossary: include EVERY technical term, keyword, acronym, law, or named method used in the course
    (not only the few most important ones), with aliases for plurals, abbreviations, and synonyms.
    In a text, [[prevalence]] or [[prevalence|the shown words]] opens the definition at first use. */
@@ -26,7 +30,3 @@ EXAMS.push();
 /* One idea in several forms, side by side (languages, notations, schools of thought).
    { id, name, idea, forms: [{ name, code: 'source text' or [blocks], note, lesson, sec }] } */
 ROSETTA.push();
-
-/* The few ideas that return in many lessons, for the home page. Write them last.
-   { name, s: 'one or two sentences', at: [[lesson, section, 'what it looks like there']] } */
-const IDEAS = [];

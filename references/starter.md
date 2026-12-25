@@ -166,7 +166,7 @@ EXAMS.push({ id: 'mock', title: 'Practice exam', mins: 90, note: 'No books. A ca
   { q: 'Find all keys of R(A, B, C) with A → B and B → C, and show the closures.', pts: 6, points: [['computes the closure of A', 3], ['says why no other key exists', 3]], solution: '…', at: [['keys', 'closure']] } ] });   // also story: [blocks], code. at: what to read again
 ```
 
-**Cases** are the milestones of the course: when all lessons named in `ideas` are done, the case becomes the next step on the home page, before the next lesson. `at: ['lesson', 'section']` on a step says what it needs: a mistake there brings that section back tomorrow. A case below 60% is offered once more after three days.
+**Cases** are the milestones of the course: when all lessons named in `ideas` are done, the case becomes the next step on the home page, before the next lesson. `at: ['lesson', 'section']` on a step says what it needs: a mistake there brings that section back tomorrow. The sources of a case stand in `claims` of the last lesson that it needs. A case below 60% is offered once more after three days.
 
 When everything is done, the home page shows every goal with what the answers say about it. Write `CASES` and `IDEAS` last, when you know what really returns.
 
