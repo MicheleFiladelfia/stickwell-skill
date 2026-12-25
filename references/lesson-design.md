@@ -18,7 +18,7 @@ Contents
 
 Write four lists per lesson:
 
-1. **Goals**, three to five, checkable. Not “understand Amdahl’s law” but “compute the serial fraction from a measured speedup”.
+1. **Goals**, three to five, checkable: steps of the final task (section 3 of SKILL.md). Not “understand Amdahl’s law” but “compute the serial fraction from a measured speedup”.
 2. **Misconceptions.** “The sensitivity is the probability that I am ill.” If you cannot name any, you do not know the topic well enough yet: look at forums, teachers’ guides, common errors.
 3. **New terms**, each needed by a goal. More than about seven: split the lesson.
 4. **One case** that needs every goal: it shows whether the goals belong together, and often becomes the last quiz question.

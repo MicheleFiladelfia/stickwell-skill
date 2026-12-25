@@ -40,6 +40,13 @@ Collect them here while you read. Once a lesson exists, they move into its `clai
 |---|---|---|---|---|---|---|---|
 | 1 | | | | | | | planned / written / checked / tested by a reader |
 
+**The final task**, step by step, as somebody who can do it performs it:
+
+| Step | Known, or taught in (lesson, section) | Practised how, in which medium |
+|---|---|---|
+
+Worked once from beginning to end in: …
+
 **The thread:** lesson 1 leaves open: … → lesson 2 answers it and leaves open: … → …
 
 **Cases:** after lesson …, needs lessons …, set in … (no lesson has been there). At the end: …
