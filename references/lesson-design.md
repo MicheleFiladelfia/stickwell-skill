@@ -65,6 +65,7 @@ Short, technical, human.
 
 - Numbers instead of adjectives: not “much slower” but “6.1 s instead of 0.65 s”. Compute or measure them, and say on what.
 - A formula follows its example.
+- One quantity has one value. Where two sources or tables differ, say so beside the second number, and say what a number measures: in coins or in what they buy, per day or per year, of whom. Of several estimates give the usual one and the range, not two extremes from different studies.
 - If the learner reads in a second language, keep the grammar easy. The terminology stays.
 
 **Titles** are signs, not slogans. Whoever sees only the title knows what the page is about.
@@ -149,11 +150,12 @@ One or two sentences. No blame, no cheering. A hint asks the question that leads
 
 **Mechanism and curve.** Where the idea is a relation between two quantities, the learner sees its curve once, beside or after the mechanism: the squares that vanish explain the halving, and only the curve shows how flat it becomes.
 
-**Four checks for every simulation:**
+**Five checks for every simulation:**
 1. **Visual cause and effect:** Moving *every* control visibly changes the drawing, chart, or diagram itself—never only a number or verdict sentence below it.
 2. **Phenomenon over formula:** Show the mechanism or failure mode directly (spatial layout, contrasting states, motion, distortion, queue, balance), not a generic curve when a diagram makes the cause obvious at a glance.
 3. **Cross a turning point:** Control ranges must span at least one qualitative shift (works → fails, dominant → reversed, balanced → overloaded) so the learner discovers where behavior flips.
-4. **“Has seen”, not “has read”:** If removing the verdict text would leave the learner unable to tell what changed, rebuild the visual representation.
+4. **The outcome is on the screen:** what the lesson asks about (the pay, the date, the sound) is what the controls change, not only a step on the way to it. And the simulation can test the sentence it illustrates: its controls reach both sides of the claim.
+5. **“Has seen”, not “has read”:** If removing the verdict text would leave the learner unable to tell what changed, rebuild the visual representation.
 
 **Build custom simulations when they teach better.** Do **not** limit yourself to the `STEPS` and `SLIDERS` presets. Building bespoke, custom visual simulations (`mount(host, opts)`) tailored specifically to the topic—with SVG, Canvas, interactive grids, state machines, or step-by-step traces—is allowed and **strongly recommended** whenever a custom interactive representation illuminates the mechanism better than a preset.
 

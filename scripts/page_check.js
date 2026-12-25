@@ -44,6 +44,8 @@ window.pageCheck = async () => {
       if (ratio < need - .02) add('contrast', `${ratio.toFixed(2)} in ${name(e)} “${n.data.trim().slice(0, 24)}”`);
       if (px < 12.5 && !e.closest('math')) add('small letters', `${px}px in ${name(e)}`);
     }
+    /* a text that touches the line around it looks broken */
+    document.querySelectorAll('main :is(p,h2,h3,h4,li,dd,label,figcaption)').forEach(e => { if (!seen(e) || !e.textContent.trim()) return; const g = document.createRange(); g.selectNodeContents(e); const t = g.getBoundingClientRect(); for (let x = e; x && x.id !== 'main'; x = x.parentElement) { const s = getComputedStyle(x); if (!(parseFloat(s.borderLeftWidth) > 0 && parseFloat(s.borderRightWidth) > 0 && s.borderLeftStyle !== 'none' && rgba(s.borderLeftColor)[3] > .05)) continue; const r = x.getBoundingClientRect(); if (t.left - r.left < 4 && t.width > 20 && r.width > 60) add('touches the border', `${name(e)} in ${name(x)}`); break; } });
     document.querySelectorAll('main svg text').forEach(e => { const r = e.getBoundingClientRect(), m = e.getScreenCTM(); if (!r.width || !e.textContent.trim() || !m) return; const px = parseFloat(getComputedStyle(e).fontSize) * Math.hypot(m.a, m.b); if (px < 10) add('small letters', `${px.toFixed(1)}px in a drawing: “${e.textContent.trim().slice(0, 24)}”`); });
     for (const t of document.querySelector('main').innerText.matchAll(/.{0,24}(\bNaN\b|\bundefined\b|\bInfinity\b|\[object \w+\]).{0,24}/g)) if (!written.includes(t[1])) add('broken text', t[0]);
   };
