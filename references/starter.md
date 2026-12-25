@@ -84,7 +84,7 @@ addLesson({
 |---|---|
 | `H(text, id)`, `H3(text)` | section, smaller heading |
 | `P(s)`, `UL(…items)`, `OL(…items)` | text |
-| `TABLE(head, rows)` | comparison. Columns of numbers are set right; one that does not fit a phone scrolls, and its first column stays in view. Units in `head` keep it narrow |
+| `TABLE(head, rows)` | comparison. Columns of numbers are set right; one that does not fit a phone scrolls, and its first column stays in view. Units in `head` keep it narrow, short words in the cells too: three columns of text fit a phone, five do not |
 | `FORM('$…$', note)` | formula in LaTeX, with a note that names the symbols |
 | `FIG({ src or svg, alt, cap, credit, w, h })` | picture or drawing. `alt` says what it shows, `cap` what to look at. In an `svg` string use `var(--ink)`, `var(--accent)`, `var(--t0)`; `w` limits its width. Letters of 11 pixels or more on a phone: with a `viewBox` 560 wide that is `font-size="20"` |
 | `TIME`, `FLOW`, `TREE`, `BARS`, `LINES` | ready-made pictures, below |

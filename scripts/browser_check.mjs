@@ -72,7 +72,7 @@ try {
   await p.run(`{ const l = LESSONS[0]; S.done[l.id] = S.learn[l.id] = today(); learn(l); itemsOf(l.id).filter(i => i.kind === 'quiz').forEach((i, k) => gradeQuiz(i.id, k > 0));
     const D = 7; for (const c of Object.values(S.cards)) { c.due -= D; c.last -= D; } for (const o of [S.learn, S.done, S.weak, S.tried]) for (const k in o) if (o[k]) o[k] -= D; S.days = Object.fromEntries(Object.entries(S.days).map(([d, n]) => [d - D, n])); save(); }`);
   await p.go('#home'); const today = await p.run('document.querySelector(".today")?.innerText.replace(/\\s+/g, " ") || ""'); await p.go('#review'); const first = await p.run('document.querySelector(".fc :is(.q,.qq)")?.innerText || ""');
-  console.log(`\nA week after the first lesson, with one mistake in its quiz. Home says: “${today}”\nThe review begins with: “${first.slice(0, 160)}”`); if (!first) { bad++; console.log('PROBLEM  the review has nothing to ask.'); } await p.close();
+  console.log(`\nA week after the first lesson, with one mistake in its quiz. Home says: “${today}”\nThe review begins with: “${first.replace(/\s+/g, ' ').slice(0, 160)}”`); if (!first) { bad++; console.log('PROBLEM  the review has nothing to ask.'); } await p.close();
   if (shots) console.log(`\nPictures: ${shots}. Look at each one: text over text, empty areas, labels that cannot be read, a drawing that does not show its idea.`);
 } catch (e) { bad++; console.log('PROBLEM  ' + e.message); }
 await send('Browser.close').catch(() => {}); server.close(); await Promise.race([new Promise(r => run.p.on('exit', r)), wait(3000)]);

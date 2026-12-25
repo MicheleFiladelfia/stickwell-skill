@@ -347,6 +347,7 @@ for (const l of LESSONS) {
     if (ACTIVE.has(b.t)) { flush(); acts.set(sec, (acts.get(sec) || 0) + 1); }
     else run += count([b.title, words(b)].flat().join(' '));
     if (b.t === 'ask') { question(at, b.q); kindsOf(b.q).forEach(k => kinds.add(k)); if (!b.tag) { reveals(at, b.q, heads); toldAbove(at, b.q, l.blocks.slice(Math.max(0, i - 3), i).filter(x => ['p', 'key', 'trap', 'ul', 'ol'].includes(x.t)).map(words)); } }
+    if ((b.t === 'ul' || b.t === 'ol') && /[:：]\s*$/.test(plain(b.items[0] || '')) && b.items.length > 2 && !/[:：]\s*$/.test(plain(b.items[1]))) warn(at, `“${short(b.items[0], 40)}” introduces the list, but it stands in it as the first point: put it into a P above`);
     if (b.t === 'sound') sounds(at, b);
     if (b.t === 'fig') figure(at, b); if (MADE.includes(b.t)) picture(at, b);
     if (b.t === 'lab' && !LABS[b.id]) err(at, `the simulation “${b.id}” does not exist`);
