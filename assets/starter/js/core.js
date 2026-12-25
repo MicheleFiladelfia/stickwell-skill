@@ -215,7 +215,7 @@ function md(s) {
     .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, t, w) => `<span class="term" role="button" tabindex="0" aria-haspopup="dialog" data-g="${esc(t.toLowerCase())}">${w || t}</span>`)
     .replace(/\{#(\d)\|([^}]+)\}/g, (_, n, w) => `<span class="tone" style="--c:${TC(+n)}">${w}</span>`)
     .replace(/\{([a-z0-9-]+)(?::([a-z0-9-]+))?\|([^}]+)\}/g, (_, id, sec, w) => `<a class="to" href="#${id}${sec ? '/s-' + sec : ''}">${w}</a>`)
-    .replace(/\u0001(\d+)\u0002([.,;:!?)]*)/g, (_, k, end) => end && kept[k].startsWith('<math') ? `<span class="nb">${kept[k]}${end}</span>` : kept[k] + end);
+    .replace(/([([“]?)\u0001(\d+)\u0002([.,;:!?)]*)/g, (_, open, k, end) => (open || end) && kept[k].startsWith('<math') ? `<span class="nb">${open}${kept[k]}${end}</span>` : open + kept[k] + end);
 }
 /* A text of several lines, such as a model solution: the lines stay */
 const mdLines = s => md(s).replace(/\n+/g, '<br>');
