@@ -96,6 +96,7 @@ function figure(w, f) {
 }
 
 /* ---------- questions ---------- */
+const took = [];   // what each lesson looks like it takes, in minutes
 const choice = { n: 0, longest: 0, yes: 0, odd: 0, where: [] }, open = [], codeChecks = [], codeSeen = new Set();
 function question(w, q0, where = null) {
   place = where;
@@ -458,11 +459,15 @@ for (const l of LESSONS) {
   const gCount = GLOSSARY.filter(g => g.lesson === l.id).length;
   if (gCount < l.goals.length) warn(w, `only ${gCount} glossary ${gCount === 1 ? 'term' : 'terms'} for this lesson: add every technical term, keyword, acronym, or named method used here to GLOSSARY and link its first use with [[…]]`);
   const guess = Math.round(count(shownText([l.blocks, l.quiz])) / 160 + (n.ask + l.quiz.length) * .8 + n.ex * 1.5 + n.lab * 3 + (n.say + own.length) * 2 + n.try * 8); if (l.mins > guess * 1.6 || l.mins < guess * .6) warn(w, `mins says ${l.mins}, but it looks like about ${Math.max(5, Math.round(guess / 5) * 5)}: people plan their evening with it`);
+  took.push(guess);
   if (process.env.GUESS) console.log(w, l.mins, guess);
   rows.push([l.id, ids.length, n.ask, n.ex, l.blocks.filter(b => b.t === 'real').reduce((a, b) => a + (b.items || []).length, 0), n.lab, n.say, l.quiz.length, l.cards.length, (l.claims || []).length, long]);
 }
 
 if (LESSONS.length > 1 && !LESSONS.at(-1).blocks.some(b => b.t === 'try')) warn(LESSONS.at(-1).id, 'the course ends without a task outside the site (TRY): what does the learner now do with their own material?');
+
+/* the time the user agreed to, against what the lessons take */
+{ const total = Math.round(took.reduce((a, b) => a + b, 0) / 5) * 5; if (SITE.agreed > 0 && total > SITE.agreed * 1.2) warn('time', `the user agreed to ${SITE.agreed} minutes, and the lessons take about ${total}: cut, or tell them before you hand over`); }
 
 /* ---------- what is shared ---------- */
 for (const [id, v] of Object.entries(LABS)) { const w = `simulation ${id}`; if (!secs.has(v.lesson)) err(w, `belongs to “${v.lesson}”, which does not exist`); if (!v.title || !v.blurb || typeof v.mount !== 'function') err(w, 'needs title, blurb and mount'); wordy(w, v.blurb); texts(w, v.blurb); texts(w, v.model); wordy(w, v.model); if (!v.model) warn(w, "has no model: say in one or two sentences what it computes and from which source, what it leaves out, and which numbers are invented. A constant chosen to make the picture work is an invented fact"); if (typeof v.mount === 'function') { if (args.includes('--labs')) { let last = '', n = 0; console.log(`\nsimulation ${id}`); runLab(site, id, (where, said) => { if (n++ < 80 && said !== last) console.log(`  ${where}: ${said || '(no words)'}`); last = said; }); } const lr = runLab(site, id); lr.errors.forEach(m => err(w, m)); lr.warnings.forEach(m => warn(w, m)); } }

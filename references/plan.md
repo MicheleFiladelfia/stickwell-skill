@@ -15,6 +15,10 @@ A review, a correction or an added lesson needs no questions: the request is one
 - **Code to write in the site**, only if the subject is programming. Assume yes then.
 - **Real applications:** should each lesson show cases in which somebody really used the idea, with sources? Always offer it. Assume no: it costs research, and a learner of a skill often gains little.
 
+**One lesson: ask once.** When the request is a single lesson, put the path (section 4) and its total time under the questions, built on the answers you assume, and say that “ok” approves both. Skim the sources far enough to do that before you write. Ask again only if an answer changes the path.
+
+**Say a time that you can keep.** The assumption you offer is the time that the finished site takes, not a hope. A lesson with its questions, one simulation and its quiz is about 20 to 25 minutes; 10 to 15 means three sections, three or four quiz questions and no worked example. Once the user has agreed to a time, write it in `js/content/site.js` as `agreed: 15` (minutes for the whole site): the checker says when the lessons take longer.
+
 If the user wants no questions, or nobody can answer: a curious adult who studies alone in half-hour sessions, a complete site, no test, no real applications. Say so in one sentence and go on.
 
 **Only what they do not know** leaves out the known ideas and says so in the path. What a lesson needs from one of them stands there in a sentence or two. **The complete site** leaves nothing out: a known idea gets a short section with a question.
@@ -73,4 +77,4 @@ Without web access use the sources and what you can compute, and tell the user w
 
 ## 4. Approval
 
-Show the path in the chat as a numbered list, one line for each lesson: its title and what they can do afterwards. Below it, one line each: the total time, what you left out, the result of the test if there was one. Simulations, cases and real applications stay in the plan. Ask what to change, and stop: no site and no lesson until they say yes. If they told you to go ahead, or nobody can answer, show it and go on.
+Show the path in the chat as a numbered list, one line for each lesson: its title and what they can do afterwards. Below it, one line each: the total time, what you left out, the result of the test if there was one. Simulations, cases and real applications stay in the plan. Ask what to change, and stop: no site and no lesson until they say yes. A single lesson whose path already stood under the questions (section 1) is approved by the answer to them: do not ask twice. If they told you to go ahead, or nobody can answer, show it and go on.

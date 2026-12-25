@@ -24,6 +24,8 @@ window.pageCheck = async () => {
     if (wide > 1) { const e = [...document.querySelectorAll('main *')].filter(x => x.getBoundingClientRect().right > innerWidth + 1 && !x.closest('.tbl,.code,.formula,.secnav,.list')).pop(); add('wider than the screen', e ? name(e) : wide + 'px'); }
     if (innerWidth < 640) document.querySelectorAll('.code').forEach(e => { if (seen(e) && e.scrollWidth > e.clientWidth + 1) add('cut off', name(e)); });
     document.querySelectorAll('.written .code').forEach(e => { if (!seen(e)) return; const t = e.textContent || ''; if (/\$[^\s$][^$]*\$|\\[a-zA-Z]{2,}/.test(t) || e.scrollWidth > e.clientWidth + 1) add('broken text', 'prose rendered as code in ' + name(e)); });
+    /* a drawing stretched to the column can be taller than the window: the controls and the result are then out of sight */
+    if (innerWidth >= 1000) document.querySelectorAll('main :is(svg,canvas)').forEach(e => { const h = e.getBoundingClientRect().height; if (seen(e) && h > innerHeight * .75) add('too large on a computer', `${name(e)} is ${Math.round(h)} pixels tall in a window of ${innerHeight}: give it a max-width`); });
     const ids = [...document.querySelectorAll('[id]')].map(e => e.id); ids.filter((x, i) => ids.indexOf(x) !== i).forEach(x => add('id used twice', x));
     for (const a of ['aria-controls', 'aria-labelledby', 'aria-describedby', 'aria-activedescendant']) document.querySelectorAll(`[${a}]`).forEach(e => e.getAttribute(a).split(/\s+/).forEach(i => { if (i && !document.getElementById(i)) add('points at nothing', `${name(e)} ${a}`); }));
     const hs = [...document.querySelectorAll('main :is(h1,h2,h3,h4)')].filter(seen).map(h => +h.tagName[1]);

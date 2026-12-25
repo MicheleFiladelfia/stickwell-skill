@@ -32,7 +32,7 @@ Never write a whole course first and check it afterwards. A check that cannot be
 | the user wants a test of what they know before the path | [pretest.md](references/pretest.md) |
 | the site goes on a phone, or online | [phone.md](references/phone.md) |
 | the user asks about the AI inside the site, or publishes it | [ai.md](references/ai.md) |
-| a lesson gets an animation or a simulation, as most do | [motion.md](references/motion.md), in phase 2, after the lists of lesson-design.md, section 1, and before the text; for later lessons its sections 2 and 7 again |
+| a lesson gets an animation or a simulation, as most do | [motion.md](references/motion.md), in phase 2, after the lists of lesson-design.md, section 1, and before the text; for later lessons its sections 2, 6 and 8 again |
 | you change the interface or the review, or have no browser for the checks | [engine.md](references/engine.md) |
 | you want to add or drop a feature “because it helps learning” | [learning-science.md](references/learning-science.md) |
 

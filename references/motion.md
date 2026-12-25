@@ -2,7 +2,7 @@
 
 How to make one that teaches. [lesson-design.md](lesson-design.md), section 6, says when a lesson needs one; [starter.md](starter.md), section 6, has the code. Numbers in brackets are sources in [learning-science.md](learning-science.md), whose section 8 says how strong they are. What has no number is a decision taken here.
 
-Contents: 1. Choose the form · 2. Plan it in seven lines · 3. Its place in the lesson · 4. An animation · 5. A simulation · 6. For everybody · 7. Before you go on
+Contents: 1. Choose the form · 2. Plan it in seven lines · 3. Its place in the lesson · 4. An animation · 5. A simulation · 6. Worth watching · 7. For everybody · 8. Before you go on
 
 **What the learner does with it seems to count for more than what it shows.** In 24 experiments with animated algorithms, merely watching seldom beat ordinary material [60]. So design the prediction and the task first, and the drawing for them.
 
@@ -76,14 +76,27 @@ In the review and on its own page the simulation opens without its `task` and wi
 - **A decision has a price.** Where the situation answers back, a wrong choice leads to what it would really lead to, and the page names the choice and the rule that led there. Then they can go back to that point.
 - **A drawing of your own** often teaches better than `STEPS` and `SLIDERS`. `STEPS` with `flow` only lights up boxes with words: right for a chain of steps, wrong for whatever has a shape. `SLIDERS` has numbers and one curve: switches, named states, “Start again” or a control inside the drawing need a `mount`. One good engine with several presets beats three shallow ones.
 
-## 6. For everybody
+## 6. Worth watching
+
+A thin line that changes when a slider moves is correct and forgettable. **When the idea is an event, something that flies, flows, collides, grows or breaks, the learner sets it up, starts it and watches it happen.** A path that is redrawn is a chart of the event, not the event.
+
+- **A button that does it.** “Fire”, “Release”, “Run”: the learner commits to the settings and then sees what comes of them, in time, with speeding up where it is slow, faster where it is fast. Say how much the time is compressed.
+- **The thing itself, filling the frame.** Draw what would be seen, not its symbol: the planet with its air and the darkness around it, the pipe with water in it, the cell with its wall. A scene may keep its own colours in both themes.
+- **The result has weight.** A hit leaves a burst and a mark, a success goes on by itself, something that escapes leaves the frame or the view pulls back to follow it. The strongest change belongs to the moment in which the idea shows.
+- **Attempts stay.** Earlier runs remain as faint traces with their setting beside them: comparing them is the lesson.
+- **The cause can be seen.** On the moving thing, the force, flow or rate that drives it, as an arrow or a gauge that changes while it moves.
+- **Nothing decorative that reads as part of the model.** Stars behind a planet are a background. A rotation, a wobble or a spark that the model does not compute is a wrong fact.
+
+`canvas` with `requestAnimationFrame` carries trails and many particles; stop it with `onLeave`. Give it `role="img"` and say the outcome in words beside it. With less motion wanted, the run shows its whole path at once. The quiet opening of section 5 stays: before the button is pressed, nothing moves and nothing tells the outcome.
+
+## 7. For everybody
 
 - Nothing starts by itself. Whoever wants less motion gets the steps without “Play” and without movement: each step makes sense as a still picture, and a task says “go through the steps”, never “press Play”.
 - Whatever can be dragged can also be done without dragging, by a click or tap on a button [66], and by keyboard.
 - Nothing flashes more than three times in a second [66].
 - The change is also said in words (`role: 'status'`), and colour is never the only difference.
 
-## 7. Before you go on
+## 8. Before you go on
 
 Read the code beside the seven lines, as somebody with the wrong expectation:
 
@@ -91,4 +104,5 @@ Read the code beside the seven lines, as somebody with the wrong expectation:
 - Can they finish the task without a thought, by pulling everything to the end? Then change the task.
 - What would they conclude at each end of each control? Is it true?
 - What could go, a control, a part, a colour, a movement, without losing the answer? Take it out.
+- If it is an event: does the learner see it happen, and would they start it a second time? If not: section 6.
 - Would two still pictures teach the same? Then use them. If the lesson is then left without a simulation, say why in `still`: never build one to satisfy the checker.

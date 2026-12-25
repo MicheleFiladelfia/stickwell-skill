@@ -129,7 +129,7 @@ LABS.loan = SLIDERS({ title, lesson, blurb, model,
 - The sentence that says what the state means: `el('div', { class: 'verdict', role: 'status', html: md('**Balanced.** …') })`, with `good`, `bad` or `warn`. `--labs` prints what a simulation says in each state.
 - **One `LAB` of an id in a lesson.** For a second view of the same model, register a second simulation.
 - **One scope.** All scripts share it: helpers go inside `mount` or a block `{ … }`, or a name such as `line` or `pick` collides with the engine and nothing loads.
-- **For the phone first.** A drawing shrinks to about 310 pixels, and its letters with it: a `viewBox` about 360 wide, letters of 13 to 15. Two parts side by side: `el('div', { class: 'split' }, visual, panel)`.
+- **For the phone first.** A drawing shrinks to about 310 pixels, and its letters with it: a `viewBox` about 360 wide, letters of 13 to 15. On a computer it grows to the width of the column: give an `svg` or `canvas` a `max-width` (about 520 pixels, or what keeps it under three quarters of the window’s height). Two parts side by side: `el('div', { class: 'split' }, visual, panel)`.
 - The model is a pure function, apart from the drawing, so that Node can test it.
 
 **The preview of the home page** is no simulation. It has no controls and belongs to no lesson:
