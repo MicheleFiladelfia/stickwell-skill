@@ -40,7 +40,7 @@ Collect them here while you read. Once a lesson exists, they move into its `clai
 |---|---|---|---|---|---|---|---|
 | 1 | | | | | | | planned / written / checked / tested by a reader |
 
-**The final task**, step by step, as somebody who can do it performs it:
+**The final task**, step by step, as somebody who can do it performs it. Tried on this real specimen: … It failed on: …
 
 | Step | Known, or taught in (lesson, section) | Practised how, in which medium |
 |---|---|---|

@@ -114,6 +114,8 @@ Short, technical, human.
 
 **Numbers.** Accept rounding (`tol`): without it, 2% for what is computed or has a unit, nothing for a bare whole number such as a year. Give the computation too (`calc`), so that the checker can compare. Compute what the typical mistakes give: those values get their own feedback.
 
+**Not too easy.** Three questions in a quiz of eight ask for more than one step, contain a number or a fact that does not matter, or ask what cannot be decided from what is given. If a reader gets everything right and could tell the options apart without the lesson, the quiz proves nothing: change those questions first.
+
 **Mixed kinds.** At most half of the quiz questions are options. Producing an answer trains more than recognising it.
 
 **Prose vs code.** In `write` and `order`, text containing formulas or markup is rendered as prose automatically. If a prompt mixes text and code, set `prose: true` or `prose: false` explicitly.
@@ -172,7 +174,7 @@ What it computes or shows is a claim like any other. `model` says it below the s
 - It opens in a neutral state: the worked example, or zero.
 - A **multi-state diagnostic verdict** below interprets the current state and changes with it—recognise three or four distinct regimes or failure modes of the model, not a flat binary good/bad message (“False positives dominate: the group without the disease is 99 times as large”).
 - Processes: `playEl` gives play, pause, back, forward and a slider. It never starts by itself, and each step says what happens.
-- Test the model with known results and extreme values. State its simplifications.
+- Test the model with every example of the lesson and with extreme values: what it prints is what the exact calculation gives. Round only what is shown, never a value that is used again: “1 in 1000” for 1.5 contradicts the text. Every printed number says of whom or of what.
 - On a phone the control and what it changes are on the screen together.
 - Keyboard, phone, both themes, reduced motion. Colour is never the only sign.
 - **Reuse it in the review as a challenge:** every lesson with a `LAB` includes at least one `challenge`, another task than the one above it (“bring the efficiency below 50%, in two ways”).
