@@ -84,7 +84,7 @@ Then run `browser_check.mjs` (section 4), and look at the pictures yourself: it 
 
 ## 4. Testing without `check.mjs`
 
-`check.mjs` does all of this. Its part for the browser alone: `node <skill>/scripts/browser_check.mjs <site> --shots <folder>`. It needs Node 22 and a Chrome, Chromium, Edge or Brave on this computer, nothing else. It runs `page_check.js` on every page at 1280 and 375 pixels, light and dark, then moves the dates back by a week and says what the review asks, and it saves pictures. Exit code 2 means that no browser started: then do the rest of this section by hand. Otherwise only “By hand” is left.
+`check.mjs` does all of this. Its part for the browser alone: `node <skill>/scripts/browser_check.mjs <site> --shots <folder>`. It needs Node 22 and a Chrome, Chromium, Edge or Brave on this computer, nothing else. It runs `page_check.js` on every page at 1280 and 375 pixels, light and dark, then moves the dates back by a week and says what the review asks, and it saves pictures. Exit code 2 means that no browser started: then do the rest of this section by hand in a browser that you control and that can open the site, or tell the user that the pages were not opened in a browser. `check.mjs --final` then still says READY when nothing else is left, and lists this for the user. Otherwise only “By hand” is left.
 
 **Without it**, serve the folder and open it in a browser that you can control. Some embedded previews show an empty page for `file://`, because they do not load the other files.
 

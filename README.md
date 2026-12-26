@@ -1,99 +1,142 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+  <img src="docs/images/hero.png" width="100%" alt="The word Stickwell beside the sentence: Turn a topic, a PDF or a codebase into a learning site that sticks. On the right, a blue memory curve drops steeply, jumps back to the top at each of four orange review points and falls more slowly each time, ending high, while a dashed grey curve without review falls to near zero.">
+</picture>
+
+Stickwell is an agent skill. Give it a subject, a PDF, your lecture notes or a codebase, and it builds a small website that teaches it: worked examples, questions that explain your mistakes, simulations you predict before you run, and a review that brings each idea back just before you would forget it.
+
+You get a folder that opens with a double click. No account, no server, no tracking.
+
+[See it](#four-sites-from-one-request-each) · [Install](#install) · [Use it](#use-it) · [How it works](#how-it-works) · [What a site has](#what-a-site-has) · [How it was tested](#how-it-was-tested) · [Limits](#limits) · [Credits](#credits)
+
+## Four sites from one request each
+
+These came from the test runs described [below](#how-it-was-tested). Each request was a single message, and the agent was told not to ask anything back. Two started from a PDF, two from nothing but web research.
+
+<img src="docs/images/test-sites.png" width="100%" alt="The home-page covers of four sites built by the skill during testing: two shops receiving the same gold coin (How Bitcoin works, from the Bitcoin whitepaper PDF), three phones with one gone dark and a message in flight (Paxos, from Paxos Made Simple for an exam), a guitar with two notes rising (Intervals by ear, from web research, with sound), and a hand lifting coins out of a savings jar (Saving for 30 years, from web research with Italian figures). Each cover has its title, source, lesson count and the question it asks.">
+
+| The request | What came back |
+|---|---|
+| *"Here's the Bitcoin whitepaper. I want to really get how it stops double spending, and follow the attacker math in section 11. High-school maths, not a programmer."* | 3 lessons. You compute the paper's section 11 probabilities yourself, with new numbers each time, and every value in the paper's tables is recomputed. Simulations: a real SHA-256 hasher, a chain you can tamper with and mine again, a race between an attacker and the honest chain. |
+| *"Paxos Made Simple is on my exam on 20 January. We have to trace runs with failures and explain why it never chooses two values."* | 3 lessons and a timed practice exam. Most questions are traces of a new random run, answered by a model of the protocol that was checked on 300,000 runs. One simulation lets you break one rule at a time and watch two values get chosen. |
+| *"I play guitar from tabs. Teach me to hear thirds, fourths, fifths, the octave and the tritone. Find your own sources."* | 4 lessons with a plucked-string sound made in the browser, in tune to a fraction of a cent. Every ear question plays a new interval from a new note, and a miss plays what you heard beside what you chose. |
+| *"I'm 28 in Italy, saving €300 a month. My bank pushes its funds. Teach me compound growth, inflation and fund costs, with real current figures."* | 3 lessons with calculators, Istat and Eurostat inflation figures with their dates, ESMA data on fund costs, and a final case that reads a bank's fund document and works out what to ask. |
+
+### Earlier sites
+
+From a single lesson on satellite orbits to a 16-lesson course on parallel programming in C++:
+
 <img src="docs/images/tour.webp" width="100%" alt="A tour of four sites in five stops along one line. A cannon fires a satellite into orbit, a question is answered wrong and explained, a king moves to a winning square on a chess board, chords are tested against a key, and a missed question comes back and is answered.">
-
-# Stickwell
-
-An agent skill that turns any topic, PDF, lecture notes, or codebase into an interactive learning site — built so what you study actually sticks.
-
-It plans a course, writes lessons with worked examples, questions, and simulations, verifies them in a real browser, and hands you a self-contained folder that opens with a double click.
-
-[Showcase](#showcase) · [Install](#install) · [Usage](#usage) · [How it works](#how-it-works) · [What you get](#what-you-get) · [Limits](#limits) · [Credits](#credits) · [License](#license)
-
-## Showcase
-
-The tour above and the pictures below show real sites built with Stickwell:
 
 <img src="docs/images/sims.webp" width="100%" alt="Move a slider and see what changes. Two simulations: twenty runs of one health study with a single false alarm, and a camera with shutter speed, aperture and ISO.">
 
-*Every simulation has a task, interprets its current state in plain English, and names what the model leaves out.*
-
 <img src="docs/images/course.webp" width="100%" alt="One lesson or a course of sixteen. The home page of a course on parallel programming in C++, with a simulation and a map of the lessons.">
-
-*Scales from a single lesson (satellite orbits) to a 16-lesson course across five tracks (parallel programming in C++).*
 
 <img src="docs/images/phones.webp" width="100%" alt="The same lesson fits your phone. Three phones in the dark theme show the satellite site and the chess board.">
 
-*Light and dark themes out of the box, responsive down to 375 px, and installable offline as a phone app.*
-
 ## Install
 
-Stickwell follows the open [Agent Skills](https://agentskills.io) format. Clone it into your agent's skills directory (update anytime with `git pull`):
+Stickwell follows the open [Agent Skills](https://agentskills.io) format. Clone it into your agent's skills folder, and update it later with `git pull`.
+
+Claude Code:
 
 ```bash
-# Claude Code
 git clone https://github.com/MicheleFiladelfia/stickwell-skill.git ~/.claude/skills/stickwell
+```
 
-# Antigravity, Codex, Gemini CLI, Cursor, GitHub Copilot (~/.agents/skills)
+Agents that read `~/.agents/skills` (Antigravity, Codex and others):
+
+```bash
 git clone https://github.com/MicheleFiladelfia/stickwell-skill.git ~/.agents/skills/stickwell
 ```
 
-> Tested in Claude Code and Antigravity (not yet tried in Gemini CLI, Cursor, or GitHub Copilot). For project-only installs, clone into `.claude/skills/stickwell` or `.agents/skills/stickwell`. Checks require [Node.js](https://nodejs.org) 22+ and Chrome/Chromium/Edge/Brave (zero npm dependencies), plus web access for fact verification.
+For one project only, clone into `.claude/skills/stickwell` or `.agents/skills/stickwell` inside it. Tested in Claude Code and Antigravity.
 
-## Usage
+**What the checks need:** [Node.js](https://nodejs.org) 22 or newer, and no npm packages. The check of every page in a browser also needs Chrome, Chromium, Edge or Brave. Without a browser, or without web access to open sources, the checks still run, and the final step lists in plain words what could not be checked, so you know what to look at yourself.
 
-Ask in any language (sites default to English unless you ask otherwise). In Claude Code you can also invoke `/stickwell`.
+## Use it
 
-| Goal | Example prompt |
+Ask in any language. In Claude Code you can also type `/stickwell`.
+
+| You want to | Say something like |
 |---|---|
 | Learn a topic | `Make me an interactive lesson on why tides happen.` |
-| Study your material | `Turn the PDFs in this folder into a course.` |
-| Prep for an exam | `I have an exam in three weeks. Here are my notes and last year's paper.` |
+| Study your own material | `Turn the PDFs in this folder into a course.` |
+| Prepare for an exam | `I have an exam in three weeks. Here are my notes and last year's paper.` |
 | Practise code | `Teach me recursion in Python with exercises I can run.` |
-| Extend a site | `Add a lesson on transactions to this site.` |
+| Add to a site | `Add a lesson on transactions to this site.` |
 | Fix a site | `The answer to question 3 is wrong. Correct it and keep my progress.` |
 
-Before building a new site, Stickwell asks a few brief questions and proposes the lesson path for your approval (tell it *"just decide"* to skip). When ready, open `index.html`, or double-click `Open.command` (Mac) / `Open.bat` (Windows), or run `sh Open.sh` in a terminal (Linux), to enable the local AI bridge and non-JS code runners.
+Before it builds a new site, it asks up to four short questions, each with the answer it would assume, so "ok" is a full reply. Then it shows the lessons it plans and waits for your yes. Say *"just decide"* and it skips both.
+
+The site is in English unless you ask otherwise, or your request is plainly about your own country in your own language. Then the lessons and the whole interface are in that language.
+
+**Open the finished site** by double-clicking `index.html`. To connect the optional AI tutor to Claude Code on your computer, or to run exercises in languages other than JavaScript, open it with `Open.command` (Mac), `Open.bat` (Windows) or `sh Open.sh` in a terminal (Linux) instead.
 
 ## How it works
 
-1. **Plan** — reads your sources, defines checkable goals, and proposes the learning path.
-2. **Write one lesson** — opens primary sources for every factual claim and recomputes numbers by script.
-3. **Verify** — runs content, contrast, and browser checks (desktop + mobile, light + dark), plus independent review by fresh subagents where supported.
-4. **Repeat & hand over** — builds remaining lessons one at a time and tells you clearly what was verified and what still needs review.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/how-it-works-dark.png">
+  <img src="docs/images/how-it-works.png" width="100%" alt="Five steps joined by a line: 1 Plan the path, 2 Write one lesson, 3 Check it, 4 Next lesson, 5 Hand over, each with a small icon and a one-line description. A curved arrow labelled one lesson at a time loops from step 4 back to step 2.">
+</picture>
 
-For multi-lesson courses, Stickwell offers three verification levels in the brief so you can balance quality against time and token cost: **Fast** (automated checks per lesson + one final subagent review), **Balanced** *(default for 4+ lessons: fresh review on lesson 1, then in groups of 3–4)*, and **Thorough** *(default for 1–3 lessons or exams: full independent review after every lesson)*.
+The skill never writes a whole course and checks it at the end. Each lesson is checked before the next one starts, so a mistake found in lesson 1 is not repeated in lesson 2.
 
-Research and citations behind the design live in [learning-science.md](docs/learning-science.md).
+**The check has two halves.** Scripts read every lesson: they recompute each number the text states, try every rule on all its cases, open each source to find the quoted words, and test contrast, the phone layout and every page in a headless browser. Then fresh agents that have not seen the lesson being written read it the way a learner would. One answers each review question cold, with no lesson in front of it. One answers part by part from the text alone. One tries to prove each claim false.
 
-## What you get
+**How often the fresh readers come** depends on the size of the site: after every lesson for one to three lessons or an exam, and after lesson 1 and then in groups for four or more. You can ask for a single review at the end to save time.
 
-- **10 question types** — multiple choice, numeric, short text, sorting, ordering, gap-fill, line-picking, diagram hotspots, writing in your own words, and runnable code snippets (JS in-browser; Python, SQL, C++, Rust, Go, and more locally), each with diagnostic feedback for wrong answers.
-- **Interactive simulations & visuals** — step-by-step animations, custom diagrams, and Web Audio/sound exercises.
-- **Spaced repetition & exam mode** — adaptive intervals, mixed quizzes, and (when there is an exam) timed practice exams and daily study plans, with progress saved in your browser.
-- **Optional GitHub Gist sync** — sync progress across computer and phone using a single secret Gist (zero backend; note that secret Gists are unlisted rather than private and include your written answers and notes).
-- **Optional AI tutor** — explain passages or check written answers via your own API key (BYOK) or local Claude Code / Antigravity / Codex.
-- **Static & private** — plain HTML, CSS, and JS; no build step, no account, no tracking; offline PWA over `https`.
+The research behind these choices, with its sources and where the evidence disagrees, is in [docs/learning-science.md](docs/learning-science.md).
+
+## What a site has
+
+- **Ten kinds of question**, each with feedback written for the mistake you made: multiple choice, numbers, short text, sorting into groups, putting steps in order, filling gaps, clicking the line where something fails, pointing at a place in a drawing, writing in your own words, and runnable code.
+- **Simulations and animations** with a task, a prediction you commit to first, and a sentence that says what the current state means and what the model leaves out.
+- **Questions that change.** Practice and review draw new numbers or a new case each time, so you learn the idea and not the answer.
+- **Spaced review.** Every question you answered comes back after a growing gap, and the progress page shows which goals you remembered on a later day.
+- **Exam mode**, when there is an exam: a timed practice paper with points, and a plan for each day until the date.
+- **Code exercises.** JavaScript runs in the page. Python, SQL, C++, Rust, Go and others run on your computer through `Open.*`.
+- **An optional AI tutor** that explains a passage or checks a written answer, with your own API key or a local Claude Code, Antigravity or Codex.
+- **Optional sync** of your progress between computer and phone through one secret GitHub Gist. It needs a GitHub account and token. Nothing else does.
+- **Static files only**: HTML, CSS and JavaScript with no build step, both themes, readable down to 375 pixels, and usable offline once it is online over `https`.
+
+## How it was tested
+
+The skill was run on nine requests by fresh agents in a sandbox, graded by other agents that had not seen the work, then improved and run again on the same nine.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/results-dark.png">
+  <img src="docs/images/results.png" width="100%" alt="Dumbbell chart of blind scores out of 10, before and after the improvement: How Bitcoin works 8.4 to 8.7, Paxos 8.1 to 8.7, Intervals by ear 7.4 to 8.6, and Saving in Italy down from 8.4 to 7.9. Below, review questions that leaned on unstated context fell from 12 to 4 across the four sites, and on the Bitcoin site the skill scored 8.6 against 7.3 for the same agent without it.">
+</picture>
+
+- **Four full sites.** Two from PDFs (the Bitcoin whitepaper, and *Paxos Made Simple* for an exam) and two from web research alone (intervals by ear, saving in Italy). A judge compared each new site with the old one without knowing which was which, and the new version won three of four. On the Italian savings site the older run was judged better, mainly because it cited studies on how often active funds beat their index, which the new run left out.
+- **Five behaviour cases.** Asking before building, writing a plain summary instead of a site when that is what was asked, repairing an unfair quiz on a single page, handling a learner's report without losing progress, and an Italian request.
+- **Against no skill at all.** On the Bitcoin request, the same agent without the skill wrote clear prose and good simulations, but the learner never computed the section 11 math and nothing came back for review. The judge scored 8.6 with the skill and 7.3 without.
+
+These are single runs graded by AI judges, so read them as a direction, not a measurement. What failed, what changed and every score are in [evals/RESULTS.md](evals/RESULTS.md). The behaviour cases are in `evals/`, and `node evals/engine_test.mjs` runs the 64 tests of the engine and the checks.
 
 ## Limits
 
-- Lessons are AI-authored, so errors can still slip through — every lesson lists its sources and every question includes a report link.
-- Non-JavaScript coding exercises run locally with your user permissions (unsandboxed): only open untrusted sites via `index.html`, never `Open.command` / `Open.bat` / `Open.sh`.
-- A connected AI tutor may incur API costs and receives the section you are reading (see [ai.md](references/ai.md)).
-- A GitHub Gist sync token (if you enable sync) is stored in `localStorage` and can be read by any other page hosted on the same origin (for example other repos under `user.github.io`): use a fine-grained token scoped only to Gists.
+- An AI writes the lessons. The checks catch a lot, but errors can still get through: every lesson lists its sources, and every question has a link to report a problem.
+- Exercises in languages other than JavaScript run on your computer with your permissions, outside any sandbox. Open a site you did not make with `index.html` only, never with `Open.command`, `Open.bat` or `Open.sh`.
+- A connected AI tutor may cost money, and it receives the section you are reading ([references/ai.md](references/ai.md)).
+- The sync token is kept in the browser's `localStorage`, where any other page on the same origin can read it, for example other repositories under `you.github.io`. Use a fine-grained token that can only touch Gists.
 
 ## Inside the repo
 
 ```text
-SKILL.md        agent entry point and phase workflow
-references/     on-demand guides (lesson design, domains, motion, checks, AI, PWA)
-assets/starter/ zero-dependency site engine copied into each generated site
-scripts/        content, theme, blind-test, browser, and upgrade scripts
-evals/          engine tests and behavioral evaluation suites
-docs/images/    showcase media on this page
+SKILL.md                what the agent reads first: the phases and the rules
+references/             guides it reads when a phase needs them
+assets/starter/         the site engine, copied into every new site
+assets/course-plan.md   the plan that sits beside each site
+scripts/                the checks, the blind reader, icons, engine updates
+evals/                  engine tests, behaviour cases, trigger queries, results
+docs/                   the research notes and the images on this page
 ```
 
 ## Credits
 
-The writing guide ([references/WRITING.md](references/WRITING.md)) draws on [humanizer](https://github.com/blader/humanizer) by Siqi Chen (MIT), [stop-slop](https://github.com/hardikpandya/stop-slop) by Hardik Pandya (MIT), and *The Elements of Style* by William Strunk Jr. (1918, public domain, via [obra/the-elements-of-style](https://github.com/obra/the-elements-of-style)).
+The writing guide ([references/WRITING.md](references/WRITING.md)) draws on [humanizer](https://github.com/blader/humanizer) by Siqi Chen (MIT), [stop-slop](https://github.com/hardikpandya/stop-slop) by Hardik Pandya (MIT), and *The Elements of Style* by William Strunk Jr. (1918, public domain, via [obra/the-elements-of-style](https://github.com/obra/the-elements-of-style)). The images on this page are set in Atkinson Hyperlegible, by the Braille Institute (SIL Open Font License).
 
 ## License
 

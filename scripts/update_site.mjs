@@ -31,7 +31,7 @@ const texts = () => uiProblems(root).forEach(([, t]) => console.log('js/content/
 if (!change.length) { texts(); console.log('Nothing to do: the engine is the one of this skill.'); process.exit(0); }
 if (dry) { console.log('Would change: ' + change.join(', ')); process.exit(0); }
 let keep = root + '-before-update'; for (let k = 2; fs.existsSync(keep); k++) keep = `${root}-before-update-${k}`;
-if (icons) { change.pop(); fs.mkdirSync(keep, { recursive: true }); fs.copyFileSync(path.join(root, 'manifest.webmanifest'), path.join(keep, 'manifest.webmanifest')); const bad = makeIcons(root); console.log(bad ? 'The pictures for the phone were not made: ' + bad : 'Made the pictures for the phone.'); }
+if (icons) { change.pop(); fs.mkdirSync(keep, { recursive: true }); fs.copyFileSync(path.join(root, 'manifest.webmanifest'), path.join(keep, 'manifest.webmanifest')); const { made, said } = makeIcons(root); console.log(made ? 'Made the pictures for the phone.' + (said ? ' ' + said : '') : 'The pictures for the phone were not made: ' + said); }
 for (const f of change) {
   const to = path.join(root, f), old = path.join(keep, f);
   if (fs.existsSync(to)) { fs.mkdirSync(path.dirname(old), { recursive: true }); fs.copyFileSync(to, old); }

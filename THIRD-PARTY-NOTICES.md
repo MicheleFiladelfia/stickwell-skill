@@ -57,3 +57,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Test material
+
+`evals/paper-pdf-to-course/files/bitcoin.pdf`: *Bitcoin: A Peer-to-Peer Electronic Cash System*, Satoshi Nakamoto (2008), as distributed in the bitcoin.org website repository (github.com/bitcoin-dot-org/Bitcoin.org), which is under the MIT License. It is used only as the input of an evaluation case.

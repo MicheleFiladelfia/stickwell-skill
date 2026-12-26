@@ -40,7 +40,7 @@ addLesson({
     ASK({ q: 'Prevalence 1%, sensitivity 90%, false positive rate 5%. What is the PPV?', opts: ['About 15%', 'About 90%', 'About 95%'], a: 0,
       no: ['', 'That is the sensitivity. Count the false positives among the 990 people without the disease.', '95% is the specificity, P(negative | no disease). It says nothing about the positives.'],
       why: 'Of 1000 people, 9 are true positives and about 50 are false ones: 9 / 59 ≈ **15%**. The group without the disease is 99 times as large, so its 5% outweighs the 90% of the other.' }),
-    LAB('screening', { task: 'Set the prevalence to 1%. First predict which of the other two controls can lift the PPV above 50%, then try each alone.' }),
+    LAB('screening', { task: 'Set the prevalence to 1%. Check your answer above, then find which of the other two controls can lift the PPV above 50%: try each alone.' }),
     KEYP('False positives dominate as soon as $(1 - \\pi)\\,\\alpha > \\pi s$. Halving $\\alpha$ halves them. Raising $s$ from 90% to 100% adds only a ninth to the true ones.'),
 
     H('A second test', 'again'),

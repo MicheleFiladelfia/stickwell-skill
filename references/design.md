@@ -1,5 +1,7 @@
 # The look of a site
 
+Contents: 1. From the subject to the theme · 2. The headline face · 3. The home page · 4. Colour with a meaning · 5. What not to do
+
 Read this once, when you give a new site its look. The engine brings the structure: reading column, spacing, contrast, both themes, phone. You bring the point of view: `css/theme.css` is the only file to edit for it.
 
 ## 1. From the subject to the theme

@@ -2,9 +2,21 @@
 
 From the request to a path that the user has approved. Copy [course-plan.md](../assets/course-plan.md) next to the site, outside the published folder, and fill it in as you go: what is not written down is lost by lesson nine.
 
+Contents: 1. The brief · 2. The sources · 3. The path · 4. Approval
+
 ## 1. The brief
 
-A review, a correction or an added lesson needs no questions: the request is one. **Before a new site, ask, and wait for the answers.** Read the request and skim the sources first: do not ask what they already say. One message, at most four questions that would change the path, one line each, with the answer you would assume, so that “ok” is enough as a reply. Below them, always, one more line that offers real applications (the last point of the list). Choose from these, and assume the rest:
+A review, a correction or an added lesson needs no questions: the request itself is the approval. **Before a new site, ask, and wait for the answers.** Read the request and skim the sources first: do not ask what they already say. One message that can be answered on a phone, about 120 words: at most four questions that would change the path, one line and one decision each, with the answer you would assume, so that “ok” is enough as a reply. Choose them from the list below and assume the answers to the rest. Under the questions, always, one short line that offers real applications and names the verification level you assume: neither is among the four, and neither gets an explanation unless they ask. An answer that the request makes obvious (the language of a user who writes about their own country) is said as an assumption in that line, not asked. Whatever you did not ask, write into the plan as assumed.
+
+A brief of the right size, for “I want a site that teaches me how vaccines work”:
+
+> Before I build it, four quick questions. If my guesses are right, just say “ok”.
+> 1. Who is it for? I'll assume you, an adult who remembers some school biology.
+> 2. What should you be able to do at the end? I'll assume: explain how a vaccine trains the immune system, and read a news story about a new one.
+> 3. How much? I'll assume 4 lessons of about 25 minutes.
+> 4. Everything, or only what you don't know yet? I'll assume everything. I can first ask you about ten questions here, to skip what you know: I'll assume no.
+>
+> I can also add real cases with sources to each lesson (I'll assume no). A fresh reviewer reads lesson 1, then the others in groups.
 
 - **Who learns, and what do they know already?**
 - **What should they be able to do at the end, and with what?** The program, the documents, the instrument that they will really use.
@@ -12,19 +24,19 @@ A review, a correction or an added lesson needs no questions: the request is one
 - **The complete site, or only what they do not know yet?** Assume the complete one. In the same line offer a short test here in the chat, about ten questions, optional. Assume no. If they want it: [pretest.md](pretest.md).
 - **An exam**, if they say so or the sources are a course with past papers: date, form, what the teacher said counts. Do not assume one: exam talk is out of place for somebody who is curious.
 - **Private or published?** Assume private. Ask only if the request points to other people.
-- **Code to write in the site**, only if the subject is programming. Assume yes then.
-- **Site language**, only if the user writes in a language other than English and has not already said which language they want for the site: ask whether they want the site in English or in their language. Assume English. If they choose their language, both the lessons and all site pages/interface will be translated into it.
-- **Verification level (quality vs time/tokens)**, whenever the course has **2 or more lessons**: offer three clear levels in plain words (without internal jargon):
-  - **Fast**: automated checks on every lesson + one single final review at the end of the course (fastest, fewest tokens; mistakes can carry further before a second pair of eyes sees them).
-  - **Balanced** *(default for 4+ lessons)*: automated checks on every lesson + independent review on lesson 1, then in groups of 3–4 lessons.
-  - **Thorough** *(default for 1–3 lessons or exams)*: automated checks + full independent review after every lesson (highest quality, most time and tokens).
+- **Code to write in the site**, only if the subject is programming. Assume yes then, unless what they will really do is not writing code (a written exam, reading a design).
+- **Site language**, only if the user writes in a language other than English and has not already said which language they want for the site: ask whether they want the site in English or in their language. Assume English, unless the subject or the sources belong to their language or country (the law or the money of their country, their own notes): then assume their language. Either way the lessons and the whole interface are in it.
+- **Verification level**, whenever the course has 2 or more lessons. Not a question: half a line that names the level you assume, in plain words. If the user asks, the others exist. It decides only how often fresh reviewers read the lessons ([check.md](check.md), section 2):
+  - **Thorough** *(default for 1 to 3 lessons, and for an exam)*: after every lesson. Best quality, most time.
+  - **Balanced** *(default for 4 lessons or more)*: lesson 1, then groups of 3 or 4.
+  - **Fast**: once, at the end. Mistakes can travel further before a second pair of eyes sees them.
 - **Real applications:** should each lesson show cases in which somebody really used the idea, with sources? Always offer it. Assume no: it costs research, and a learner of a skill often gains little.
 
 **One lesson: ask once.** When the request is a single lesson, put the path (section 4) and its total time under the questions, built on the answers you assume, and say that “ok” approves both. Skim the sources far enough to do that before you write. Ask again only if an answer changes the path.
 
-**Say a time that you can keep.** The assumption you offer is the time that the finished site takes, not a hope. A lesson with its questions, one simulation and its quiz is about 20 to 30 minutes (add about 10 minutes when it ends with a `TRY` outside-the-page task); 10 to 15 means three sections, three or four quiz questions, and no worked example or `TRY`. Once the user has agreed to a time, write it in `js/content/site.js` as `agreed: 15` (minutes for the whole site): the checker says when the lessons take longer.
+**Say a time that you can keep.** The assumption you offer is the time that the finished site takes, not a hope. A lesson with its questions, one simulation and its quiz is about 20 to 30 minutes (add about 10 minutes when it ends with a `TRY` outside-the-page task); 10 to 15 means three sections, three or four quiz questions, and no worked example or `TRY`. Once the user has agreed to a time, write it into the brief of the plan; when you start the site it goes into `js/content/site.js` as `agreed: 15` (minutes for the whole site), and the checker says when the lessons take longer. A time that you assumed because nobody could answer is not agreed: leave `agreed` out, and say the real total at the hand-over.
 
-If the user wants no questions, or nobody can answer: a curious adult who studies alone in half-hour sessions, a complete site, no test, no real applications. Say so in one sentence and go on.
+If the user wants no questions, or nobody can answer: take what the request says, and for the rest a curious adult who studies alone in half-hour sessions, a complete site, no test, no real applications. Say so in one sentence and go on.
 
 **Only what they do not know** leaves out the known ideas and says so in the path. What a lesson needs from one of them stands there in a sentence or two. **The complete site** leaves nothing out: a known idea gets a short section with a question.
 
@@ -37,10 +49,12 @@ Into the plan: ideas and what they need, claims and numbers with their place, wh
 **Claims.** A claim is any statement about the world that could be false: a date, a number, a cause, a name, a law, what a study found, what a program does.
 
 1. Compare it with the user’s sources. Recompute numbers, run code.
-2. If they do not contain it, disagree or may be outdated, search the web and open a reliable page: the original paper, law, dataset, manual or institution. A search result that you have not opened confirms nothing, and neither does a tool that summarises a page. `node <skill>/scripts/source.mjs <address> "words"` shows the sentences themselves, also of a PDF, and the abstract behind a DOI or a PubMed page. Copy the one that carries the claim.
+2. If they do not contain it, disagree or may be outdated, search the web and open a reliable page: the original paper, law, dataset, manual or institution. A search result that you have not opened confirms nothing, and neither does a tool that summarises a page. `node <skill>/scripts/source.mjs <address> "words"` shows the sentences themselves, also of a PDF, and the abstract behind a DOI or a PubMed page. Copy the one that carries the claim. Where Node cannot reach the page, open it with your own tool, keep the page itself or its PDF in a file, and run `source.mjs --file <file> "words"`. Words that a tool wrote in its own summary are not the source’s words: ask that tool for the exact sentence, and begin the fifth place of the claim with “Via a tool:” followed by that sentence ([starter.md](starter.md), section 2).
 3. Two independent sources for what a lesson rests on. Two pages that repeat the same original are one.
 4. What informed people dispute is not settled by a source for one side. Say who holds what, why, and how far apart they are in numbers. A work behind a paywall often has a free, legal copy: on the author’s page, in a university repository or a public archive.
 5. What stays unconfirmed is left out. If the lesson needs it, the text says beside it that it is not confirmed.
+6. **Figures that change**: inflation, prices, rates, fees, records, versions. Take the latest final release, not a provisional or flash estimate, write its date beside the number, and take related figures from that same release: a headline rate from one publication and its core rate from another do not belong together.
+7. **A statistic keeps its scope.** Of what, where and when: “48% of all UCITS funds in the EU, 2024” does not become “48% of these funds”. Compare the scope with the source, as well as the number.
 
 Without web access use the sources and what you can compute, and tell the user which claims wait for a search.
 
@@ -75,8 +89,11 @@ Without web access use the sources and what you can compute, and tell the user w
 
 6. **The thread**: each lesson answers the question that the one before left open. One line each, before the lessons. If two lessons can be swapped without loss, say so instead.
 7. **Less help over time**: a full example at first, later one whose last steps are the learner’s. In the last third of a course a problem comes first, without the name of the method.
-8. **Cases**: a new situation that needs several lessons, after every three or four of them, and one at the end that needs all. In a site of one or two lessons the last section does this.
-9. **Real applications**, only if the user said yes: set `real: true` in `js/content/site.js`, and find for each lesson two or three cases in which somebody really used the idea, with name and source. Search for them now: they are the claims that go wrong most often.
+8. **Cases**: a new situation that needs several lessons, after every three or four of them, and one at the end that needs all. In a site of one or two lessons the last section does this; from three lessons on, the case at the end goes into `CASES`.
+9. **Real applications**, only if the user said yes (`real: true` in `js/content/site.js` once the site exists): find for each lesson two or three cases in which somebody really used the idea, with name and source. Search for them now: they are the claims that go wrong most often.
+
+10. **What they asked for most.** If the request names a kind of practice (“plenty of tracing runs”, “drills every day”, “past-paper questions”), that kind is the bulk of the questions, not one of many. Make it with `vary` and a model that computes the answer, so that each attempt is a new case and every key is right.
+11. **One name for one count.** Where the subject has two counts that differ by one or by a step (blocks after a payment and confirmations, bits and hex digits, years and the year in which something ends), choose one, write it under conventions in the plan, and compute every number in text, feedback and simulations with the same function. Then search the lessons for the other wording. The same holds for a notation or a numbering that the lesson states (“proposer 1 uses 1, 4, 7…”): every example and every generated case follows it, and a rule in `rules` tests a sample of them.
 
 **Titles are plain.** The site is called what it teaches (“Tides”, “Contract law”), never an invented name. A lesson title says its topic.
 
@@ -84,4 +101,4 @@ Without web access use the sources and what you can compute, and tell the user w
 
 ## 4. Approval
 
-Show the path in the chat as a numbered list, one line for each lesson: its title and what they can do afterwards. Below it, one line each: the total time, what you left out, the result of the test if there was one. Simulations, cases and real applications stay in the plan. Ask what to change, and stop: no site and no lesson until they say yes. A single lesson whose path already stood under the questions (section 1) is approved by the answer to them: do not ask twice. If they told you to go ahead, or nobody can answer, show it and go on.
+Show the path in the chat as a numbered list, one line for each lesson: its title and what they can do afterwards. Below it, one line each: the total time, what you left out, the result of the test if there was one. Simulations, cases and real applications stay in the plan. Ask what to change, and stop: no site and no lesson until they say yes. A single lesson whose path already stood under the questions (section 1) is approved by the answer to them: do not ask twice. If they told you to go ahead, or nobody can answer, show it and go on; the hand-over then names where they can read it ([check.md](check.md), section 4).

@@ -3,8 +3,8 @@
 Use these templates when spawning **fresh** subagents (zero shared conversation context) for the independent passes defined in [check.md](check.md):
 
 - **Pass 2 — Cold read (`--cold`):** A fresh agent who has **not** read the lesson inspects standalone questions in shuffled order to verify each one is self-contained and unambiguous (catches missing context, unstated conditions, or unclear referents when questions return weeks later in spaced review).
-- **Pass 3 — Blind test (`1..N`):** A fresh agent reads the lesson one part at a time without seeing later text or answer keys, answering strictly from what was taught so far (catches missing prerequisites/bases).
-- **Pass 4 — Opponent & fact-check (`--refute` + `source.mjs`):** A fresh agent attacks every factual claim and rule by opening primary sources via `scripts/source.mjs` and searching for counterexamples.
+- **Pass 3 — Blind reader (parts 1, 2, …):** A fresh agent reads the lesson one part at a time without seeing later text or answer keys, answering strictly from what was taught so far (catches missing prerequisites/bases).
+- **Pass 4 — Opponent and fact-check (`--refute` + `source.mjs`):** A fresh agent attacks every factual claim and rule by opening primary sources via `scripts/source.mjs` and searching for counterexamples.
 
 Never pass the lesson summary, answer key, or your own notes to these subagents. Follow the verification level chosen in the brief (Thorough, Balanced, or Fast) in [check.md](check.md).
 
@@ -16,7 +16,7 @@ Never pass the lesson summary, answer key, or your own notes to these subagents.
 You are an independent reviewer running a single final check on the finished site in `<SITE_DIR>`.
 
 1. Cold read first (before reading any lesson): run `node <SKILL_DIR>/scripts/blind_test.mjs <SITE_DIR> --cold 1` (and subsequent pages if any), answer standalone questions strictly from the prompt alone, and grade with `--cold --grade <answers-file>` to flag any missing context or unclear referents.
-2. Blind fairness spot-check: for each lesson, run `node <SKILL_DIR>/scripts/blind_test.mjs <SITE_DIR> <LESSON_ID> 1..N` in order (or the hardest sections/quizzes if the course is long) and flag any question whose basis was not taught beforehand.
+2. Blind fairness spot-check: for each lesson, run `node <SKILL_DIR>/scripts/blind_test.mjs <SITE_DIR> <LESSON_ID> 1`, then `2`, and so on up to the last part, (or the hardest sections/quizzes if the course is long) and flag any question whose basis was not taught beforehand.
 3. Fact & rule audit: run `node <SKILL_DIR>/scripts/blind_test.mjs <SITE_DIR> <LESSON_ID> --refute`, open the primary sources of the core claims via `node <SKILL_DIR>/scripts/source.mjs <url> "<words>"`, check for counterexamples, missing main causes/conditions, or internal contradictions.
 4. Return a concise list of all `UNCLEAR`, `DIFFERS FROM THE KEY`, `WRONG`, factual errors, counterexamples, and contradictions, plus a ready-to-paste `second` string.
 ```
@@ -38,7 +38,7 @@ Do NOT read `<SITE_DIR>/js/content/` or any lesson file.
 
 ---
 
-## Pass 3: Blind test (fairness)
+## Pass 3: Blind reader (fairness)
 
 ```text
 You are an independent reviewer running a blind test on lesson `<LESSON_ID>` in `<SITE_DIR>`.
@@ -54,7 +54,7 @@ Do NOT read `<SITE_DIR>/js/content/` until grading is complete.
 
 ---
 
-## Pass 4: Opponent & second-reader fact-check (`--refute`)
+## Pass 4: Opponent and fact-check (`--refute`)
 
 ```text
 You are an independent opponent and fact-checker for lesson `<LESSON_ID>` in `<SITE_DIR>`.

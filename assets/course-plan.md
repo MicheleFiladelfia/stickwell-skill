@@ -39,7 +39,7 @@ Collect them here while you read. Once a lesson exists, they move into its `clai
 
 ## 3. Path
 
-| # | id | Lesson | Goals (can-do) | Needs | Simulation or animation, or why none | Real applications, if wanted (who, where, source) | State |
+| # | id | Lesson | Goals (can-do) | Needs | Simulation or animation, or why none (several: 1) … 2) …) | Real applications, if wanted (who, where, source) | State |
 |---|---|---|---|---|---|---|---|
 | 1 | | | | | | | planned / written / checked / tested by a reader |
 
@@ -81,6 +81,8 @@ Worked once from beginning to end in: …
 | Lesson | check_content (err/warn) | cold read | blind_test | second fact-check | pictures looked at | browser_check |
 |---|---|---|---|---|---|---|
 | 1. | | | | | | |
+
+A check that could not be run: `not run: <reason>`. A cell counts as open only when it is empty or starts with a word such as pending, to do, waiting or not yet.
 
 ## 7. Session handoff & anti-repetition ledger (for multi-session courses)
 

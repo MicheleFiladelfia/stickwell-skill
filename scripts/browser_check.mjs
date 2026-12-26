@@ -9,18 +9,13 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { starterOnly } from './load.mjs';
+import { starterOnly, browsers } from './load.mjs';
 
 const args = process.argv.slice(2), at = args.indexOf('--shots'), shots = at >= 0 ? path.resolve(args[at + 1] || 'shots') : '', root = path.resolve(args.find((a, i) => !a.startsWith('--') && (at < 0 || i !== at + 1)) || '.');
 starterOnly(root);
 const none = why => { console.log(`${why}\nNothing was checked. Use the browser of your own tools with page_check.js (references/engine.md, section 4), or tell the user that the pages were not seen.`); process.exit(2); };
 if (typeof WebSocket === 'undefined') none('This needs Node 22 or newer.');
 
-function browsers() {
-  const home = os.homedir(), mac = n => `/Applications/${n}.app/Contents/MacOS/${n}`, win = ['PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA'].map(k => process.env[k]).filter(Boolean), names = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'brave-browser'];
-  const list = [process.env.CHROME, '/opt/pw-browsers/chromium', ...['Google Chrome', 'Chromium', 'Microsoft Edge', 'Brave Browser'].flatMap(n => [mac(n), home + mac(n)]), ...win.flatMap(d => ['Google/Chrome/Application/chrome.exe', 'Microsoft/Edge/Application/msedge.exe'].map(f => path.join(d, f))), ...(process.env.PATH || '').split(path.delimiter).flatMap(d => names.map(n => path.join(d, n)))];
-  return list.filter(f => { try { return f && fs.statSync(f).isFile(); } catch (e) { return false; } });
-}
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
 const server = http.createServer((q, r) => {
   let f; try { f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); } catch (e) { r.writeHead(400); return r.end(); }

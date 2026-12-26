@@ -39,7 +39,7 @@ Whatever the style, a lesson needs:
 - **What brevity must not remove:** definitions, the meaning and unit of each symbol, conditions, the basis of a question.
 - **Exact.** The terms of the field, always the same one for the same thing, defined at first use in one sentence, and in the glossary. An analogy may introduce a mechanism, never replace it, and it says where it fails.
 - **For this learner.** Somebody who bakes at home needs to know that warm dough rises faster, not to count moles. One term fewer is worth more than one more definition.
-- **From the case to the rule**, not the reverse. Numbers instead of adjectives: “6.1 s instead of 0.65 s”.
+- **From the case to the rule**, not the reverse. Numbers instead of adjectives: “6.1 s instead of 0.65 s”. An amount in words (“twice”, “a third more”, “most”) is a number too: compute it like the others.
 - **A rule says when it holds.** “Take the tax off the total” that can be read in two ways is two rules. The condition stands in the same sentence, not three paragraphs later.
 - One quantity has one value. Where sources differ, say so beside the second number, and say what each one measures: gross or net, per day or per year, of whom.
 - **No spoilers.** Headings, goals and short descriptions are visible from the start: they name the question (“Low prevalence”), not the result.
@@ -48,7 +48,7 @@ Whatever the style, a lesson needs:
 
 - One for each distinct method, also for decisions: diagnosing a failure, classifying a case, choosing a rule.
 - Step titles are the plan (“Count false positives”), not the calculation (“5% of 900”). One new idea per step, with its reason. Clean numbers.
-- Then the same kind of problem with other numbers, with `vary`: whoever misses it gets another one at once.
+- Then the same kind of problem with other numbers, with `vary`: whoever misses it gets another one at once. A `vary` stays inside the range where the lesson's own method or shortcut works, or its tolerance accepts the shortcut's answer.
 - **Fading.** The second example of a method leaves its last steps to the learner: `['Divide by all positives', YOU({ … })]`.
 - Wrong solutions come after the learner has solved one: three or four that look right, and each fails for another reason. Let them find the flaw.
 
@@ -56,7 +56,7 @@ Whatever the style, a lesson needs:
 
 **Fairness.** Cover everything below the question. Can somebody who has read only what is above derive the answer? If a formula, a definition or the point that separates two options is missing, add it above, with an example that uses other numbers. The same holds for cards, challenges and model answers. It is the rule broken most often.
 
-**Complete where it is asked.** The lesson is not always beside the question. A quiz question, a card and a challenge come back weeks later, alone, without even the name of the lesson; a question in the text is read on a phone with the paragraph above it scrolled away. So the question itself says what it is about and what its answer depends on.
+**Complete where it is asked.** The lesson is not always beside the question. A quiz question, a card and a challenge come back weeks later, alone, without even the name of the lesson; a question in the text is read on a phone with the paragraph above it scrolled away. So the question itself says what it is about and what its answer depends on. It never uses a name that only the page gives: the label of a button, a slider or a setting of a simulation (“Both at once”, “your message”), or the title of a step of a worked example. It never begins as if it went on from another question (“Continuing:”, “Then,”, “Now”). A challenge too: the learner commits to an answer before opening the simulation.
 
 The difference is between an idea and a place. Ideas are what the learner is meant to keep: name them. Where you wrote something is not one: do not point there. Give the question the program or the drawing (`code`, `fig`), or state the assumption, the convention or the numbers in it. The sharpest test: would another reasonable assumption give another answer? Then the question states which one holds.
 
@@ -71,11 +71,12 @@ The difference is between an idea and a place. Ideas are what the learner is mea
 | write a query, a clause, an explanation, a decision with its reason | `write` |
 | write a piece of a program | `make`: [code.md](code.md) |
 
-- **Options.** Each wrong one is what somebody really believes, in their words, as long and as careful as the right one. It survives the crudest shortcut: “the largest”, “the one that repeats a word of the heading”. Words such as “never” or “completely” in the wrong ones give them away. Ask about a situation, not a definition.
+- **Options.** Each wrong one is what somebody really believes, in their words, as long and as careful as the right one. It survives the crudest shortcut: “the largest”, “the one that repeats a word of the heading”. Words such as “never” or “completely” in the wrong ones give them away, and so does a reason (“because …”) that only the right one gives: give each wrong option the reason that somebody who believes it would give. Across a lesson, the right option is not usually the longest. Ask about a situation, not a definition.
 - **Sorting.** Cases that look alike and differ in the point that matters. The case does not name the criterion.
 - **Numbers.** Compute what the typical mistakes give: those values get their own feedback. Ask for the quantity itself (“Which resistor?”).
 - **Not too easy.** Three questions in a quiz of eight need more than one step, contain a number that does not matter, or ask what cannot be decided from what is given. If a reader gets everything right and could have done so without the lesson, the quiz proves nothing.
 - **Other cases than the text.** The quiz asks its ideas with other stories and numbers. For every method, and for the two ideas that matter most, let `vary` choose the case: in the review the learner then meets the idea again, not the wording.
+- **By ear or by eye.** Where the question is a sound or a picture, every option can come up as the answer, and a miss plays or shows what they chose beside what was there, with feedback about that pair: “That was a fourth; a fifth is one step wider: hear them one after the other.” A question with a `sound` may offer up to seven names of what is heard, and it does not count toward the share of multiple choice. An anchor that the lesson leans on (a tune, a recording, a picture) is in the site, not only named.
 - **Show what will be seen.** What the learner will have before their eyes, a board, a screen, a dial, a page, stands in the question as a drawing (`fig`), not as a description in notation.
 - **The lesson’s own words.** A question uses no term that the lesson has not taught, and names each thing so that a stranger can read it.
 

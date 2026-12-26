@@ -18,14 +18,13 @@
      node blind_test.mjs path/to/site [LESSON] --cold --grade answers.txt */
 import fs from 'node:fs';
 import path from 'node:path';
-import { load, starterOnly, runCode, lines, kindsOf, tolerance, RULE } from './load.mjs';
+import { load, seeded, starterOnly, runCode, lines, kindsOf, tolerance, promises } from './load.mjs';
 import { runExercise, normalizeLang } from '../assets/starter/local/code.mjs';
 
 const args = process.argv.slice(2), root = path.resolve(args[0] || '.'); starterOnly(root);
-const { D, ctx } = load(root, (w, t) => console.log(`ERROR    ${w}: ${t}`));
+const { D, ctx, reseed } = load(root, (w, t) => console.log(`ERROR    ${w}: ${t}`));
 const { SITE, LESSONS, CASES, EXAMS, LABS, EXPLAIN, INERT, plain, RUNNER, madeText } = D;
 /* the same order on every run, so that A means the same thing when the answers are graded */
-const seeded = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
 const tools = key => { const r = seeded(key), pick = a => a[Math.floor(r() * a.length)]; return { int: (a, b) => a + Math.floor(r() * (b - a + 1)), pick, shuffle: a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; } }; };
 const text = s => String(s ?? '').replace(INERT, (_, code, tex) => code != null ? '`' + code + '`' : '$' + tex.replace(/\\hue\{?\d\}?/g, '') + '$').replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, '$1').replace(/\{[#a-z0-9:-]+\|([^}]+)\}/g, '$1').replace(/<\/?[a-z][^>]*>/gi, ' ');
 const numbered = code => '```\n' + lines(code).map((l, i) => `${String(i + 1).padStart(3)}  ${l}`).join('\n') + '\n```';
@@ -57,7 +56,7 @@ function block(b) {
 
 /* How a question looks on paper, and how an answer to it is judged */
 function sheet(q0, key) {
-  const r = tools(key), q = q0.vary ? { ...q0, ...q0.vary(r) } : q0, k = kindsOf(q)[0], name = s => s.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  reseed(key); const r = tools(key), q = q0.vary ? { ...q0, ...q0.vary(r) } : q0, k = kindsOf(q)[0], name = s => s.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   const letters = (list, right) => { const o = r.shuffle(list.map((_, i) => i)); return { show: o.map((i, n) => `${L(n)}) ${text(list[i]).replace(/\n/g, '\n   ')}`).join('\n'), key: L(o.indexOf(right)), at: a => o[a.charCodeAt(0) - 65] }; };
   const code = (q.sound ? '[A sound that a reader cannot hear: answer only if the text is enough]\n' : '') + (q.code && !q.fill ? numbered(q.code) + '\n' : ''), out = { q, k };
   if (k === 'opts') { const c = letters(q.opts, q.a); Object.assign(out, { ask: code + c.show, how: 'one letter', key: c.key, ok: a => name(a) === c.key, said: a => (q.no || [])[c.at(name(a))] }); }
@@ -157,12 +156,13 @@ Do not fill a gap silently: the gap is what you are looking for. Using an idea t
 LESSONS.push(...EXAMS.map(x => ({ id: 'exam-' + x.id, title: x.title, short: x.note || '', blocks: x.tasks.flatMap(t => [...(t.story || []), { t: 'ask', tag: 'exam', q: { q: t.q + (t.code ? '\n' + t.code : ''), write: '', solution: typeof t.solution === 'string' ? t.solution : t.solution.map(block).join('\n\n'), points: t.points.map(([p, n]) => `${p} (${n})`), why: '' } }]), quiz: [], cards: [] })));
 LESSONS.push(...CASES.map(c => ({ id: 'case-' + c.id, title: c.title, short: c.short, blocks: [...c.story, ...c.steps.map(q => ({ t: 'ask', q, tag: 'case' }))], quiz: [], cards: [] })));
 const lesson = LESSONS.find(l => l.id === args[1]);
-if (!lesson) { LESSONS.forEach(l => { const p = parts(l); console.log(`${l.id}: ${p.length} parts, ${p.flatMap(x => x.qs).length} questions`); }); process.exit(args[1] ? 1 : 0); }
+if (args[1] && !lesson) { console.log(`No lesson “${args[1]}”. Lessons: ${LESSONS.map(l => l.id).join(', ')}.`); process.exit(1); }
+if (!lesson) { LESSONS.forEach(l => { const p = parts(l); console.log(`${l.id}: ${p.length} parts, ${p.flatMap(x => x.qs).length} questions`); }); process.exit(0); }
 const all = parts(lesson);
 /* what the lesson promises and what it says about the world, for somebody whose task is to find the exception */
 if (args[2] === '--refute') {
   const said = [...(lesson.rules || []).map(r => [r.s, r.sec]), ...(lesson.claims || []).map(c => [c[0], c[1]])], has = new Set(said.map(([s]) => text(s)));
-  let sec = ''; const look = s => text(s).split(/(?<=[.!?])\s+(?=[A-Z“"(])/).forEach(x => { x = x.replace(/^[-\d.\s]+/, '').trim(); if (RULE.test(x) && !/\?$/.test(x) && !has.has(x)) { has.add(x); said.push([x, sec]); } });
+  let sec = ''; const look = s => text(s).split(/(?<=[.!?])\s+(?=[A-Z“"(])/).forEach(x => { x = x.replace(/^[-\d.\s]+/, '').trim(); if (promises(x) && !has.has(x)) { has.add(x); said.push([x, sec]); } });
   lesson.blocks.forEach(b => { if (b.t === 'h') sec = b.id; else if (b.t !== 'ask') look(block(b)); }); sec = 'cards'; lesson.cards.forEach(c => look(c.a));
   console.log(`Try to break each of these sentences of “${text(lesson.title)}”. You win when you find the case in which one is false, not when you agree.
 - Read the sentence alone and take it literally, as somebody would who follows it. What does it promise, and for which cases?

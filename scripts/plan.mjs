@@ -3,32 +3,67 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const OPEN = /^$|^[-–—?…. ]+$|\b(pending|to ?do|tbd|awaiting|waiting|not yet|planned|in progress|open)\b/i, REASON = /\b(because|not run|not available|no (browser|agent|second|reader|network|node)|reason|skipped|only)\b[:,]?\s*\S+(\s+\S+){2}/i;
+/* a cell is open when it is empty, or when it says so at its start: “pending”, “to do”, “(awaiting approval)”, “not yet”. A word further on does not count: “approved, without waiting” */
+const OPEN = /^$|^[-–—?…. ]+$|^\W*(pending|to ?do|tbd|awaiting|waiting|not yet|not started|planned|in progress|open)\b/i, REASON = /\b(because|not run|not available|no (browser|agent|second|reader|network|node)|reason|skipped|only)\b[:,]?\s*\S+(\s+\S+){2}/i;
 const cells = row => row.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.replace(/[*`]|(?<!\w)_|_(?!\w)/g, '').trim());
 /* the tables of a text: [{ head: […], rows: [[…], …] }] */
 const tables = text => { const out = []; let at = null; for (const l of text.split('\n')) { if (!/^\s*\|/.test(l)) { at = null; continue; } if (!at) { at = { head: cells(l), rows: [] }; out.push(at); } else if (!/^[\s|:-]+$/.test(l)) at.rows.push(cells(l)); } return out; };
+const col = (tb, re) => tb.head.findIndex(h => re.test(h)), parse = text => { const t = text.replace(/<!--[^]*?-->/g, ''), ts = tables(t); return { t, way: ts.find(tb => col(tb, /^state$/i) >= 0), done: ts.find(tb => col(tb, /blind.?test/i) >= 0) }; };
+const quote = c => `“${c.length > 70 ? c.slice(0, 68) + '…' : c || 'empty'}”`;
+/* how many simulations a cell promises. Several are numbered, “1) a cannon 2) a table that fills”, or counted, “two simulations”; anything else is one, also “open string + fretted note; plays both” */
+const promised = says => { const n = [...says.matchAll(/(?:^|[\s(])([1-9])[.)]\s/g)].map(m => +m[1]), w = (says.match(/\b(two|three|four|2|3|4) (?:simulations|animations|labs)\b/i) || [])[1]; return Math.max(n.length > 1 && n[0] === 1 ? n.at(-1) : 1, w ? { two: 2, three: 3, four: 4 }[w.toLowerCase()] || +w : 1, says.split(/<br\s*\/?>/i).filter(x => x.trim()).length); };
 
 /* course-plan.md beside the site, or the only file there whose name ends in plan.md */
 export const planOf = root => { const up = path.dirname(root), f = [path.join(up, 'course-plan.md'), path.join(root, 'course-plan.md')].find(f => fs.existsSync(f)); if (f) return f; const other = fs.readdirSync(up).filter(x => /plan\.md$/i.test(x)); return other.length === 1 ? path.join(up, other[0]) : undefined; };
+/* the ids in the column “id” of the path: the lessons that are coming */
+export const plannedIds = text => { const { way } = parse(text), k = way ? col(way, /^id$/i) : -1; return k < 0 ? [] : way.rows.map(r => r[k]).filter(Boolean); };
 
-/* [what is open, …]. LESSONS and LABS are those of the site */
+const row = (tb, l, LESSONS) => tb.rows.find(r => r.includes(l.id)) || tb.rows.find(r => r.slice(0, 3).some(c => c.toLowerCase().includes(l.title.toLowerCase()) || c.split(/[\s.:]+/).includes(l.id))) || tb.rows.find(r => new RegExp(`^${LESSONS.indexOf(l) + 1}\\.?(\\s|$)`).test(r[0]));
+const name = (l, LESSONS) => `lesson ${LESSONS.indexOf(l) + 1}, “${l.title}”`;
+
+/* [what is open, …]. LESSONS and LABS are those of the site. Each says which cell made it open */
 export function planProblems(text, LESSONS, LABS = {}) {
-  const out = [], t = text.replace(/<!--[^]*?-->/g, ''), ts = tables(t), col = (tb, re) => tb.head.findIndex(h => re.test(h)), name = l => `lesson ${LESSONS.indexOf(l) + 1}, “${l.title}”`;
+  const out = [], { t, way, done } = parse(text);
   const yes = (t.match(/path approved by the user:?\**:?\s*(.*)/i) || [])[1]?.replace(/[*_`]/g, '').trim();
-  if (yes === undefined) out.push('the plan does not say whether the user approved the path'); else if (OPEN.test(yes) || /^date, and what they changed/i.test(yes)) out.push(`the approval of the path is open: “${yes.slice(0, 60) || 'empty'}”. Write the date, or that they told you to go ahead`);
-  const row = (tb, l) => tb.rows.find(r => r.includes(l.id)) || tb.rows.find(r => r.slice(0, 3).some(c => c.toLowerCase().includes(l.title.toLowerCase()) || c.split(/[\s.:]+/).includes(l.id))) || tb.rows.find(r => new RegExp(`^${LESSONS.indexOf(l) + 1}\\.?(\\s|$)`).test(r[0]));
-  const way = ts.find(tb => col(tb, /^state$/i) >= 0), done = ts.find(tb => col(tb, /blind.?test/i) >= 0);
+  if (yes === undefined) out.push('the plan does not say whether the user approved the path'); else if (OPEN.test(yes) || /^date, and what they changed/i.test(yes)) out.push(`the approval of the path is open: it says ${quote(yes)}. Write the date, or that they told you to go ahead`);
   if (!way) { if (LESSONS.length > 1) out.push('the plan has no table of the path with a column “State”'); }
   else {
-    for (const l of LESSONS) { const r = row(way, l); if (!r) out.push(`${name(l)}: not in the path of the plan`); else { const s = r[col(way, /^state$/i)] || ''; if (OPEN.test(s) || s.split('/').length > 2) out.push(`${name(l)}: its state in the plan is “${s || 'empty'}”`); } }
+    for (const l of LESSONS) { const r = row(way, l, LESSONS); if (!r) out.push(`${name(l, LESSONS)}: not in the path of the plan`); else { const s = r[col(way, /^state$/i)] || ''; if (OPEN.test(s) || s.split('/').length > 2) out.push(`${name(l, LESSONS)}: its state in the plan is ${quote(s)}`); } }
     /* a simulation that was promised: only its absence can be seen, not whether it is the one */
-    const k = col(way, /simulation/i); if (k >= 0) for (const l of LESSONS) { const r = row(way, l), says = r?.[k] || ''; if (!says || /^(none|no\b|-|–|—)/i.test(says)) continue; const have = new Set(l.blocks.filter(b => b.t === 'lab').map(b => b.id)).size, want = says.split(/\s\+\s|;\s/).length; if (have < want) out.push(`${name(l)}: the plan promises ${want === 1 ? 'a simulation' : want + ' simulations'} (“${says.slice(0, 90)}”), the lesson has ${have || 'none'}`); }
+    const k = col(way, /simulation/i); if (k >= 0) for (const l of LESSONS) { const r = row(way, l, LESSONS), says = r?.[k] || ''; if (!says || /^(none|no\b|-|–|—)/i.test(says)) continue; const have = new Set(l.blocks.filter(b => b.t === 'lab').map(b => b.id)).size, want = promised(says); if (have < want) out.push(`${name(l, LESSONS)}: the plan promises ${want === 1 ? 'a simulation' : want + ' simulations'} (${quote(says)}), the lesson has ${have || 'none'}`); }
   }
   if (!done) out.push('the plan has no table of the checks (section 6)');
   else for (const l of LESSONS) {
-    const r = row(done, l); if (!r) { out.push(`${name(l)}: not in the table of the checks`); continue; }
-    const open = done.head.map((h, i) => [h, r[i] || '']).slice(1).filter(([, c]) => OPEN.test(c) && !REASON.test(c)); if (open.length) out.push(`${name(l)}: ${open.map(([h]) => h).join(', ')} ${open.length === 1 ? 'is' : 'are'} open in the plan. Run it, or write why it was not run`);
-    const k = col(done, /second|fact/i); if (l.second && k >= 0 && OPEN.test(r[k] || '')) out.push(`${name(l)}: the site tells the learner that a second reader checked the facts, and the plan says “${r[k] || 'nothing'}”. One of the two is wrong. Never report a reader who did not exist`);
+    const r = row(done, l, LESSONS); if (!r) { out.push(`${name(l, LESSONS)}: not in the table of the checks`); continue; }
+    const open = done.head.map((h, i) => [h, r[i] || '']).slice(1).filter(([, c]) => OPEN.test(c) && !REASON.test(c)); if (open.length) out.push(`${name(l, LESSONS)}: ${open.map(([h, c]) => `${h} (${quote(c)})`).join(', ')} ${open.length === 1 ? 'is' : 'are'} open in the plan. Run it, or write why it was not run`);
+    const k = col(done, /second|fact/i); if (l.second && k >= 0 && (OPEN.test(r[k] || '') || /\bnot run\b|\bno (second|agent|reader)\b/i.test(r[k]))) out.push(`${name(l, LESSONS)}: the site tells the learner that a second reader checked the facts, and the plan says ${quote(r[k] || '')}. One of the two is wrong. Never report a reader who did not exist`);
   }
   return out;
+}
+
+/* The checks that the plan says were not run, with the reason: not work that is left, but what the user hears */
+export function planGaps(text, LESSONS) {
+  const { done } = parse(text); if (!done) return [];
+  return LESSONS.flatMap(l => { const r = row(done, l, LESSONS); return r ? done.head.map((h, i) => [h, r[i] || '']).slice(1).filter(([, c]) => REASON.test(c) && /\b(not run|not available|skipped|no (browser|agent|second|reader|network|node))\b/i.test(c)).map(([h, c]) => ({ n: LESSONS.indexOf(l) + 1, lesson: name(l, LESSONS), check: h, cell: c })) : []; });
+}
+export const planNotes = (text, LESSONS) => planGaps(text, LESSONS).map(g => `${g.lesson}: ${g.check} ${quote(g.cell)}`);
+
+/* The same fact of this computer, said once: the checks that the plan says were not run, by kind, with the lessons they concern and the reason in a
+   few words. tell is the list of what the user hears; a line of the same kind (no browser, no second reader, no web) is completed, not repeated */
+const KIND = [['browser', /\b(browser|chrom\w*|jsdom|headless|svg renderer|screen)/i, /not opened in a browser/], ['reader', /\b(agent|reader|reviewer|second|person|people|nobody)\b/i, /nobody but you has checked the facts/], ['web', /\b(network|web|internet|offline|online|node)\b/i, /could not be opened from here/]];
+export function groupGaps(gaps, all, tell = []) {
+  const kinds = new Map();
+  for (const g of gaps) {
+    const why = g.cell.replace(/^\W*(not run|not available|skipped)\b\W*/i, '').split(/\s*[;(—]\s*|\s+-\s+|\.\s/)[0].trim().replace(/[.,:]$/, '') || g.cell, kind = (KIND.find(([, re]) => re.test(why)) || ['other:' + why.toLowerCase()])[0];
+    const k = kinds.get(kind) || kinds.set(kind, { checks: new Map(), why: new Set() }).get(kind); (k.checks.get(g.check) || k.checks.set(g.check, new Set()).get(g.check)).add(g.n); k.why.add(why);
+  }
+  const lessons = s => { const n = [...s].sort((a, b) => a - b); if (n.length === all && all > 1) return 'every lesson'; const runs = []; for (const x of n) { const r = runs.at(-1); if (r && x === r[1] + 1) r[1] = x; else runs.push([x, x]); } return `${n.length === 1 ? 'lesson' : 'lessons'} ${runs.map(([a, b]) => a === b ? a : b === a + 1 ? `${a}, ${b}` : `${a}–${b}`).join(', ')}`; };
+  const and = x => x.length > 1 ? `${x.slice(0, -1).join(', ')} and ${x.at(-1)}` : x[0];
+  for (const [kind, { checks, why }] of kinds) {
+    const sets = new Map(); for (const [c, s] of checks) { const key = lessons(s); sets.set(key, [...(sets.get(key) || []), c]); }
+    const said = `${[...sets].map(([where, cs]) => `${and(cs)}, in ${where}`).join('; ')} (${[...why].slice(0, 3).map(w => `“${w.length > 50 ? w.slice(0, 48) + '…' : w}”`).join(', ')}${why.size > 3 ? ', …' : ''})`;
+    const at = (KIND.find(k => k[0] === kind) || [])[2], i = at ? tell.findIndex(t => at.test(t)) : -1;
+    if (i >= 0) tell[i] += `. The plan records as not run: ${said}`; else tell.push(`the plan records as not run: ${said}`);
+  }
+  return tell;
 }

@@ -8,14 +8,14 @@ Contents: 1. Start a site · 2. A lesson (with rules and claims) · 3. Blocks ·
 
 `cp -R <skill>/assets/starter <new-folder>`, then:
 
-1. `js/content/site.js`: name, key, title, lead, lanes, `map`, `apply`, code words, and `real` (`true` only if the user wants real applications). `key` never changes afterwards: the progress of the learners is stored under it.
+1. `js/content/site.js`: name, key, title, lead, lanes, `map`, `apply`, code words, and `real` (`true` only if the user wants real applications). Name `key` after the site before anybody studies with it, and never change it afterwards: the progress of the learners is stored under it.
 2. `index.html`: `<title>`, description, the name in `.brand`, and one `<script>` line for each lesson, added when its file exists. The same name and description in `manifest.webmanifest`.
 3. `css/theme.css` and `icon.svg` ([design.md](design.md)), then `node <skill>/scripts/make_icons.mjs <new-folder>`.
 4. Read the example lesson for its rhythm and feedback, then delete it: `01-base-rates.js`, the lab in `js/labs.js`, the entries in `shared.js`. Replace `SITE.preview` in `js/labs.js` by a cover for your course ([design.md](design.md), section 3).
 5. Write one lesson, `js/content/NN-name.js`, and run `node <skill>/scripts/check_content.mjs <new-folder>` as often as you like while you write.
 6. **Non-English site** (only if the user chose a language other than English): set `<html lang="…">` and translate the few visible strings in `index.html`, translate `manifest.webmanifest`, and translate `js/content/ui.js` (set `UI_LANG`, e.g. `'it'`, and translate only the values on the right of `UI_STRINGS`, keeping `{0}`, `{1}` placeholders intact; `check_content.mjs` names every text that is missing, still in English, or has lost a placeholder). Do not edit the engine files in `js/` — because `js/content/ui.js` lives in `js/content/`, `scripts/update_site.mjs` never overwrites it. An update can bring new texts: it lists them, and until they are translated they appear in English.
 
-A warning that stays for a good reason goes into `accepted-warnings.txt` beside the site: `part of the warning  # reason`.
+A warning that stays for a good reason goes into `accepted-warnings.txt` beside the site: `part of the warning  # reason`. Begin the line with the lesson and what follows it, as the warning does (`trace, quiz answer-or-not: 63% of its words  # reason`): it then accepts only that lesson's warnings. Digits in the line stand for any digits, so it keeps working when a number in the warning changes. Beside the site folder, never inside it: the folder is published, and the check warns.
 
 ## 2. A lesson
 
@@ -40,9 +40,11 @@ addLesson({
 });
 ```
 
+A number in `sums` written after “about”, “roughly”, “around”, “nearly”, “≈” or “~” may differ from its computation by 5%, or by half a unit of its last digit. Every other one matches its computation to the last digit written. A sum may stand in a case or an exam task that names its lesson. A short number in an answer, a feedback, a card, a challenge, a case or an exam task that lies within 10% of a sum without being it rounded is named: write the sum, or add a sum that computes it.
+
 `sec` is the section that explains the answer: a mistake links there. Progress is saved under the ids of sections, questions and cards: an id is never given to something else.
 
-**Rules.** The checker tries each one on every case and prints the first in which it is false. It also names the sentences that promise something for every case and stand in no rule.
+**Rules.** The checker tries each one on every case and prints the first in which it is false. It also names the sentences that promise something for every case and stand in no rule, but not a mistaken belief that the text quotes (in “…”, after “people think”, “a common mistake”, “myth”), nor a sentence that leads into a list with a colon and says no “always”, “every” or “never”. The sentence `s` of a rule is copied word for word from the lesson.
 
 ```js
 rules: [
@@ -55,9 +57,9 @@ rules: [
   { s: '…', sec: '…', untested: 'why nobody could try' } ]                                      // the page tells the learner
 ```
 
-Here `years` and `isLeap` are your own (a list of the years, and the calendar’s full rule). `all` returns every case, not the examples of the lesson. `when` may exclude only what the sentence itself excludes: the checker prints how many cases it leaves out, and one of them. `then` works out in another way than `when` whether the promise comes true: a test that repeats the condition proves nothing. If a rule turns out false, correct the sentence, never the test. A solver or a table that several rules or a simulation need goes into a file of its own in `js/`, loaded before the lessons.
+Here `years` and `isLeap` are your own (a list of the years, and the calendar’s full rule). `all` returns every case, not the examples of the lesson. `when` may exclude only what the sentence itself excludes: the checker prints how many cases it leaves out, and one of them. `then` works out in another way than `when` whether the promise comes true: a test that repeats the condition proves nothing. If a rule turns out false, look for a mistake in the test first (an edge case, rounding); if the test is right, correct the sentence, never weaken the test until it passes. A solver or a table that several rules or a simulation need goes into a file of its own in `js/`, loaded before the lessons.
 
-**Claims.** One line for each statement about the world. A book needs no address, but its page. The fifth place quotes the words that carry the claim, in “…”, copied from the page that you opened: `--links` looks for them there, and for a book in the PDF and text files that lie beside the site (or in a folder `sources` there). Quotation marks are for the words of the source, never for your summary. A source that you know of but could not open: begin the fifth place with “Not opened”, and the page says so. A statement that nobody could confirm: `['statement', 'section', '', '', 'where you looked']`, and the text says “not confirmed” beside it. What you computed yourself is no claim: it goes into `calc`, `sums`, `rules` or `model`. The learner can read the list: no private material in it when the site is public.
+**Claims.** One line for each statement about the world. A book needs no address, but its page. The fifth place quotes the words that carry the claim, in “…”, copied from the page that you opened: `--links` looks for them there, and for a book in the PDF and text files that lie beside the site (or in a folder `sources` there). Quotation marks are for the words of the source, never for your summary. A source that you know of but could not open: begin the fifth place with “Not opened”, and the page says so. A page that you could see only through a tool that summarises it, so that it cannot be kept in a file for `source.mjs --file`: begin the fifth place with “Via a tool:” and the sentence as the tool relayed it. The check does not fetch it, and the user hears once how many claims were read that way. A statement that nobody could confirm: `['statement', 'section', '', '', 'where you looked']`, and the text says “not confirmed” beside it. What you computed yourself is no claim: it goes into `calc`, `sums`, `rules` or `model`. The learner can read the list: no private material in it when the site is public.
 
 ## 3. Blocks
 
@@ -100,8 +102,9 @@ One picture for one idea, at most seven elements, and beside it a sentence or a 
 { q, write: 'SELECT ', solution: 'SELECT …', points: ['joins on the customer id', …], why }   // the learner writes, compares and ticks the points
 ```
 
+- `tol` is absolute, in the unit of the answer: with `num: 69.2, tol: 1` every answer from 68.2 to 70.2 is right. Without `tol`, 2% of the answer; a whole number without `unit`, `calc` or `vary` must be exact. One that comes from `calc` or `vary` still accepts 2% (172 for 170), and the check says so: for a count, write `tol: 0`.
 - `hint`, `sound` and `fig` work beside every kind, `code` beside every kind but `spots`, whose `fig` is the drawing pointed at.
-- **`vary: r => ({ q, num, no, why, … })`** makes the question again each time, with `r.int(a, b)`, `r.pick([…])`, `r.shuffle([…])`. Return everything that contains the numbers. Where nothing is calculated, pick one of three or four situations that need the same idea and do not all have the same answer: with other nouns and one answer, the learner remembers the answer. The checker tries 300 versions; `--vary` prints four of each, to be read.
+- **`vary: r => ({ q, num, no, why, … })`** makes the question again each time, with `r.int(a, b)`, `r.pick([…])`, `r.shuffle([…])`. The checker draws the same versions on every run, so its counts do not change between runs. Return everything that contains the numbers. Where nothing is calculated, pick one of three or four situations that need the same idea and do not all have the same answer: with other nouns and one answer, the learner remembers the answer. The checker tries 300 versions; `--vary` prints four of each, to be read.
 - `prose: true` shows a contract, a poem or a letter instead of a program, one clause to a line.
 
 ## 5. Shared material
