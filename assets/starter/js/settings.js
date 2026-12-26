@@ -76,7 +76,15 @@ function installEl(rest = () => []) {
 const appSettings = () => el('section', { class: 'section', id: 'app' }, el('h2', {}, tr('On your phone')), el('p', { class: 'lead' }, tr('As an app it has its own icon and opens without a connection.')),
   installEl(() => [el('p', {}, isApp() ? tr('You are using it as an app.') : location.protocol === 'https:' ? tr('Open the menu of the browser and choose “Install app” or “Add to Home screen”. On an iPhone: Share, then “Add to Home Screen”.') : tr('This page is on a computer, and a phone can only install a site that is on the web, at an address with https. Once it is there, open it on the phone: the button to install it is here.'))]),
   el('p', { class: 'small muted' }, tr('Each device keeps its own progress. To take yours along: '), link('#progress/data', tr('save a copy')), tr(', or set up '), link('#settings/sync', tr('GitHub Gist sync')), '.'));
+/* Look stands open. The other parts are folded: each is needed once, and together they were a page of five screens. What was opened stays open in this visit */
+const unfolded = new Set();
+const fold = box => {
+  if (!box) return ''; const h = $('h2', box).textContent, d = el('details', { class: 'fold', open: unfolded.has(box.id) }, el('summary', {}, el('h2', {}, h)), box);
+  d.addEventListener('toggle', () => unfolded[d.open ? 'add' : 'delete'](box.id)); return d;
+};
 function pageSettings(part) {
-  main.replaceChildren(el('div', { class: 'page progress' }, el('h1', { class: 'pgt' }, tr('Settings')), el('p', { class: 'pgl' }, tr('They are saved in this browser, for this site only.')), lookSettings(), AI.settings() || '', examSettings(), reminderSettings(), typeof SYNC !== 'undefined' ? SYNC.settings() : '', appSettings()));
-  const t = part && document.getElementById(part === 'ai' ? 'ai-settings' : part); if (t && t.id === 'calendar') t.open = true; if (t) requestAnimationFrame(() => t.scrollIntoView(t.id === 'calendar' ? { block: 'center' } : undefined));
+  main.replaceChildren(el('div', { class: 'page progress' }, el('h1', { class: 'pgt' }, tr('Settings')), el('p', { class: 'pgl' }, tr('They are saved in this browser, for this site only.')), lookSettings(), el('div', { class: 'folds' }, [AI.settings(), examSettings(), reminderSettings(), typeof SYNC !== 'undefined' ? SYNC.settings() : null, appSettings()].map(fold))));
+  const t = part && document.getElementById(part === 'ai' ? 'ai-settings' : part); if (!t) return;
+  for (let d = t.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+  requestAnimationFrame(() => (t.id === 'calendar' ? t : t.closest('.fold') || t).scrollIntoView(t.id === 'calendar' ? { block: 'center' } : undefined));
 }

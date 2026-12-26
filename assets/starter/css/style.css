@@ -97,7 +97,7 @@ main{margin-left:var(--side);min-height:100dvh;outline:none}
 .lane-title{font-size:var(--s1);font-weight:650;color:var(--ink2);margin:1.2rem .55rem .25rem;padding-top:.75rem;border-top:1px solid var(--rule)}
 .track{list-style:none;margin:0;padding:0;position:relative}
 .track::before{content:"";z-index:1;position:absolute;left:15px;top:16px;bottom:16px;width:2px;background:var(--lane)}
-.track a{position:relative;display:flex;align-items:center;min-height:2.5rem;padding:.35rem .5rem .35rem 2.15rem;border:1px solid transparent;border-radius:var(--rs);text-decoration:none;color:var(--ink);font-size:var(--s2);line-height:1.28}
+.track a{overflow-wrap:anywhere;position:relative;display:flex;align-items:center;min-height:2.5rem;padding:.35rem .5rem .35rem 2.15rem;border:1px solid transparent;border-radius:var(--rs);text-decoration:none;color:var(--ink);font-size:var(--s2);line-height:1.28}
 .track a::before,.stop::before{content:"";position:absolute;border-radius:50%;background:var(--panel);border:2.5px solid var(--lane)}
 .track a::before{z-index:2;left:10px;width:12px;height:12px}
 .track a.done::before{background:var(--lane)}
@@ -636,6 +636,11 @@ summary{color:var(--link);font-weight:600;font-size:var(--s2);padding:.3rem 0}
 .stop em i{font-style:normal;color:var(--ink2);font-weight:500}
 .stop em{font-style:normal;font-size:var(--s2);color:var(--good);font-weight:620;display:block;margin-top:.22rem}
 .stop em.part{color:var(--ink2)}
+/* The sections of a single lesson: stops on its line, but plainly parts of it */
+.stop-part{margin-left:1.1rem;padding-bottom:1.05rem}
+.stop-part::before{width:10px;height:10px;left:calc(-3.45rem + 2px);top:5px;border-width:2px}
+.stop-part::after{left:calc(-3.45rem + 6px)}
+.stop-part b{font:600 var(--s3)/1.35 var(--text)}
 .stop.now::before{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--lane)}
 .stop.now em{color:var(--ink);font-weight:680}
 .hero+.path{margin-top:2.5rem}
@@ -806,6 +811,13 @@ textarea.src{font:var(--s2)/1.6 var(--mono)}
 /* ---------- progress ---------- */
 .progress .section{margin-top:3.5rem}
 .progress .section:first-of-type{margin-top:1.25rem}
+.folds{margin-top:3rem;border-bottom:1px solid var(--rule)}
+.fold{border-top:1px solid var(--rule)}
+.fold>summary{padding:1.05rem 0;color:var(--ink);cursor:pointer}
+.fold>summary:hover h2{text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1.5px}
+.fold>summary h2{display:inline;font-size:var(--s5);margin-left:.3rem}
+.fold>.section{margin:.1rem 0 2.75rem}
+.fold>.section>h2{display:none}
 .mem,.judge{list-style:none;margin:0 0 1.4rem;padding:0;border-top:1.5px solid var(--ink)}
 .mem li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,14rem) 9.5rem 6rem;gap:.5rem 1.4rem;align-items:center;min-height:3.3rem;border-bottom:1px solid var(--rule);padding:.45rem 0}
 .mem li>a:first-child{font-weight:620;color:var(--ink);text-decoration:none}

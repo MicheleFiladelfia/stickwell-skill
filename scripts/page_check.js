@@ -53,7 +53,7 @@ window.pageCheck = async () => {
   };
   /* one cause often gives fifty lines: five of each kind are enough to find it */
   const shorten = list => { const n = {}, kind = x => x.split(':')[0]; list.forEach(x => { n[kind(x)] = (n[kind(x)] || 0) + 1; }); const seen = {}; return list.flatMap(x => { const k = kind(x), i = seen[k] = (seen[k] || 0) + 1; return i < 6 ? [x] : i === 6 ? [`${k}: … and ${n[k] - 5} more`] : []; }); };
-  const go = async h => { page = h; location.hash = '#' + h; await wait(320); look(); if (h === 'home') { path(); await film(); } };
+  const go = async h => { page = h; location.hash = '#' + h; await wait(320); if (h === 'settings') { document.querySelectorAll('.fold').forEach(d => { d.open = true; }); await wait(60); } look(); if (h === 'home') { path(); await film(); } };
   /* the preview on the home page, at five moments */
   const film = async () => { const f = document.querySelector('.preview'); if (f) for (const t of [0, .25, .5, .75, 1]) { f.show(t); await wait(20); look(); } };
   /* the learning path is the first thing on the home page after the title: every lesson, in order */
