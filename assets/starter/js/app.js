@@ -102,7 +102,7 @@ function pageLesson(l, sec) {
   const readAll = () => { S.read[l.id] = headings(l).map(h => 's-' + h.id); ticks(); };
   let ran = false;                                          // the quiz was taken in this visit, so the missed questions are at hand
   const drawDone = () => {
-    const d = S.done[l.id], c = d && nextCase(), to = c ? ['#test/cases/' + c.id, tr('Now a case: {0}', c.title)] : next ? ['#' + next.id, tr('Next: {0}', next.title)] : ['#home', tr('Finish')];
+    const d = S.done[l.id], c = d && nextCase(), to = c ? ['#test/cases/' + c.id, tr('Now a case: {0}', c.title)] : next ? ['#' + next.id, tr('Next: {0}', next.title)] : ['#home', d ? tr('Finish') : tr('Back to home')];
     const set = on => { if (on) { S.done[l.id] = today(); learn(l); readAll(); } else { delete S.done[l.id]; S.learn[l.id] = 0; } S.doneAt[l.id] = Date.now(); save(); drawDone(); refreshCounts(); $('button', doneBox).focus({ preventScroll: true }); };
     doneBox.replaceChildren(...(d ? [el('p', { class: 'big' }, tr('Lesson done'))] : []), d || S.quiz[l.id] != null ? el('p', { html: `<b>${esc(tr('The main idea.'))}</b> ` + md(l.idea) }) : '', ...(d ? [el('p', {}, tr('From tomorrow its ideas come back in the review, a few at a time.'), ...(S.set.calHas ? [] : [tr(' A closed page cannot remind you: '), link('#settings/calendar', tr('put the review in your calendar')), '.'])), next && l.leads ? el('p', { html: `<b>${esc(tr('Still open.'))}</b> ` + md(l.leads) }) : '', el('button', { class: 'link-btn small', type: 'button', onclick: () => set(false) }, tr('Mark as not done'))]
       : [el('p', {}, S.quiz[l.id] == null ? tr('The quiz above finishes the lesson. You can also finish without it.') : [el('b', {}, tr('Not finished yet. ')), ran ? tr('Retry the questions you missed, and the lesson is done. Or mark it as done yourself.') : tr('Take the quiz again, and the lesson is done if it goes well. Or mark it as done yourself.')]), el('button', { class: 'btn sm', type: 'button', onclick: () => set(true) }, tr('Mark as done'))]));
@@ -286,7 +286,7 @@ function pageTest(tab, id) {
   const area = el('div'), tabs = [['quiz', tr('Mixed quiz')], EXPLAIN.length && ['explain', tr('Explain it yourself')], CASES.length && ['cases', tr('Cases')], EXAMS.length && ['exam', EXAMS.length > 1 ? tr('Practice exams') : tr('Practice exam')]].filter(Boolean); const views = { quiz: mixedQuiz, explain: explainIt, cases: caseStudies, exam: practiceExam }; if (!tabs.some(t => t[0] === tab)) tab = 'quiz';
   const show = t => { if (parkQuiz) parkQuiz(); history.replaceState(null, '', '#test/' + t); area.replaceChildren(); views[t](area); };
   main.replaceChildren(el('div', { class: 'page' }, el('h1', { class: 'pgt' }, tr('Test yourself')), el('p', { class: 'pgl' }, tr('Find out what you really understand. Recognising which idea applies is part of the exercise.')),
-    el('div', { style: 'margin-bottom:28px' }, segEl(tabs, tab, show, tr('Kind of practice'))), area));
+    tabs.length > 1 ? el('div', { style: 'margin-bottom:28px' }, segEl(tabs, tab, show, tr('Kind of practice'))) : '', area));
   views[tab](area, id);
 }
 /* a case that needs lessons not yet studied says which, until they are done */
@@ -361,30 +361,38 @@ function practiceExam(area, id) {
   area.replaceChildren(box); const m = mem.get(); if (!m) intro(); else if (m.done) mark(x.tasks.map(field), m.over || 0); else sit(m.at);
 }
 function lanePills(set, onchange) {
+  if (LANE_IDS.length < 2) return '';                        // one topic is no choice
   return el('div', { class: 'filters', role: 'group', 'aria-label': tr('Topics') }, LANE_IDS.map(k => el('button', { class: 'pill', type: 'button', 'aria-pressed': String(set.has(k)), onclick: e => { set.has(k) ? set.size > 1 && set.delete(k) : set.add(k); e.currentTarget.setAttribute('aria-pressed', String(set.has(k))); onchange && onchange(); } }, LANES[k].name)));
 }
 let parkedQuiz = null, parkQuiz = null;                     // a quiz stays as it was while you look at something else
 function mixedQuiz(area) {
-  const set = new Set(LANE_IDS); let n = 15; const box = parkedQuiz || el('div'); parkQuiz = () => { parkedQuiz = box; }; parkQuiz();
-  const only = studiedToggle(() => { if (box.childNodes.length) go(); });
+  const set = new Set(LANE_IDS); let n = 15, take = 15; const many = el('div', { style: 'display:contents' }), box = parkedQuiz || el('div'); parkQuiz = () => { parkedQuiz = box; }; parkQuiz();
+  const lessonsIn = () => LESSONS.filter(l => set.has(l.lane) && (!studiedOnly || met(l)));
+  const only = studiedToggle(() => { sizes(); if (box.childNodes.length) go(); });
+  /* only the numbers that there are questions for, and all of them while they are few */
+  const sizes = () => {
+    const have = lessonsIn().reduce((a, l) => a + l.quiz.length, 0), list = [10, 15, 25].filter(x => x < have).map((x, i) => [x, i ? String(x) : tr('10 questions')]); if (have <= 25) list.push([have, tr('All {0}', have)]);
+    take = list.some(([x]) => x === Math.min(n, have)) ? Math.min(n, have) : list.at(-1)[0];                        // n: what was asked for. Infinity: all of them, also when there are more
+    many.replaceChildren(list.length > 1 ? segEl(list, take, v => { take = +v; n = take === have ? Infinity : take; }, tr('How many')) : have ? el('span', { class: 'muted' }, plural(have, 'question')) : '');
+  };
   const go = () => {
-    const lessons = LESSONS.filter(l => set.has(l.lane) && (!studiedOnly || met(l)));
+    const lessons = lessonsIn();
     if (!lessons.length) {
       const nx = nextLesson();
       box.replaceChildren(el('div', { class: 'fin' },
         el('p', {}, tr('You have not finished any lesson in these topics yet. Finish a lesson (or mark it as done), or turn off “Only lessons I’ve done” to try questions ahead of time.')),
         el('div', { class: 'row' },
           nx ? link('#' + nx.id, tr('Start: {0}', nx.title), 'btn primary') : null,
-          el('button', { class: 'btn', type: 'button', onclick: () => { only.set(false); go(); } }, tr('Include unstudied lessons')))));
+          el('button', { class: 'btn', type: 'button', onclick: () => { only.set(false); sizes(); go(); } }, tr('Include unstudied lessons')))));
       return;
     }
     const pool = lessons.flatMap(l => l.quiz.map(q => ({ ...q, ahead: !met(l), from: l.title, lid: l.id, rid: `q:${l.id}:${q.id}` })));
-    const items = shuffle(pool).slice(0, n), few = items.length < n && el('p', { class: 'small muted' }, tr('{0} so far: every lesson you study adds its own.', plural(items.length, 'question')));
+    const items = shuffle(pool).slice(0, take), few = isFinite(n) && items.length < n && el('p', { class: 'small muted' }, tr('{0} so far: every lesson you study adds its own.', plural(items.length, 'question')));
     const sum = log => { const by = new Map(); log.forEach(({ q, ok }) => { const e = by.get(q.lid) || [0, 0]; e[1]++; if (ok) e[0]++; by.set(q.lid, e); }); return el('div', { class: 'tbl', html: `<table><thead><tr><th>${esc(tr('Lesson'))}</th><th>${esc(tr('Right'))}</th></tr></thead><tbody>` + [...by].sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([id, e]) => `<tr><td><a href="#${id}">${esc(lessonById(id).title)}</a>${[...new Set(log.filter(x => !x.ok && x.q.lid === id).map(x => x.q.rid))].map(r => ITEM.get(r)).filter((i, k, a) => i && a.findIndex(j => j.sec === i.sec) === k).map(i => `<br><a class="to small" style="font-weight:400" href="${hrefOf(i)}">${esc(tr('Reread “{0}”', i.secName))}</a>`).join('')}</td><td>${esc(tr('{0} of {1}', e[0], e[1]))}</td></tr>`).join('') + '</tbody></table>' }); };
     box.replaceChildren(few || '', quizEl(items, { onAnswer: quizNote, summary: sum, doneLabel: tr('Same questions again') }), el('p', { style: 'margin-top:16px' }, el('button', { class: 'btn quiet', type: 'button', onclick: go }, tr('New set of questions'))));
     box.scrollIntoView({ block: 'nearest' }); $('.q', box)?.focus({ preventScroll: true });
   };
-  area.append(lanePills(set), el('div', { class: 'row', style: 'margin-bottom:24px;align-items:center' }, segEl([[10, tr('10 questions')], [15, '15'], [25, '25']], n, v => { n = +v; }, tr('How many')), only.wrap, el('button', { class: 'btn primary', type: 'button', onclick: go }, tr('Start'))), box);
+  sizes(); area.append(lanePills(set, sizes), el('div', { class: 'row', style: 'margin-bottom:24px;align-items:center' }, many, only.wrap, el('button', { class: 'btn primary', type: 'button', onclick: go }, tr('Start'))), box);
 }
 let parkedExplain = null;                                   // the card stays as it was while you read in the lesson
 function explainIt(area) {
