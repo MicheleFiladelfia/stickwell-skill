@@ -2,9 +2,9 @@
 
 Load this file only for music theory/ear training, visual art/design, photography, cooking, crafts, clinical/physical skills, or tool-based practical domains.
 
-## Evidence-based principles for perceptual & practical skills
+## Principles for perceptual & practical skills
 
-- **Perceptual learning via contrasting cases (Gibson, Kellman):** Learners develop an "ear" or "eye" by comparing *many* slightly varied exemplars side by side and classifying them with immediate feedback, not by reading verbal descriptions of how something sounds or looks. Pair every concept with concrete perceptual discrimination (`sound`, `FIG`, `spots`, `sort`).
+- **Train the ear and the eye with many cases:** Experience changes what people pick out of what they hear and see, and a review argues that teaching has neglected this (Kellman & Massey 2013). Comparing cases helps learning in general [53]. So let learners compare and classify *many* slightly different examples with immediate feedback, instead of only reading how something sounds or looks. Pair every concept with concrete perceptual discrimination (`sound`, `FIG`, `spots`, `sort`).
 - **Mechanism over recipe:** Explain *why* a technique works (e.g., gluten hydration + temperature in baking; tension/resolution of leading tones in harmony; aperture vs depth-of-field geometry in photography) so the learner can troubleshoot when real conditions vary, rather than memorizing fragile rules of thumb.
 - **Deliberate practice outside the browser (`TRY`):** A website cannot hear your violin intonation, taste your sauce, or inspect your weld. Treat interactive browser exercises as *perceptual and diagnostic training* (spotting errors, predicting outcomes, choosing adjustments), and pair them with structured `TRY` tasks using the learner's real instrument, kitchen, camera, or tool—asking them what to observe, modify, and measure.
 - **Visual/audio first, jargon second:** Let the learner *hear* the interval or *see* the compositional imbalance before introducing the Italian/technical name.
@@ -22,3 +22,9 @@ Load this file only for music theory/ear training, visual art/design, photograph
 ## What good `REAL` cases look like
 
 - Named musical works/recordings (composer, piece, measure/section), artworks/buildings/photographs (artist, title, year), or documented craft/culinary/clinical techniques where the exact principle is heard or seen—backed by reliable references in `claims`.
+
+## Sources
+
+Their abstracts were read on 26 December 2026. `[n]` stands for entry n in the skill’s research notes, `docs/learning-science.md` in the repository. What has no source here is teaching practice or a choice of this skill, not a finding: do not present it as research.
+
+- Kellman & Massey (2013). Perceptual learning, cognition, and expertise. ERIC ED547678 (a review by people who develop such trainings)

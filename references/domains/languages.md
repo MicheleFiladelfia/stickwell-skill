@@ -2,11 +2,11 @@
 
 Load this file only for foreign-language, grammar, reading, writing, or linguistics courses.
 
-## Evidence-based principles for language learning
+## Principles for language learning
 
-- **Comprehensible input + Noticing (Krashen, Schmidt):** Introduce a structure inside short, natural, meaningful sentences *before* naming the grammar rule. Highlight the contrasting form visually (`**bold**` or `{#1|...}`) so the learner *notices* the cue that changes meaning.
-- **Output & retrieval over passive recognition (Swain):** Recognizing a conjugation in multiple choice is much weaker than producing it. Favor `text` (short forms, inflections, particles), `fill` (contextual cloze), `order` (word-order / syntax assembly), and `write` (translating or composing a 1–2 sentence communicative response with a clear rubric) over MCQ.
-- **Form–Meaning–Use mapping (Larsen-Freeman):** A grammatical form is only useful when the learner knows *how it is built* (form), *what it means* (meaning), and *when a native speaker actually chooses it over a rival form* (use/register). Contrastive `sort` and `TABS` ("formal vs casual", "perfective vs imperfective", "false friends") target *use*.
+- **Meaning first, then the form:** Introduce a structure inside short, natural, meaningful sentences *before* naming the grammar rule. Highlight the contrasting form visually (`**bold**` or `{#1|...}`) so the learner *notices* the cue that changes meaning.
+- **Produce, not only recognize:** In a meta-analysis of 35 projects, grammar teaching built on understanding and teaching built on producing both had large effects; for being able to *use* the form, producing was better in the later tests (Shintani, Li & Ellis 2013). Recalling also beats rereading [2]. So include both, and favor `text` (short forms, inflections, particles), `fill` (contextual cloze), `order` (word-order / syntax assembly), and `write` (translating or composing a 1–2 sentence communicative response with a clear rubric) over MCQ.
+- **Form, meaning, use:** A grammatical form is only useful when the learner knows *how it is built* (form), *what it means* (meaning), and *when a native speaker actually chooses it over a rival form* (use/register). Contrastive `sort` and `TABS` ("formal vs casual", "perfective vs imperfective", "false friends") target *use*.
 - **L1 interference as misconceptions:** Mine the learner's native language (from the brief) for transfer errors—false cognates, word-order calques, literal preposition translations, missing articles/aspects—and turn those into `TRAP` and `no` feedback.
 - **Chunks & collocations over isolated word lists:** Teach words inside high-frequency collocations and communicative frames, not bare dictionary pairs.
 
@@ -28,3 +28,9 @@ Load this file only for foreign-language, grammar, reading, writing, or linguist
 ## Reminder on site language
 
 - Keep the site interface and explanations in English by default (unless the user explicitly asks otherwise), while target-language examples, audio, and prompts appear in the target language with clear glosses.
+
+## Sources
+
+Their abstracts were read on 26 December 2026. `[n]` stands for entry n in the skill’s research notes, `docs/learning-science.md` in the repository. What has no source here is teaching practice or a choice of this skill, not a finding: do not present it as research.
+
+- Shintani, Li & Ellis (2013). Comprehension-based versus production-based grammar instruction: a meta-analysis of comparative studies. *Language Learning* 63(2). doi:10.1111/lang.12001 (later tests: one week to 75 days)
