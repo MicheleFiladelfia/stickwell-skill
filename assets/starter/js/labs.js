@@ -4,20 +4,24 @@
    playEl has play, pause and steps. Timers of your own: stop them with onLeave(f), respect prefers-reduced-motion. */
 'use strict';
 
-/* The home page: what this course is about, seen in a few seconds by somebody who knows none of its words. It plays by itself and has no controls.
-   It ends on the question that the course answers, and does not answer it. mount draws once and returns t => { the moment t, from 0 to 1 }. */
+/* The home page: a cover for somebody who knows nothing yet. One scene that everybody recognises, one simple movement with an end, no terms, nothing explained.
+   It plays by itself and has no controls. mount draws once and returns t => { the moment t, from 0 to 1 }. Here: a drop falls on a home test, and a second line appears. */
 SITE.preview = {
-  caption: 'A test has picked out some of these people. How many of them are really ill?',
-  alt: 'A crowd of sixty people. A line passes over them, a few are marked, and a question mark appears on each of those.',
+  caption: 'The test is positive. How sure can you be that you are ill?',
+  alt: 'A home test lies on a table. A drop falls on it. One red line appears in its window, then a second one.',
   mount(host) {
-    const picked = [7, 18, 24, 41, 45, 52];
-    const people = Array.from({ length: 60 }, (_, i) => { const x = 27 + i % 10 * 34, y = 24 + Math.floor(i / 10) * 40; return { x, hit: picked.includes(i), g: el('g', { transform: `translate(${x} ${y})` }, el('circle', { cy: -8, r: 6 }), el('path', { d: 'M-10 16v-6a10 10 0 0 1 20 0v6z' })), q: el('text', { x, y: y + 14, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: 'var(--on3)' }, '?') }; });
-    const line = el('path', { d: 'M0 4V246', stroke: 'var(--ink)', 'stroke-width': 2 });
-    host.append(el('svg', { viewBox: '0 0 360 250' }, people.map(p => p.g), people.filter(p => p.hit).map(p => p.q), line));
+    const red = 'oklch(58% .2 20)', drop = el('path', { d: 'M0 -13C6 -4 9 0 9 5a9 9 0 0 1-18 0c0-5 3-9 9-18z', fill: 'var(--t0)' }), wet = el('ellipse', { cx: 254, cy: 164, rx: 15, ry: 11, fill: 'var(--t0)' });
+    const line = x => el('rect', { x, y: 146, width: 7, height: 36, rx: 2, fill: red }), first = line(122), second = line(152);
+    host.append(el('svg', { viewBox: '0 0 360 250' },
+      el('ellipse', { cx: 180, cy: 206, rx: 150, ry: 16, fill: 'var(--ink)', opacity: .1 }),
+      el('rect', { x: 46, y: 126, width: 268, height: 76, rx: 22, fill: '#fff', stroke: 'var(--ink3)', 'stroke-width': 2 }),
+      el('rect', { x: 92, y: 142, width: 98, height: 44, rx: 8, fill: '#e9ecef', stroke: '#b9c0c6', 'stroke-width': 1.5 }), first, second,
+      el('ellipse', { cx: 254, cy: 164, rx: 24, ry: 18, fill: '#e9ecef', stroke: '#b9c0c6', 'stroke-width': 1.5 }), wet,
+      el('path', { d: 'M240 0h28v34l-9 16h-10l-9-16z', fill: 'var(--bg3)', stroke: 'var(--ink3)', 'stroke-width': 2 }), drop));
+    const part = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
     return t => {
-      const x = t / .6 * 360, late = clamp((t - .65) / .2, 0, 1);      // first the line passes, then the others step back
-      line.setAttribute('transform', `translate(${x} 0)`); line.setAttribute('opacity', x < 360 ? 1 : 0);
-      people.forEach(p => { const on = p.hit && x > p.x; p.g.setAttribute('fill', on ? 'var(--t3)' : 'var(--ink3)'); p.g.setAttribute('opacity', p.hit ? 1 : 1 - .7 * late); if (p.hit) p.q.setAttribute('opacity', late); });
+      const fall = part(t, .12, .3); drop.setAttribute('transform', `translate(254 ${62 + 98 * fall * fall})`); drop.setAttribute('opacity', t < .04 || fall === 1 ? 0 : 1);
+      wet.setAttribute('opacity', .75 * part(t, .3, .36) * (1 - .6 * part(t, .4, .7))); first.setAttribute('opacity', part(t, .42, .56)); second.setAttribute('opacity', part(t, .68, .88));
     };
   }
 };

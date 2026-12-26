@@ -62,7 +62,7 @@ Worked once from beginning to end in: …
 - **Symbols and units:**
 - **Colours:** what each `--tN` stands for in the simulations
 - **Running examples:** the cases that come back, with their numbers
-- **Preview on the home page:** what is seen, what moves, and the question it ends on
+- **Cover on the home page:** the scene that a stranger recognises, what happens in it from the first picture to the last, and the caption
 - **Look:** hue, headline face, corners, and why they suit the subject
 
 ## 5. Lesson notes

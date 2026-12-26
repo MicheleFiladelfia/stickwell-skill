@@ -11,7 +11,7 @@ Contents: 1. Start a site · 2. A lesson (with rules and claims) · 3. Blocks ·
 1. `js/content/site.js`: name, key, title, lead, lanes, `map`, `apply`, code words, and `real` (`true` only if the user wants real applications). `key` never changes afterwards: the progress of the learners is stored under it.
 2. `index.html`: `<title>`, description, the name in `.brand`, and one `<script>` line for each lesson, added when its file exists. The same name and description in `manifest.webmanifest`.
 3. `css/theme.css` and `icon.svg` ([design.md](design.md)), then `node <skill>/scripts/make_icons.mjs <new-folder>`.
-4. Read the example lesson for its rhythm and feedback, then delete it: `01-base-rates.js`, the lab in `js/labs.js`, the entries in `shared.js`. Replace `SITE.preview` in `js/labs.js` by one for your course ([design.md](design.md), section 3).
+4. Read the example lesson for its rhythm and feedback, then delete it: `01-base-rates.js`, the lab in `js/labs.js`, the entries in `shared.js`. Replace `SITE.preview` in `js/labs.js` by a cover for your course ([design.md](design.md), section 3).
 5. Write one lesson, `js/content/NN-name.js`, and run `node <skill>/scripts/check_content.mjs <new-folder>` as often as you like while you write.
 6. **Non-English site** (only if the user chose a language other than English): set `<html lang="…">` and translate the few visible strings in `index.html`, translate `manifest.webmanifest`, and translate `js/content/ui.js` (set `UI_LANG`, e.g. `'it'`, and translate only the values on the right of `UI_STRINGS`, keeping `{0}`, `{1}` placeholders intact; `check_content.mjs` names every text that is missing, still in English, or has lost a placeholder). Do not edit the engine files in `js/` — because `js/content/ui.js` lives in `js/content/`, `scripts/update_site.mjs` never overwrites it. An update can bring new texts: it lists them, and until they are translated they appear in English.
 
@@ -133,10 +133,10 @@ LABS.loan = SLIDERS({ title, lesson, blurb, model,
 - **For the phone first.** A drawing shrinks to about 310 pixels, and its letters with it: a `viewBox` about 360 wide, letters of 13 to 15. On a computer it grows to the width of the column: give an `svg` or `canvas` a `max-width` (about 520 pixels, or what keeps it under three quarters of the window’s height). Two parts side by side: `el('div', { class: 'split' }, visual, panel)`.
 - The model is a pure function, apart from the drawing, so that Node can test it.
 
-**The preview of the home page** is no simulation. It has no controls and belongs to no lesson:
+**The preview of the home page** is a cover, no simulation: what to show, and the test for it, in [design.md](design.md), section 3.
 
 ```js
-SITE.preview = { caption: 'one plain sentence, best the question that the course answers', alt: 'what is seen and what happens', ms: 7000, still: 1,
+SITE.preview = { caption: 'one plain sentence in everyday words', alt: 'what is seen and what happens', ms: 7000, still: 1,
   mount(host) { const ball = el('circle', { r: 9, cy: 60, fill: 'var(--t0)' });          // draw the scene once
     host.append(el('svg', { viewBox: '0 0 360 240' }, ball));
     return t => { ball.setAttribute('cx', 20 + 320 * t); }; } };                              // the moment t, from 0 to 1

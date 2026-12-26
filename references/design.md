@@ -62,14 +62,23 @@ One file, used for the headlines only, below about 60 KB.
 
 One sentence says what people will be able to do. Then the engine shows the learning path, also to people who return: you write the names of the lessons, `short` and `SITE.map`. No statistics about the site, no list of features, no picture of a laptop.
 
-`SITE.preview`, in `js/labs.js`, is a short film for whoever is new: it shows what the course is about. **Make it for the whole course. Never take a simulation of a lesson:** out of its lesson, with its sliders and terms, it looks like a random piece of the site.
+`SITE.preview`, in `js/labs.js`, is the cover of the course: a short scene for somebody who knows nothing about the subject yet. **It presents, it does not explain.** The lessons explain. Never take a simulation of a lesson, and never show how something works inside.
 
-- **It shows the thing itself**, the object or the event that people come to understand, as somebody sees it who knows no term of the course: not a chart, not boxes with words, not a list of the lessons.
-- **It plays by itself in 5 to 9 seconds**, with one movement that the eye can follow, and nothing to operate. The engine adds “Pause”, the rest at the end and the still picture for people who want less motion: `still` names that moment, and it has to make sense alone.
-- **It ends on the question that the course answers**, and `caption` asks it in one plain sentence. It must not settle a prediction of a lesson.
-- It is an illustration: no invented numbers, no text in the drawing beyond a label or two.
+- **One scene from the world, that a stranger recognises without reading:** things, people, places. A letter, a kitchen, a night sky, a street.
+- **One simple movement with a beginning and an end:** something arrives, opens, falls, lights up. The last picture is different from the first, and one sees what has happened.
+- **Nothing that has to be learned first:** no abbreviation, formula, chart, box with words, step of a method, and no sign that only the course makes clear, such as a grid for a kind of mathematics or a line that stands for a computer. At most one everyday word in the drawing, best none.
+- **`caption`** is one plain sentence in everyday words, often the question that brings people to the subject. It does not settle a prediction of a lesson.
+- It plays by itself in 5 to 9 seconds. The engine adds “Pause”, the rest at the end, and a still picture for people who want less motion: `still` names that moment, and it has to make sense alone.
 
-Make it with lesson 1. When the last lesson is done, look again: does it still show the whole course, or only its beginning? The test: somebody who sees only the drawing and the caption says what the course teaches. The example in the starter shows the form, not an idea to copy.
+| Subject | Not this | But this |
+|---|---|---|
+| Cryptography after quantum computers | two padlocks named “RSA / ECC” and “PQC”, a line named “Quantum” passes, one turns red | somebody puts a letter into a safe and shuts it, days and nights pass outside the window, the safe is still shut |
+| Parallel programming | bars of four threads that fill at different speeds | one cook before a mountain of plates, three more come in, the mountain is gone |
+| Contract law | boxes “offer”, “acceptance”, “contract” light up one after the other | two hands sign a sheet, and one of them tears it up |
+
+**The test.** Cover the caption and look at the first picture and the last. Say in one sentence what has happened, in words that a child of twelve uses. If you need a word of the course, or if the sentence is “a line passes over some shapes”, take another scene. Then uncover the caption: do the two belong together? Somebody who has not seen the course does this better than you.
+
+Make it with lesson 1. The example in the starter shows the form, not an idea to copy.
 
 The title says plainly what the site teaches (“How tides work, and how to read a tide table”), at most ten words, without the answer to a question of the lessons. Not “Welcome” or “Master X”, no slogan and no invented name: [plan.md](plan.md), section 3.
 
