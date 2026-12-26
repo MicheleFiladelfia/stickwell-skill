@@ -8,6 +8,7 @@
 - **At the end they can:** one sentence
 - **Size and pace:** N lessons of about M minutes
 - **Published or private:**
+- **Site language:** English (default), or `<language>` (lessons + site pages/interface translated)
 - **Complete, or only what they do not know:**
 - **Test before the path:** no, or its date. Known: … Shaky: … New: … Left out because of it: …
 - **Exam (if there is one):** date, minutes, points, kinds of task, what is allowed, what the teacher said counts or does not

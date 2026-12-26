@@ -67,7 +67,7 @@ Research and citations behind the design live in [learning-science.md](reference
 - **10 question types** — multiple choice, numeric, short text, sorting, ordering, gap-fill, line-picking, diagram hotspots, writing in your own words, and runnable code snippets (JS in-browser; Python, SQL, C++, Rust, Go, and more locally), each with diagnostic feedback for wrong answers.
 - **Interactive simulations & visuals** — step-by-step animations, custom diagrams, and Web Audio/sound exercises.
 - **Spaced repetition & exam mode** — adaptive intervals, mixed quizzes, and (when there is an exam) timed practice exams and daily study plans, with progress saved in your browser.
-- **Optional private GitHub Gist sync** — sync progress across computer and phone using a single secret Gist (zero backend).
+- **Optional GitHub Gist sync** — sync progress across computer and phone using a single secret Gist (zero backend; note that secret Gists are unlisted rather than private and include your written answers and notes).
 - **Optional AI tutor** — explain passages or check written answers via your own API key (BYOK) or local Claude Code / Antigravity / Codex.
 - **Static & private** — plain HTML, CSS, and JS; no build step, no account, no tracking; offline PWA over `https`.
 

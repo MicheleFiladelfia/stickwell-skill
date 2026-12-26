@@ -3,6 +3,7 @@
 # It starts local/ai.mjs in this folder. Keep the window open while you study.
 cd "$(dirname "$0")" || exit 1
 PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$HOME/.volta/bin:$HOME/.asdf/shims:$HOME/.local/share/mise/shims:$HOME/.fnm/current/bin"
+[ -d "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin" ] && PATH="$PATH:/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin"
 if [ -d "$HOME/.nvm/versions/node" ]; then
   NVM_BIN="$(ls -d "$HOME/.nvm/versions/node"/*/bin 2>/dev/null | sort -V | tail -n 1)"
   [ -n "$NVM_BIN" ] && PATH="$NVM_BIN:$PATH"

@@ -35,7 +35,7 @@ function examSettings() {
   };
   /* the field stays where it is while somebody types a date: only what stands around it is drawn again */
   const date = el('input', { class: 'inp', type: 'date', min: dateOf(today()), value: T.exam, 'aria-label': 'Date of the exam', onchange: () => { const v = date.value; if (v && dayOf(v) < today()) return; set(v); } }), info = el('p', { class: 'small muted', role: 'status' });
-  const set = v => { if (ctl) ctl.abort(); if (v !== T.exam) note = ''; T.exam = v; if (!v) S.plan = {}; else if (!planState() || S.plan.own) S.plan = ownPlan(); save(); refreshCounts(); draw(); };
+  const set = v => { if (ctl) ctl.abort(); if (v !== T.exam) { note = ''; T.examAt = Date.now(); } T.exam = v; if (!v) S.plan = {}; else if (!planState() || S.plan.own) S.plan = ownPlan(); save(); refreshCounts(); draw(); };
   const none = el('button', { class: 'btn sm quiet', type: 'button', onclick: () => { date.value = ''; set(''); date.focus({ preventScroll: true }); } }, 'No exam'), by = setRow('Plan by day'), into = by.lastChild;
   const draw = () => {
     const x = examDay(), r = lastRound(), p = planState(), gaps = p ? planGaps(S.plan) : []; none.hidden = !T.exam; by.hidden = x <= today();

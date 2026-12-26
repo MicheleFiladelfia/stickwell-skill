@@ -13,6 +13,7 @@ Contents: 1. Start a site · 2. A lesson (with rules and claims) · 3. Blocks ·
 3. `css/theme.css` and `icon.svg` ([design.md](design.md)), then `node <skill>/scripts/make_icons.mjs <new-folder>`.
 4. Read the example lesson for its rhythm and feedback, then delete it: `01-base-rates.js`, the lab in `js/labs.js`, the entries in `shared.js`. Replace `SITE.preview` in `js/labs.js` by one for your course ([design.md](design.md), section 3).
 5. Write one lesson, `js/content/NN-name.js`, and run `node <skill>/scripts/check_content.mjs <new-folder>` as often as you like while you write.
+6. **Non-English site** (only if the user chose a language other than English): set `<html lang="…">` in `index.html`, translate `manifest.webmanifest` and all user-facing interface strings across the site pages (`index.html`, `js/app.js`, `js/components.js`, `js/memory.js`, `js/remind.js`, `js/settings.js`, `js/sync.js`, `js/ai.js`, and `js/ai-prompt.js` — keeping `VERDICT:` and `NOTE:` protocol lines in `ai-prompt.js` in English, and leaving all JS identifiers, routes, CSS classes and `SITE.key` untouched). Record the translated UI in `course-plan.md` and add `engine:  # UI translated to <language>` to `accepted-warnings.txt` beside the site so `check_content.mjs --strict` accepts the localized UI files.
 
 A warning that stays for a good reason goes into `accepted-warnings.txt` beside the site: `part of the warning  # reason`.
 

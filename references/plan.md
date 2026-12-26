@@ -13,11 +13,13 @@ A review, a correction or an added lesson needs no questions: the request is one
 - **An exam**, if they say so or the sources are a course with past papers: date, form, what the teacher said counts. Do not assume one: exam talk is out of place for somebody who is curious.
 - **Private or published?** Assume private. Ask only if the request points to other people.
 - **Code to write in the site**, only if the subject is programming. Assume yes then.
+- **Site language**, only if the user writes in a language other than English and has not already said which language they want for the site: ask whether they want the site in English or in their language. Assume English. If they choose their language, both the lessons and all site pages/interface will be translated into it.
+- **Checking pace (low-token mode)**, only when the course will have **4 or more lessons**: offer the option to check lessons 2+ in groups of 3–4 instead of after every lesson to save time and tokens (in plain words, without internal jargon). Assume full per-lesson checks (no).
 - **Real applications:** should each lesson show cases in which somebody really used the idea, with sources? Always offer it. Assume no: it costs research, and a learner of a skill often gains little.
 
 **One lesson: ask once.** When the request is a single lesson, put the path (section 4) and its total time under the questions, built on the answers you assume, and say that “ok” approves both. Skim the sources far enough to do that before you write. Ask again only if an answer changes the path.
 
-**Say a time that you can keep.** The assumption you offer is the time that the finished site takes, not a hope. A lesson with its questions, one simulation and its quiz is about 20 to 25 minutes; 10 to 15 means three sections, three or four quiz questions and no worked example. Once the user has agreed to a time, write it in `js/content/site.js` as `agreed: 15` (minutes for the whole site): the checker says when the lessons take longer.
+**Say a time that you can keep.** The assumption you offer is the time that the finished site takes, not a hope. A lesson with its questions, one simulation and its quiz is about 20 to 30 minutes (add about 10 minutes when it ends with a `TRY` outside-the-page task); 10 to 15 means three sections, three or four quiz questions, and no worked example or `TRY`. Once the user has agreed to a time, write it in `js/content/site.js` as `agreed: 15` (minutes for the whole site): the checker says when the lessons take longer.
 
 If the user wants no questions, or nobody can answer: a curious adult who studies alone in half-hour sessions, a complete site, no test, no real applications. Say so in one sentence and go on.
 

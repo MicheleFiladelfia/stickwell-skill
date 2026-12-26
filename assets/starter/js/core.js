@@ -36,13 +36,14 @@ const emptyState = () => ({
   exams: {},                              // practice exams: best result in percent
   days: {},                               // answers given on each day
   own: {},                                // what the learner wrote: { q, t, d } question, text, day
-  notes: {},                              // problems that the learner noted: { q, k, t, a, l, s, d, f } question, kind, words, their answer, lesson, section, day, day of the correction it already knew
+  notes: {},                              // problems that the learner noted: { q, k, t, a, l, s, d, at, f } question, kind, words, their answer, lesson, section, day, ms timestamp, day of the correction it already knew
+  notesDel: {},                           // removed notes: { id: msTimestamp } so sync does not bring deleted notes back
   regroup: 0,                             // day on which the review was put in order after a break
   rev: { d: 0, n: 0 },                    // how much of the portion of day d is done
   sure: { y: [0, 0], n: [0, 0] },         // answers given when sure (y) and not sure (n): [right, all]
   rem: { at: 0, skips: 0, pause: 0, shown: {}, warm: {} },
   plan: {},                               // the study plan for an exam (see memory.js)
-  set: { nudge: 'normal', daily: 20, time: '18:30', cal: 'daily', calHas: false, sure: true, exam: '', mins: 45, wish: '' }      // exam: its date, 2027-01-28, or '' without one
+  set: { nudge: 'normal', daily: 20, time: '18:30', cal: 'daily', calHas: false, sure: true, exam: '', examAt: 0, mins: 45, wish: '' }      // exam: its date, 2027-01-28, or '' without one; examAt: ms when exam was last set or cleared
 });
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const readState = k => { try { const o = JSON.parse(localStorage.getItem(k)); return isObj(o) && (o.cards === undefined || isObj(o.cards)) ? o : null; } catch (e) { return null; } };
@@ -53,6 +54,7 @@ function fillState(o) {
   for (const k of ['y', 'n']) if (!Array.isArray(r.sure[k])) r.sure[k] = [0, 0];
   for (const [id, c] of Object.entries(r.cards)) if (!isObj(c) || ![c.due, c.last, c.ivl].every(Number.isFinite)) delete r.cards[id];
   for (const k of ['own', 'notes']) for (const id in r[k]) if (!isObj(r[k][id])) delete r[k][id];
+  for (const id in r.notesDel) if (!Number.isFinite(r.notesDel[id])) delete r.notesDel[id];
   for (const id in r.read) if (!Array.isArray(r.read[id])) delete r.read[id];
   return r;
 }

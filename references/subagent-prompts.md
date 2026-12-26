@@ -50,8 +50,10 @@ You are an independent opponent and fact-checker for lesson `<LESSON_ID>` in `<S
 2. List every statement about the world, number, date, legal/scientific rule, and real-world case—including those NOT listed in `claims`, plus options, feedback, cards, and simulation verdicts.
 3. Verify each claim against primary sources by opening the actual page with `node <SKILL_DIR>/scripts/source.mjs <url> "<words>"` (search snippets alone confirm nothing) and quoting the confirming or contradicting sentence.
 4. Attack every rule ("always", "never", derived formulas, model bounds) by writing your own independent checks or searching for counterexamples (note `tried` for untestable rules).
-5. Return:
+5. Compare the explanation with an overview of the subject: is a main cause, an essential condition, or the usual estimate missing?
+6. Compare the lesson with itself: does any sentence contradict its own table, formula, or simulation, or do the conditions of an invented case exclude each other?
+7. Return:
    - Total primary sources opened and verified
-   - Exact errors, counterexamples, unconfirmed claims, missing conditions, or weak sources
+   - Exact errors, counterexamples, unconfirmed claims, missing causes/conditions, internal contradictions, or weak sources
    - A ready-to-paste `second` string: `YYYY-MM-DD: <who>, <N> sources opened, <what was corrected or "no errors found">`
 ```

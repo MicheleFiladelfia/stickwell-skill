@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { load, runLab, smallLetters, tolerance } from '../scripts/load.mjs';
 
 const root = new URL('../assets/starter/', import.meta.url), read = f => fs.readFileSync(new URL(f, root), 'utf8');
-let now = Date.UTC(2027, 0, 4, 9), n = 0; const test = (name, f) => { try { f(); n++; } catch (e) { process.exitCode = 1; console.log(`FAILED  ${name}\n        ${e.message.split('\n').slice(0, 6).join('\n        ')}`); } };
+let now = Date.UTC(2027, 0, 4, 9), n = 0; const test = async (name, f) => { try { await f(); n++; } catch (e) { process.exitCode = 1; console.log(`FAILED  ${name}\n        ${e.message.split('\n').slice(0, 6).join('\n        ')}`); } };
 class Clock extends Date { constructor(...a) { a.length ? super(...a) : super(now); } static now() { return now; } getTimezoneOffset() { return 0; } }
 const noop = () => {}, fresh = () => {
   const ctx = vm.createContext({ console: { ...console, error: noop }, Date: Clock, localStorage: { getItem: () => null, setItem: noop }, addEventListener: noop, matchMedia: () => ({ matches: false, addEventListener: noop }), location: { hash: '' }, setTimeout, document: { documentElement: { dataset: {} }, addEventListener: noop, querySelector: () => null, querySelectorAll: () => [] } });
@@ -61,11 +61,11 @@ test('lost backslashes, an answer that never changes, feedback too many and boxe
   assert.match(good, /base-rates/); assert.doesNotMatch(good, /lost its backslashes|texts for 3 answers|vary changes the words|only light up boxes/); });
 test('a question that points at the page is found, a number above a limit is not', () => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sw-')); fs.cpSync(new URL('.', root).pathname, dir, { recursive: true }); const f = path.join(dir, 'js/content/01-base-rates.js'), was = fs.readFileSync(f, 'utf8');
   const q = (id, text) => `{ id: '${id}', sec: 'count', q: '${text}', opts: ['one', 'two', 'three'], a: 0, no: ['', 'b', 'c'], why: 'z' },`;
-  const quiz = q('place', 'In the model of the example, by what factor does it change?') + q('over', 'In the program above, what is printed?') + q('number', 'How low must the rate be for a value above 50%?') + q('below', 'Which line of the code below is wrong?').replace("opts:", "code: 'x = 1', opts:")
+  const quiz = q('place', 'In the model of the example, by what factor does it change?') + q('over', 'In the program above, what is printed?') + q('prev', 'In the previous section, which rate mattered most?') + q('sim', 'In the simulation, what happens at 1%?') + q('number', 'How low must the rate be for a value above 50%?') + q('below', 'Which line of the code below is wrong?').replace("opts:", "code: 'x = 1', opts:")
     + q('mean', 'Which numbers above the average are kept?') + q('dose', 'What happens to a dose given above 40 mg?') + q('start', 'Complete the code below.').replace("opts:", "write: 'x = ', opts:");
   fs.writeFileSync(f, was.replace('  quiz: [', () => '  quiz: [' + quiz).replace("    H('Low prevalence'", () => "    ASK({ q: 'In this model, what grows?', opts: ['one', 'two', 'three'], a: 0, no: ['', 'b', 'c'], why: 'z' }),\n    H('Low prevalence'"));
   const out = spawnSync(process.execPath, [new URL('../scripts/check_content.mjs', import.meta.url).pathname, dir], { encoding: 'utf8' }).stdout;
-  assert.match(out, /quiz place: points at the page \(“of the example”\)/); assert.match(out, /quiz over: points at the page/); assert.match(out, /points at another place of the page \(“In this model”\)/); assert.doesNotMatch(out, /quiz (number|below|mean|dose|start): points/); });
+  assert.match(out, /quiz place: points at the page \(“of the example”\)/); assert.match(out, /quiz over: points at the page/); assert.match(out, /quiz prev: points at the page \(“In the previous section”\)/); assert.match(out, /quiz sim: points at the page \(“In the simulation”\)/); assert.match(out, /points at another place of the page \(“In this model”\)/); assert.doesNotMatch(out, /quiz (number|below|mean|dose|start): points/); });
 test('the cold read gives the questions without the lesson, and lists what a reader could not tell', () => { const run = (...a) => spawnSync(process.execPath, [new URL('../scripts/blind_test.mjs', import.meta.url).pathname, new URL('.', root).pathname, ...a], { encoding: 'utf8' });
   const sheet = run('--cold', '1').stdout; assert.match(sheet, /Cold read, part 1 of \d/); assert.match(sheet, /Question 1\. /); assert.doesNotMatch(sheet, /A diagnostic test has two error parameters|key:/); assert.match(sheet, /of the site “[^”]+”: \S/);
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sw-')), 'answers.txt'); fs.writeFileSync(f, '1: ? which test is meant\n'); const g = run('--cold', '--grade', f); assert.equal(g.status, 1); assert.match(g.stdout, /UNCLEAR  question 1 [^]*missing: which test is meant/); });
@@ -75,4 +75,51 @@ test('the preview of the home page is asked for, runs, and has to move', () => {
   assert.doesNotMatch(check(''), /preview|home page/); assert.doesNotMatch(check(film("c.setAttribute('cx', 300 * t);")), /preview|home page/);
   assert.match(check(film('')), /nothing moves in the drawing/); assert.match(check(film('nope();')), /preview of the home page[^]*nope/); assert.match(check(film("h.append(String(t / 0 - t / 0));")), /NaN/);
   assert.match(check('\ndelete SITE.preview;'), /shows nothing of the subject/); assert.match(check("\ndelete SITE.preview; SITE.heroLab = 'screening';"), /shows a simulation of a lesson/); });
+test('deleted notes and exam date changes/removals survive mergeProgress', () => {
+  const A = fresh(), B = fresh();
+  A.S.notes['q:base-rates:lever'] = { q: 'q', k: 'k', t: 'note', a: '', l: 'base-rates', s: 'rare', d: A.today(), at: now };
+  B.mergeProgress(JSON.parse(JSON.stringify({ app: 'site-name', ...A.S })));
+  assert(B.S.notes['q:base-rates:lever']);
+  delete B.S.notes['q:base-rates:lever']; B.S.notesDel['q:base-rates:lever'] = now + 5000;
+  A.mergeProgress(JSON.parse(JSON.stringify({ app: 'site-name', ...B.S })));
+  assert(!A.S.notes['q:base-rates:lever']); assert.equal(A.S.notesDel['q:base-rates:lever'], now + 5000);
+  A.S.set.exam = '2027-02-10'; A.S.set.examAt = now + 1000;
+  B.mergeProgress(JSON.parse(JSON.stringify({ app: 'site-name', ...A.S })));
+  assert.equal(B.S.set.exam, '2027-02-10');
+  B.S.set.exam = '2027-02-20'; B.S.set.examAt = now + 2000;
+  A.mergeProgress(JSON.parse(JSON.stringify({ app: 'site-name', ...B.S })));
+  assert.equal(A.S.set.exam, '2027-02-20');
+  A.S.set.exam = ''; A.S.set.examAt = now + 3000;
+  B.mergeProgress(JSON.parse(JSON.stringify({ app: 'site-name', ...A.S })));
+  assert.equal(B.S.set.exam, '');
+});
+await test('sync preserves unknown remote progress and disconnects across tabs', async () => {
+  const store = new Map(), listeners = {};
+  let patched = null;
+  const remote = { 'site-name': { app: 'site-name', cards: { 'q:future:1': { ivl: 5, due: 20900, last: 20895, n: 2 } }, done: { future: 20895 }, learn: { future: 20895 }, days: {}, set: {} } };
+  const ls = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
+  store.set('site-name-sync', JSON.stringify({ token: 'tok', gistId: 'abc123', auto: true, lastAt: 0 }));
+  const ctx = vm.createContext({
+    console: { ...console, error: noop }, Date: Clock, localStorage: ls, navigator: { onLine: true },
+    AbortController, Event: class { constructor(t) { this.type = t; } },
+    addEventListener: (t, f) => { (listeners[t] ??= []).push(f); },
+    removeEventListener: noop, dispatchEvent: noop, matchMedia: () => ({ matches: false, addEventListener: noop }),
+    location: { hash: '' }, setTimeout, clearTimeout,
+    document: { documentElement: { dataset: {} }, visibilityState: 'visible', addEventListener: noop, querySelector: () => null, querySelectorAll: () => [] },
+    fetch: async (url, opts = {}) => {
+      if (opts.method === 'PATCH') { patched = JSON.parse(JSON.parse(opts.body).files['stickwell-progress.json'].content); return { ok: true, status: 200, json: async () => ({ id: 'abc123' }) }; }
+      return { ok: true, status: 200, json: async () => ({ id: 'abc123', files: { 'stickwell-progress.json': { content: JSON.stringify(remote) } } }) };
+    }
+  });
+  for (const f of ['js/content/site.js', 'js/core.js', 'js/components.js', 'js/labs.js', 'js/content/01-base-rates.js', 'js/content/shared.js']) vm.runInContext(read(f), ctx);
+  vm.runInContext('const refreshCounts = () => {}, cleanLook = () => ({}), applyLook = () => {}, plural = (n, w) => n + " " + w;' + read('js/memory.js') + '\n' + read('js/sync.js') + ';globalThis.SYNC = SYNC;', ctx);
+  const r = await ctx.SYNC.now({ silent: true });
+  assert.equal(r.ok, true);
+  assert(patched['site-name'].cards['q:future:1'], 'unknown remote card must be preserved');
+  assert.equal(patched['site-name'].done.future, 20895, 'unknown remote lesson must be preserved');
+  store.delete('site-name-sync');
+  (listeners.storage || []).forEach(f => f({ key: 'site-name-sync' }));
+  assert.equal(ctx.SYNC.configured, false);
+  assert.equal(store.has('site-name-sync'), false);
+});
 console.log(process.exitCode ? 'Some tests failed.' : `${n} tests passed.`);

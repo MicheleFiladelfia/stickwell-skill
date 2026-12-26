@@ -48,7 +48,7 @@ const secKey = it => it.lesson.id + it.sec.replace('s-', '/');
 const fixedDay = i => { const f = i && (i.quiz || i).fixed, d = f ? Math.floor(Date.parse(f + 'T00:00:00Z') / 864e5) : 0; return d && d <= today() ? d : 0; };
 function dropWrongPast() {
   let some = false;
-  ITEMS.forEach(i => { const f = fixedDay(i); if (!f) return; const c = S.cards[i.id], n = S.notes[i.id]; if (n && (n.d < f || n.d === f && n.f !== f)) { delete S.notes[i.id]; some = true; } if (c && c.n && (c.last < f || c.last === f && !(c.redo >= f))) { S.cards[i.id] = { ivl: 1, due: Math.min(c.due, today() + 1), last: today(), n: 0, ok: 0, miss: 0, t: Date.now(), redo: f }; some = true; } });
+  ITEMS.forEach(i => { const f = fixedDay(i); if (!f) return; const c = S.cards[i.id], n = S.notes[i.id]; if (n && (n.d < f || n.d === f && n.f !== f)) { delete S.notes[i.id]; S.notesDel[i.id] = Date.now(); some = true; } if (c && c.n && (c.last < f || c.last === f && !(c.redo >= f))) { S.cards[i.id] = { ivl: 1, due: Math.min(c.due, today() + 1), last: today(), n: 0, ok: 0, miss: 0, t: Date.now(), redo: f }; some = true; } });
   if (some) save();
 }
 dropWrongPast();
@@ -359,7 +359,14 @@ function mergeProgress(o, which = () => false) {
   join('done', Math.min, isLesson); join('learn', Math.max, isLesson); join('seen', Math.max, isLesson); join('quiz', Math.max, isLesson);
   join('explain', Math.max, id => EXPLAIN.some(x => x.id === id)); join('days', Math.max, id => /^\d+$/.test(id)); join('cases', Math.max, id => CASES.some(x => x.id === id)); join('exams', Math.max, id => EXAMS.some(x => x.id === id)); join('tried', Math.max, id => CASES.some(x => x.id === id));
   for (const [id, w] of Object.entries(o.own || {})) if (w && typeof w.t === 'string' && typeof w.q === 'string' && num(w.d) && !(S.own[id] && S.own[id].d >= w.d)) S.own[id] = { q: w.q, t: w.t.slice(0, 4000), d: w.d };
-  for (const [id, w] of Object.entries(o.notes || {})) if (w && ['q', 'k', 't', 'a', 'l', 's'].every(k => typeof w[k] === 'string') && num(w.d) && !(S.notes[id] && S.notes[id].d >= w.d)) S.notes[id] = { q: w.q.slice(0, 600), k: w.k.slice(0, 60), t: w.t.slice(0, 1000), a: w.a.slice(0, 400), l: w.l, s: w.s, d: w.d, ...(num(w.f) ? { f: w.f } : {}) };
+  const noteAt = w => w ? (num(w.at) ? w.at : num(w.d) ? w.d * 864e5 : 0) : 0;
+  for (const [id, t] of Object.entries(o.notesDel || {})) if (num(t)) S.notesDel[id] = Math.max(S.notesDel[id] || 0, t);
+  for (const [id, w] of Object.entries(o.notes || {})) if (w && ['q', 'k', 't', 'a', 'l', 's'].every(k => typeof w[k] === 'string') && num(w.d)) {
+    const at = noteAt(w);
+    if ((S.notesDel[id] || 0) >= at) continue;
+    if (!S.notes[id] || at > noteAt(S.notes[id])) S.notes[id] = { q: w.q.slice(0, 600), k: w.k.slice(0, 60), t: w.t.slice(0, 1000), a: w.a.slice(0, 400), l: w.l, s: w.s, d: w.d, ...(num(w.at) ? { at: w.at } : {}), ...(num(w.f) ? { f: w.f } : {}) };
+  }
+  for (const [id, t] of Object.entries(S.notesDel)) if (S.notes[id] && t >= noteAt(S.notes[id])) delete S.notes[id];
   join('weak', Math.max, k => { const l = lessonById(k.split('/')[0]); return !!l && headings(l).some(h => k === l.id + '/' + h.id); });
   for (const [id, r] of Object.entries(o.read || {})) if (isLesson(id) && Array.isArray(r)) S.read[id] = [...new Set([...(S.read[id] || []), ...r.filter(x => typeof x === 'string' && /^s-[a-z0-9-]*$/.test(x))])];
   for (const [id, x] of Object.entries(o.pos || {})) if (isLesson(id) && S.pos[id] == null && /^s-[a-z0-9-]*$/.test(x)) S.pos[id] = x;
@@ -367,11 +374,22 @@ function mergeProgress(o, which = () => false) {
   const pair = v => Array.isArray(v) && v.length === 2 && v.every(num);          // both counts come from the same answers, so the larger one wins
   if (o.sure && pair(o.sure.y) && pair(o.sure.n) && o.sure.y[1] + o.sure.n[1] > S.sure.y[1] + S.sure.n[1]) S.sure = { y: o.sure.y, n: o.sure.n };
   if (o.rev && o.rev.d === today() && num(o.rev.n)) S.rev = { d: today(), n: Math.max(reviewed(), o.rev.n) };       // today's portion is not done twice
-  const coming = v => typeof v === 'string' && dayOf(v) >= today() ? v : '', here = coming(S.set.exam), there = coming(o.set && o.set.exam), take = !!there && there !== here && (!here || which(here, there)), EXAM = ['exam', 'mins', 'wish'];
-  if (take) EXAM.forEach(k => { if (typeof o.set[k] === typeof S.set[k]) S.set[k] = o.set[k]; });
-  if (fresh) { Object.keys(S.set).forEach(k => { if (!(here && EXAM.includes(k)) && o.set && typeof o.set[k] === typeof S.set[k]) S.set[k] = o.set[k]; }); if (['', 'light', 'dark'].includes(o.theme)) setTheme(o.theme); S.look = cleanLook(o.look); applyLook(S.look); }
+  const coming = v => typeof v === 'string' && dayOf(v) >= today() ? v : '', here = coming(S.set.exam), there = coming(o.set && o.set.exam), EXAM = ['exam', 'mins', 'wish'];
+  const hereAt = num(S.set.examAt) ? S.set.examAt : 0, thereAt = num(o.set && o.set.examAt) ? o.set.examAt : 0;
+  let take = false;
+  if (thereAt > hereAt) {
+    take = true;
+    EXAM.forEach(k => { if (o.set && typeof o.set[k] === typeof S.set[k]) S.set[k] = o.set[k]; });
+    S.set.examAt = thereAt;
+    if (!S.set.exam) S.plan = {};
+    else if (o.plan && o.plan.exam === S.set.exam) S.plan = cleanPlan(o.plan);
+  } else if (hereAt === thereAt && !!there && there !== here && (!here || which(here, there))) {
+    take = true;
+    EXAM.forEach(k => { if (typeof o.set[k] === typeof S.set[k]) S.set[k] = o.set[k]; });
+  }
+  if (fresh) { Object.keys(S.set).forEach(k => { if (!(here && EXAM.includes(k)) && k !== 'examAt' && o.set && typeof o.set[k] === typeof S.set[k]) S.set[k] = o.set[k]; }); if (['', 'light', 'dark'].includes(o.theme)) setTheme(o.theme); S.look = cleanLook(o.look); applyLook(S.look); }
   if (o.plan && o.plan.exam === S.set.exam && !(S.plan.days && S.plan.exam === S.set.exam)) S.plan = cleanPlan(o.plan);
-  repair(S); dropWrongPast(); addNewItems(); regroup(); save(); return { n, exam: take ? there : '' };
+  repair(S); dropWrongPast(); addNewItems(); regroup(); save(); return { n, exam: take && S.set.exam ? S.set.exam : '' };
 }
 
 /* ---------- a repeating event for the calendar app ---------- */

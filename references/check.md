@@ -33,7 +33,7 @@ Without a fresh agent, a person. Without either, do passes 3 and 4 yourself afte
 
 ### Low-token mode
 
-Off unless the user asks to save tokens. When you turn it on, tell them that it checks less closely: a mistake in the way the lessons are built can repeat before a reader sees it. The tools and the other passes stay as they are, after every lesson. Only the fresh readers (passes 2 to 4) come less often: one agent for the cold read, one for the reader and the opponent:
+Off unless the user asks to save tokens (or chooses it in the brief on a 4+ lesson course). When you turn it on, tell them that it checks less closely: a mistake in the way the lessons are built can repeat before a reader sees it. The tools and the other passes stay as they are, after every lesson. Only the fresh readers (passes 2 to 4) come less often: one agent for the cold read, one for the reader and the opponent:
 
 - four lessons or more: on lesson 1, then on the following lessons in groups of three or four, the last group when the course is finished;
 - two or three lessons: once, when all are written;

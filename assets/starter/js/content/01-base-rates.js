@@ -2,7 +2,7 @@
    Section: concrete case → worked example → rule → “Your turn” with other numbers → simulation with a task. The second method already leaves a step of
    its example to the learner. In the quiz: one answer in your own words, and ideas that return with another situation (vary). */
 addLesson({
-  id: 'base-rates', lane: 'basics', title: 'What a positive test means', mins: 25,
+  id: 'base-rates', lane: 'basics', title: 'What a positive test means', mins: 35,
   short: 'Sensitivity, false positive rate, prevalence, predictive value',
   // shown at the end, after the quiz: it may say what the questions ask. short and goals stand at the top: they may not
   idea: 'The predictive value of a test depends on prevalence. When the condition is rare, even an accurate test can produce mostly false positives.',
@@ -50,7 +50,7 @@ addLesson({
       given: 'The prior is 15%. The second test finds 80% of the ill and is positive for 10% of the healthy. Its errors have nothing to do with those of the first.',
       steps: [
         ['Weigh each group by the prior', 'Ill: $0.15 \\cdot 0.80 = 0.12$. Healthy: $0.85 \\cdot 0.10 = 0.085$.'],
-        ['Divide by all positives', YOU({ q: 'This step is yours. What is the probability of disease after the second positive result, in percent?', num: 58.5, calc: () => .12 / (.12 + .085) * 100, tol: 1, unit: '%',      // the help fades: a step of the example is solved, not read
+        ['Divide by all positives', YOU({ q: 'With 0.12 of everyone ill and positive twice, and 0.085 healthy and positive twice, what is the probability of disease after the second positive result, in percent?', num: 58.5, calc: () => .12 / (.12 + .085) * 100, tol: 1, unit: '%',      // the help fades: a step of the example is solved, not read
           no: [[12, 'That is the share of ill people with two positives. Divide it by everybody with two positives, 0.205.'], [80, 'That is the sensitivity of the second test.'], [23, 'You added the 8.5% to the prior. The two shares form a fraction: 0.12 of 0.205.']],
           why: '$0.12 / (0.12 + 0.085) ≈$ **59%**. The structure is that of the first test, with the prior in the place of the prevalence.' })]
       ],

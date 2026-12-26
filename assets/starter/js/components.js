@@ -324,7 +324,7 @@ function noteEl(about, text = 'Something wrong with this question?', secs) {
     const kinds = secs ? NOTE_TEXT : NOTE_KINDS, kind = selectEl('What is wrong?', kinds.map(k => [k, k]), kinds[0], () => {}), where = secs && selectEl('Where?', secs, secs[0][0], () => {}), t = el('textarea', { class: 'inp', rows: 2, maxlength: 1000, 'aria-label': 'In your words', placeholder: 'In your words, if you like.' });
     box.replaceChildren(where || '', kind, t, el('div', { class: 'row' }, el('button', { class: 'btn sm', type: 'button', onclick: () => {
       const o = about(where && $('select', where).value), f = fixedDay(ITEM.get(o.id)); let id = o.id; if (/^[nt]:/.test(id)) for (let k = 2; S.notes[id]; k++) id = `${o.id}:${k}`;      // a section, or two questions that begin alike, can have several
-      S.notes[id] = { q: plain(o.q).slice(0, 600), k: $('select', kind).value, t: t.value.trim(), a: plain(o.a || '').slice(0, 400), l: o.l || '', s: o.s || '', d: today(), ...(f ? { f } : {}) }; save();
+      S.notes[id] = { q: plain(o.q).slice(0, 600), k: $('select', kind).value, t: t.value.trim(), a: plain(o.a || '').slice(0, 400), l: o.l || '', s: o.s || '', d: today(), at: Date.now(), ...(f ? { f } : {}) }; delete S.notesDel[id]; save();
       box.replaceChildren(el('p', { class: 'small', role: 'status', tabindex: -1 }, 'Noted. ', el('a', { href: '#progress/notes' }, 'Your notes'), ' become one report for whoever makes this site.')); $('p', box).focus({ preventScroll: true });
     } }, 'Save the note'), el('button', { class: 'btn sm quiet', type: 'button', onclick: () => shut(true) }, 'Cancel'))); $('select', box).focus({ preventScroll: true });
   } }, text);

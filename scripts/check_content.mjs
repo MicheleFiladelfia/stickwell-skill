@@ -136,7 +136,9 @@ const english = !has('index.html') || /<html[^>]*\blang="?en/i.test(fs.readFileS
 const POINTS = [/\bthe above\b(?!-)/, /\b(as|see|shown|given|described|defined|listed|mentioned|explained|discussed) (above|earlier)\b(?!-|\s*[\d$€£−+]|\s+(?:the|a|an|its|their|zero|average|normal|freezing|ground|sea)\b)/, /(?<=^\s*|[.!?:]\s+)as before\b/,
   /(?<!\b(?:or|and) )\babove(?=\s*(?:[,;:?!)]|\.(?!\d)|$))/,
   /\b(example|program|code|loop|table|figure|drawing|simulation|list|model|formula|case|numbers|text|picture|chart|diagram|kernel|function|class|array|queue) above\b(?!-|\s*[\d$€£−+]|\s+(?:the|a|an|its|their|zero|average|normal|freezing|ground|sea)\b)/,
-  /\b(this|the) lesson\b/, /\bthis section\b/, /\b(of|in|from) the (worked )?example\b/, /\bour example\b/, /\b(in|under|by) (this|that|our) model\b/];
+  /\b(this|the) lesson\b/, /\bthis section\b/, /\b(of|in|from) the (worked )?example\b/, /\bour example\b/, /\b(in|under|by) (this|that|our) model\b/,
+  /\b(in|from) the (previous|last|earlier|preceding|next|following) (section|lesson|part|paragraph|example|step)\b/,
+  /\b(in|from|using) the (simulation|animation|interactive)\b/];
 /* these can mean what the question brings along: its code or its drawing */
 const POINTS_ALONE = [/\b(of|in|from) the (text|table|figure|drawing|diagram|chart)\b/, /\b(example|program|code|loop|table|figure|drawing|list|formula) below\b(?!\s*[\d$€£−+-])/];
 let place = null;
@@ -420,7 +422,7 @@ for (const l of LESSONS) {
   flush();
   for (const [s, k] of acts) if (!k && s !== 'real') warn(`${w}, ${s}`, 'nothing to do in this section: no question, example or simulation');
   if (!n.ask) err(w, 'no question inside the text');
-  if (!n.ex) warn(w, 'no worked example');
+  if (!n.ex && !(l.mins <= 15 && ids.length <= 3)) warn(w, 'no worked example');
   const own = [...l.blocks.filter(b => b.t === 'ask').map(b => b.q), ...l.quiz].filter(q => q.write != null || q.make), older = [n.say && 'SAY', EXPLAIN.some(x => x.lesson === l.id) && 'EXPLAIN', l.situation && 'situation'].filter(Boolean);
   if (!own.length && !older.length) warn(w, 'nothing to answer in your own words: give the quiz a question of the kind write');
   if (older.length) warn(w, `${older.join(', ')}: older forms of the same thing. They still work. In a new lesson use write, in the text or in the quiz`);
@@ -458,7 +460,9 @@ for (const l of LESSONS) {
   for (const s of ids) if (!back.has(s) && s !== 'real' && acts.get(s) && !l.goals.some(g => g.slice(1).includes(s))) warn(`${w}, ${s}`, 'nothing of this section ever comes back: give it a quiz question or a card, or join it to another section');
   const gCount = GLOSSARY.filter(g => g.lesson === l.id).length;
   if (gCount < l.goals.length) warn(w, `only ${gCount} glossary ${gCount === 1 ? 'term' : 'terms'} for this lesson: add every technical term, keyword, acronym, or named method used here to GLOSSARY and link its first use with [[…]]`);
-  const guess = Math.round(count(shownText([l.blocks, l.quiz])) / 160 + (n.ask + l.quiz.length) * .8 + n.ex * 1.5 + n.lab * 3 + (n.say + own.length) * 2 + n.try * 8); if (l.mins > guess * 1.6 || l.mins < guess * .6) warn(w, `mins says ${l.mins}, but it looks like about ${Math.max(5, Math.round(guess / 5) * 5)}: people plan their evening with it`);
+  const guess = Math.round(count(shownText([l.blocks, l.quiz])) / 160 + (n.ask + l.quiz.length) * .8 + n.ex * 1.5 + n.lab * 3 + (n.say + own.length) * 2 + n.try * 8);
+  const rounded = Math.max(5, Math.round(guess / 5) * 5);
+  if (Math.abs(l.mins - rounded) > Math.max(5, Math.round(rounded * .2))) warn(w, `mins says ${l.mins}, but it looks like about ${rounded}: people plan their evening with it`);
   took.push(guess);
   if (process.env.GUESS) console.log(w, l.mins, guess);
   rows.push([l.id, ids.length, n.ask, n.ex, l.blocks.filter(b => b.t === 'real').reduce((a, b) => a + (b.items || []).length, 0), n.lab, n.say, l.quiz.length, l.cards.length, (l.claims || []).length, long]);

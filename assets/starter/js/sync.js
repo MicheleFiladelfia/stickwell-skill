@@ -1,6 +1,7 @@
-/* Optional zero-backend sync between devices using a private GitHub Gist.
+/* Optional zero-backend sync between devices using a secret GitHub Gist.
    Never contacts GitHub until the learner pastes a personal access token (Gists: Read & write).
-   One secret Gist (stickwell-progress.json) can hold progress for multiple Stickwell sites keyed by SITE.key. */
+   One secret Gist (stickwell-progress.json) can hold progress for multiple Stickwell sites keyed by SITE.key.
+   Note: secret Gists are unlisted, not private — anyone with the Gist URL can read it. */
 'use strict';
 
 const SYNC = (() => {
@@ -19,9 +20,30 @@ const SYNC = (() => {
     catch { throw new Error('Could not reach GitHub. Check your connection.'); }
     const data = await res.json().catch(() => null);
     if (res.status === 401 || res.status === 403) throw new Error('GitHub refused this token. Check that it has Gists (Read & write) permission.');
-    if (res.status === 404) throw new Error('Gist not found. Check the Gist ID, or leave it empty to create a new private Gist.');
+    if (res.status === 404) throw new Error('Gist not found. Check the Gist ID, or leave it empty to create a new secret Gist.');
     if (!res.ok) throw new Error(data?.message || `GitHub returned ${res.status}.`);
     return data;
+  }
+
+  /* Keep remote entries that this copy of the site does not know (e.g. newer lessons or questions on another device) */
+  function preserveUnknown(prev, local) {
+    const out = { app: KEY, ...local };
+    if (!prev || typeof prev !== 'object' || Array.isArray(prev)) return out;
+    const keepMap = (k, known) => {
+      if (!prev[k] || typeof prev[k] !== 'object' || Array.isArray(prev[k])) return;
+      const merged = { ...(out[k] || {}) };
+      for (const [id, v] of Object.entries(prev[k])) if (!known(id) && !(id in merged)) merged[id] = v;
+      out[k] = merged;
+    };
+    const hasLesson = id => !!lessonById(id);
+    keepMap('cards', id => ITEM.has(id));
+    for (const k of ['done', 'learn', 'seen', 'quiz', 'read', 'pos']) keepMap(k, hasLesson);
+    keepMap('cases', id => CASES.some(x => x.id === id));
+    keepMap('tried', id => CASES.some(x => x.id === id));
+    keepMap('exams', id => EXAMS.some(x => x.id === id));
+    keepMap('explain', id => EXPLAIN.some(x => x.id === id));
+    keepMap('weak', k => { const l = lessonById(k.split('/')[0]); return !!l && headings(l).some(h => k === l.id + '/' + h.id); });
+    return out;
   }
 
   async function now({ silent = false } = {}) {
@@ -52,15 +74,16 @@ const SYNC = (() => {
           if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error(`The file ${FILE} in that Gist must be a JSON object.`);
           all = parsed;
         }
-        if (all[KEY]) {
+        const prevRemote = all[KEY];
+        if (prevRemote) {
           syncingSave = true;
           try {
-            const r = mergeProgress(all[KEY], (here, there) => !silent && confirm(`Keep the synced exam date (${there}) instead of ${here}?`));
+            const r = mergeProgress(prevRemote, (here, there) => !silent && confirm(`Keep the synced exam date (${there}) instead of ${here}?`));
             merged = r.n;
           } finally { syncingSave = false; }
           if (typeof refreshCounts === 'function') refreshCounts();
         }
-        all[KEY] = { app: KEY, ...S };
+        all[KEY] = preserveUnknown(prevRemote, S);
         await req(`${API}/${encodeURIComponent(gistId)}`, {
           method: 'PATCH', headers: headers(token), signal: ctl.signal,
           body: JSON.stringify({ files: { [FILE]: { content: JSON.stringify(all, null, 1) } } })
@@ -71,14 +94,14 @@ const SYNC = (() => {
         all[KEY] = { app: KEY, ...S };
         const g = await req(API, {
           method: 'POST', headers: headers(token), signal: ctl.signal,
-          body: JSON.stringify({ description: 'Stickwell learning progress (private sync)', public: false, files: { [FILE]: { content: JSON.stringify(all, null, 1) } } })
+          body: JSON.stringify({ description: 'Stickwell learning progress (secret Gist sync)', public: false, files: { [FILE]: { content: JSON.stringify(all, null, 1) } } })
         });
         if (epoch !== myEpoch) return { ok: false, error: 'Disconnected.' };
         cfg.gistId = g.id;
         created = true;
       }
       cfg.lastAt = Date.now(); keep();
-      note = created ? `Private Gist created (${cfg.gistId}). Paste this ID on your other device.`
+      note = created ? `Secret Gist created (${cfg.gistId}). Paste this ID on your other device.`
         : merged ? `Synced at ${fmtTime(cfg.lastAt)} (${merged} updated from your other device).`
         : `Synced at ${fmtTime(cfg.lastAt)}.`;
       return { ok: true, merged, created, gistId: cfg.gistId };
@@ -104,17 +127,32 @@ const SYNC = (() => {
   addEventListener('online', () => {
     if (cfg.auto && cfg.token && cfg.gistId && Date.now() - cfg.lastAt > 30000) now({ silent: true });
   });
+  /* Sync config changed or disconnected in another tab: drop stale in-memory token immediately */
+  addEventListener('storage', e => {
+    if (e.key !== STORE && e.key !== null) return;
+    cfg = readCfg();
+    clearTimeout(timer);
+    if (!cfg.token && !cfg.gistId) {
+      epoch++;
+      if (activeCtl) { activeCtl.abort(); activeCtl = null; }
+      busy = false;
+      note = 'Disconnected in another tab.';
+    }
+    fire();
+  });
 
   function settings() {
     const box = el('section', { class: 'section', id: 'sync' });
     const tokInp = el('input', { class: 'inp', type: 'password', autocomplete: 'off', spellcheck: 'false', value: cfg.token, 'aria-label': 'GitHub token', placeholder: 'github_pat_… or ghp_…', oninput: () => { cfg.token = tokInp.value.trim(); keep(); draw(); } });
-    const idInp = el('input', { class: 'inp', type: 'text', autocomplete: 'off', spellcheck: 'false', value: cfg.gistId, 'aria-label': 'Gist ID', placeholder: 'Leave empty to create a new private Gist', oninput: () => { cfg.gistId = cleanId(idInp.value); keep(); draw(); } });
+    const idInp = el('input', { class: 'inp', type: 'text', autocomplete: 'off', spellcheck: 'false', value: cfg.gistId, 'aria-label': 'Gist ID', placeholder: 'Leave empty to create a new secret Gist', oninput: () => { cfg.gistId = cleanId(idInp.value); keep(); draw(); } });
     const status = el('p', { class: 'small', role: 'status' });
     const syncBtn = el('button', { class: 'btn primary', type: 'button', onclick: async () => { cfg.token = tokInp.value.trim(); cfg.gistId = cleanId(idInp.value); keep(); await now(); idInp.value = cfg.gistId; } }, 'Sync now');
     const copyBtn = el('button', { class: 'btn sm quiet', type: 'button', onclick: async () => { if (!cfg.gistId) return; try { await navigator.clipboard.writeText(cfg.gistId); copyBtn.textContent = 'Copied'; setTimeout(() => { copyBtn.textContent = 'Copy ID'; }, 1400); } catch (e) {} } }, 'Copy ID');
     const discBtn = el('button', { class: 'link-btn', type: 'button', onclick: () => { epoch++; if (activeCtl) { activeCtl.abort(); activeCtl = null; } busy = false; clearTimeout(timer); cfg = { token: '', gistId: '', auto: false, lastAt: 0 }; note = 'Disconnected.'; keep(); tokInp.value = ''; idInp.value = ''; draw(); } }, 'Disconnect');
     const autoSeg = segEl([['off', 'Manual only'], ['on', 'Automatic']], cfg.auto ? 'on' : 'off', v => { cfg.auto = v === 'on'; keep(); if (cfg.auto && cfg.token && cfg.gistId) schedule(); }, 'Automatic sync');
     const draw = () => {
+      if (document.activeElement !== tokInp) tokInp.value = cfg.token;
+      if (document.activeElement !== idInp) idInp.value = cfg.gistId;
       syncBtn.disabled = busy;
       tokInp.disabled = busy;
       idInp.disabled = busy;
@@ -125,7 +163,7 @@ const SYNC = (() => {
     };
     box.append(
       el('h2', {}, 'Sync across devices'),
-      el('p', { class: 'lead' }, 'Optional. Keep your progress in sync between computer and phone using a private GitHub Gist — one Gist works for all your Stickwell sites.'),
+      el('p', { class: 'lead' }, 'Optional. Keep your progress in sync between computer and phone using a secret GitHub Gist — one Gist works for all your Stickwell sites. A secret Gist is unlisted, not private: anyone with its URL can read it, and it includes your written answers and notes.'),
       el('dl', { class: 'opts2' },
         setRow('GitHub token', tokInp, el('p', { class: 'small muted' }, 'Create a fine-grained token on GitHub with only Gists (Read & write) permission. Stored only in this browser, never exported with your progress.')),
         setRow('Gist ID', el('div', { class: 'row' }, idInp, copyBtn), el('p', { class: 'small muted' }, 'Leave empty on your first device to create a secret Gist automatically, then paste that ID on your other device.')),

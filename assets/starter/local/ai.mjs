@@ -32,6 +32,13 @@ const arg = k => { const i = process.argv.indexOf(k); return i < 0 ? null : proc
 const PORT = Number(arg('--port')) || 42000 + [...SITE.key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 5000, 7);
 const HOST = `127.0.0.1:${PORT}`, ORIGIN = `http://${HOST}`, COOKIE = `ai${PORT}`, SECRET = crypto.randomBytes(24).toString('hex');
 const EMPTY = fs.mkdtempSync(path.join(os.tmpdir(), 'site-ai-'));
+/* macOS: ChatGPT.app bundles codex-cli outside the default PATH; append as a fallback so a standalone codex still wins */
+if (process.platform === 'darwin') {
+  const macCodex = '/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin';
+  if (fs.existsSync(path.join(macCodex, 'codex')) && !(process.env.PATH || '').split(path.delimiter).includes(macCodex)) {
+    process.env.PATH = (process.env.PATH ? process.env.PATH + path.delimiter : '') + macCodex;
+  }
+}
 
 /* ---------- the three programs ---------- */
 /* Runs a short command and gives back { code, out }. code is null when the program is not installed */
