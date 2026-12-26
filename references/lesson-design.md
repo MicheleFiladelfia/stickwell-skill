@@ -26,7 +26,7 @@ Typical size: 4 to 8 sections, 20 to 45 minutes, 6 to 11 quiz questions. A short
 4. **The rule** (FORM, KEYP), and for a method its **steps in general words** (OL): complete, in order, with the case in which a shortcut does not work.
 5. **Your turn** (YOU): the same kind of problem, other numbers, another surface.
 6. **A simulation or animation** (LAB), if something changes, depends on something or happens in steps. Before the rule, if the learner is to find it there.
-7. **The trap** (TRAP): the mistake that people really make here. Write every `TRAP` and wrong-answer explanation as a mini refutation: name the common belief, show where it fails on a concrete case, and state the rule that holds instead. When the belief is about how the world turns out (a dearer fund earns more, a remedy works), the concrete case is real data with its source.
+7. **The trap** (TRAP): the mistake that people really make here. Write every `TRAP` and wrong-answer explanation as a mini refutation: name the common belief, show where it fails on a concrete case, and state the rule that holds instead. When the belief is about how the world turns out (a remedy works, a habit pays off), the concrete case is real data with its source.
 
 Not every section needs all seven. After 200 words at most, the learner does something.
 
@@ -42,7 +42,7 @@ Whatever the style, a lesson needs:
 - **From the case to the rule**, not the reverse. Numbers instead of adjectives: “6.1 s instead of 0.65 s”. An amount in words (“twice”, “a third more”, “most”) is a number too: compute it like the others. A figure called “exact” has the precision the computation gives; otherwise say “about”.
 - **A rule says when it holds.** “Take the tax off the total” that can be read in two ways is two rules. The condition stands in the same sentence, not three paragraphs later.
 - One quantity has one value. Where sources differ, say so beside the second number, and say what each one measures: gross or net, per day or per year, of whom.
-- **Explain, do not recommend**, where the choice is about money, health or law (a fixed or variable rate, which fund): show what each option does and when it fits, and leave the choice to the learner.
+- **Explain, do not recommend**, where the choice is about money, health or law (which loan, which treatment, whether to sign): show what each option does and when it fits, and leave the choice to the learner.
 - **No spoilers.** Headings, goals and short descriptions are visible from the start: they name the question (“Low prevalence”), not the result.
 
 ## 4. Worked examples

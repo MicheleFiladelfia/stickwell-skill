@@ -78,7 +78,7 @@ In the review and on its own page the simulation opens without its `task` and wi
 - **Chance needs many draws**: one, then a hundred, and the earlier ones stay visible.
 - **A decision has a price.** Where the situation answers back, a wrong choice leads to what it would really lead to, and the page names the choice and the rule that led there. Then they can go back to that point.
 - **A drawing of your own** often teaches better than `STEPS` and `SLIDERS`. `STEPS` with `flow` only lights up boxes with words: right for a chain of steps, wrong for whatever has a shape. `SLIDERS` has numbers and one curve: switches, named states, “Start again” or a control inside the drawing need a `mount`. One good engine with several presets beats three shallow ones.
-- **A protocol, an algorithm, a machine with states.** Draw the parts and what travels between them: the nodes and the messages in flight, the queue and its items. Let the learner send, deliver, drop or crash one, and watch what follows. A table of states is the record beside the drawing, not the simulation.
+- **A protocol, an algorithm, a machine with states.** Draw the parts and what passes between them, as the queue and its items. Let the learner add, move, lose or stop one, and watch what follows. A table of states is the record beside the drawing, not the simulation.
 
 ## 6. Worth watching
 

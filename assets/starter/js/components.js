@@ -297,7 +297,7 @@ const pitch = n => { if (typeof n === 'number') return n; const m = /^([A-G])([#
 function tones(ctx, t, notes, { gap = .03, length = 2, type = 'triangle', loud = .5 } = {}) {
   notes.forEach((n, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), at = t + i * gap; o.type = type; o.frequency.value = pitch(n); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(loud / Math.sqrt(notes.length), at + .012); g.gain.exponentialRampToValueAtTime(.001, at + length); o.connect(g); g.connect(ctx.destination); o.start(at); o.stop(at + length + .05); });
 }
-/* A plucked string, as a guitar: pluck(ctx, t, ['E2', 'B2'], { gap: .03, length: 2, bright: .6 }). Each note is a stack of harmonics that fade, the high ones first.
+/* A plucked string: pluck(ctx, t, ['E2', 'B2'], { gap: .03, length: 2, bright: .6 }). Each note is a stack of harmonics that fade, the high ones first.
    bright from 0 (soft, a thumb) to 1 (hard, a pick): changing it, or tones, varies the timbre while the notes stay the same */
 function pluck(ctx, t, notes, { gap = .03, length = 2, bright = .6, loud = .5 } = {}) {
   notes.forEach((n, i) => { const f = pitch(n), at = t + i * gap, out = ctx.createGain(); out.gain.value = loud / Math.sqrt(notes.length) / (1 + bright); out.connect(ctx.destination);
