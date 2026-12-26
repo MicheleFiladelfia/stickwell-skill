@@ -89,6 +89,8 @@ A thin line that changes when a slider moves is correct and forgettable. **When 
 
 `canvas` with `requestAnimationFrame` carries trails and many particles; stop it with `onLeave`. Give it `role="img"` and say the outcome in words beside it. With less motion wanted, the run shows its whole path at once. The quiet opening of section 5 stays: before the button is pressed, nothing moves and nothing tells the outcome.
 
+A complete one, short enough to read before you write your own: [example-event-lab.js](example-event-lab.js), a car that brakes before a box, with a “Drive” button.
+
 ## 7. For everybody
 
 - Nothing starts by itself. Whoever wants less motion gets the steps without “Play” and without movement: each step makes sense as a still picture, and a task says “go through the steps”, never “press Play”.
