@@ -14,7 +14,7 @@ Contents: 1. Files · 2. The review · 3. When you change or extend the interfac
 | `js/labs.js` | simulations; split it when it grows |
 | `js/core.js` | saved progress, text markup, formulas, code highlighting |
 | `js/components.js` | building blocks, questions, charts, sliders |
-| `js/memory.js`, `js/remind.js` | when something comes back, and how |
+| `js/memory.js`, `js/sync.js`, `js/remind.js` | when something comes back, optional GitHub Gist sync, and reminders |
 | `js/look.js`, `js/settings.js` | what the learner can change: colours, fonts, size, spacing, theme, exam, reminders |
 | `js/ai.js`, `js/ai-prompt.js`, `local/ai.mjs`, `local/code.mjs` | the AI ([ai.md](ai.md)) and the local multi-language snippet runner |
 | `js/app.js`, `css/style.css` | pages, structure and components |

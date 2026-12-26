@@ -57,17 +57,18 @@ function fillState(o) {
   return r;
 }
 const S = fillState(readState(KEY) || readState(BACKUP) || {});
-let saveOK = true, onSaveProblem = () => {}, saves = 0;       // saves: what was worked out from the state is old after each one
+let saveOK = true, onSaveProblem = () => {}, saves = 0; const onSaveHooks = [];       // saves: what was worked out from the state is old after each one
 function save() {
   saves++;
   try {
     const old = localStorage.getItem(KEY);
     if (old && S.backed !== today() && readState(KEY)) { S.backed = today(); try { localStorage.setItem(BACKUP, old); } catch (e) {} }      // no room for the second copy: the first one matters more
     localStorage.setItem(KEY, JSON.stringify(S)); saveOK = true;
+    onSaveHooks.forEach(f => { try { f(); } catch (e) {} });
   } catch (e) { if (saveOK) { saveOK = false; onSaveProblem(); } }
 }
 /* All that this site keeps in the browser, with the settings and the key of the AI (js/ai.js) and what was begun in this tab */
-function forgetEverything() { try { [KEY, BACKUP, KEY + '-ai', KEY + '-ai-keys'].forEach(k => localStorage.removeItem(k)); Object.keys(sessionStorage).filter(k => k.startsWith(KEY + ':')).forEach(k => sessionStorage.removeItem(k)); } catch (e) {} location.reload(); }
+function forgetEverything() { try { [KEY, BACKUP, KEY + '-ai', KEY + '-ai-keys', KEY + '-sync'].forEach(k => localStorage.removeItem(k)); Object.keys(sessionStorage).filter(k => k.startsWith(KEY + ':')).forEach(k => sessionStorage.removeItem(k)); } catch (e) {} location.reload(); }
 /* another tab of the site has saved something: take it, so that neither tab overwrites the other */
 let onOtherTab = () => {};
 addEventListener('storage', e => {

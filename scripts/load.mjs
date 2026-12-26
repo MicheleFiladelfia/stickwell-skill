@@ -7,10 +7,12 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 /* The parts of the engine that need a real page. The exact names: a lesson may be called 02-memory.js */
-const ENGINE = /^js\/(look|memory|remind|ai-prompt|ai|settings|app)\.js$/;
+const ENGINE = /^js\/(look|memory|sync|remind|ai-prompt|ai|settings|app)\.js$/;
 /* The files that are the same in every site. outdated() names those that differ from the starter of this skill */
-export const ENGINE_FILES = ['css/style.css', ...['look', 'core', 'components', 'memory', 'remind', 'ai-prompt', 'ai', 'settings', 'app'].map(f => `js/${f}.js`), 'local/ai.mjs', 'local/code.mjs', 'Open.command', 'Open.bat', 'sw.js'];
-export const outdated = root => ENGINE_FILES.filter(f => { const ours = fileURLToPath(new URL('../assets/starter/' + f, import.meta.url)), it = path.join(root, f); return !fs.existsSync(it) || !fs.readFileSync(it).equals(fs.readFileSync(ours)); });
+export const LOCAL_FILES = ['local/ai.mjs', 'local/code.mjs', 'Open.command', 'Open.bat'];
+export const ENGINE_FILES = ['css/style.css', ...['look', 'core', 'components', 'memory', 'sync', 'remind', 'ai-prompt', 'ai', 'settings', 'app'].map(f => `js/${f}.js`), ...LOCAL_FILES, 'sw.js'];
+export const outdated = (root, { includeLocal = fs.existsSync(path.join(root, 'local')) } = {}) =>
+  ENGINE_FILES.filter(f => (includeLocal || !LOCAL_FILES.includes(f)) && (() => { const ours = fileURLToPath(new URL('../assets/starter/' + f, import.meta.url)), it = path.join(root, f); return !fs.existsSync(it) || !fs.readFileSync(it).equals(fs.readFileSync(ours)); })());
 export const NAMES = 'SITE, LESSONS, LABS, GLOSSARY, ROSETTA, EXPLAIN, CASES, IDEAS, TEX, INERT, plain, RANDOM, RUNNER, madeText, pointsOf, moment, pitch: typeof pitch === "undefined" ? null : pitch, EXAMS: typeof EXAMS === "undefined" ? [] : EXAMS';
 
 /* The scripts read only sites made with the starter: say so, instead of failing somewhere inside */

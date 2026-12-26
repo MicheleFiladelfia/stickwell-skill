@@ -5,7 +5,8 @@ const CACHE = 'site ' + self.registration.scope;   // one for each site: several
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(async c => {
   const page = await fetch('./', { cache: 'no-cache' }); if (!page.ok) return; await c.put('./', page.clone());
   const files = [...(await page.text()).matchAll(/(?:src|href)="(?!https?:|#|data:)([^"]+)"/g)].map(m => m[1]);
-  await Promise.allSettled(files.map(f => c.add(new Request(f, { cache: 'no-cache' }))));
+  files.push('manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-mask.png');
+  await Promise.allSettled([...new Set(files)].map(f => c.add(new Request(f, { cache: 'no-cache' }))));
 }).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil(clients.claim()));
 self.addEventListener('fetch', e => {

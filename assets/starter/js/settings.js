@@ -75,8 +75,8 @@ function installEl(rest = () => []) {
 }
 const appSettings = () => el('section', { class: 'section', id: 'app' }, el('h2', {}, 'On your phone'), el('p', { class: 'lead' }, 'As an app it has its own icon and opens without a connection.'),
   installEl(() => [el('p', {}, isApp() ? 'You are using it as an app.' : location.protocol === 'https:' ? 'Open the menu of the browser and choose “Install app” or “Add to Home screen”. On an iPhone: Share, then “Add to Home Screen”.' : 'This page is on a computer, and a phone can only install a site that is on the web, at an address with https. Once it is there, open it on the phone: the button to install it is here.')]),
-  el('p', { class: 'small muted' }, 'Each device keeps its own progress. To take yours along: ', link('#progress/data', 'save a copy'), ', and load it on the other device.'));
+  el('p', { class: 'small muted' }, 'Each device keeps its own progress. To take yours along: ', link('#progress/data', 'save a copy'), ', or set up ', link('#settings/sync', 'GitHub Gist sync'), '.'));
 function pageSettings(part) {
-  main.replaceChildren(el('div', { class: 'page progress' }, el('h1', { class: 'pgt' }, 'Settings'), el('p', { class: 'pgl' }, 'They are saved in this browser, for this site only.'), lookSettings(), AI.settings() || '', examSettings(), reminderSettings(), appSettings()));
+  main.replaceChildren(el('div', { class: 'page progress' }, el('h1', { class: 'pgt' }, 'Settings'), el('p', { class: 'pgl' }, 'They are saved in this browser, for this site only.'), lookSettings(), AI.settings() || '', examSettings(), reminderSettings(), typeof SYNC !== 'undefined' ? SYNC.settings() : '', appSettings()));
   const t = part && document.getElementById(part === 'ai' ? 'ai-settings' : part); if (t && t.id === 'calendar') t.open = true; if (t) requestAnimationFrame(() => t.scrollIntoView(t.id === 'calendar' ? { block: 'center' } : undefined));
 }

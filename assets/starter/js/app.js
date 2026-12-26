@@ -121,7 +121,7 @@ function pageLesson(l, sec) {
   const nav = el('nav', { class: 'secnav', 'aria-label': 'Sections of this lesson' }, el('div', {}, hs.map((h, j) => here(h.id, h.textContent, null, ' ', el('small', {}, `${sectionMins(l)[j]} min`)))));
   nav.addEventListener('focusin', e => { const b = nav.firstChild; if (b.scrollWidth > b.clientWidth) b.scrollLeft += e.target.getBoundingClientRect().left - b.getBoundingClientRect().left - 24; });
   const cols = el('div', { class: 'cols-l', style: `--lane:${L.color}` },
-    el('header', { class: 'lesson-head' }, el('div', {}, el('p', { class: 'crumb' }, `${L.name}, lesson ${i + 1} of ${LESSONS.length}, about ${l.mins} minutes`), el('h1', {}, l.title), el('p', { class: 'idea', html: md(l.short) }))),
+    el('header', { class: 'lesson-head' }, el('div', {}, el('p', { class: 'crumb' }, el('span', {}, L.name), el('span', { class: 'sr' }, ', '), el('span', { class: 'sep', 'aria-hidden': 'true' }, '·'), el('span', { class: 'crumb-idx' }, `Lesson ${i + 1} of ${LESSONS.length}`), el('span', { class: 'sr' }, ', '), el('span', { class: 'sep', 'aria-hidden': 'true' }, '·'), el('span', { class: 'crumb-time' }, `About ${l.mins} min`)), el('h1', {}, l.title), el('p', { class: 'idea', html: md(l.short) }))),
     nav, body);
   const links = $$('a', nav), strip = nav.firstChild; let on = -1, tick = 0, since = Date.now();
   const ticks = () => links.forEach((a, j) => a.classList.toggle('read', (S.read[l.id] || []).includes(hs[j].id)));

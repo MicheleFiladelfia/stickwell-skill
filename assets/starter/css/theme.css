@@ -2,17 +2,17 @@
    Every colour except the lanes comes from --hue at a fixed lightness, so text stays readable with any hue
    (scripts/check_theme.mjs measures it, in both themes). Fonts are installed ones: nothing is loaded from elsewhere. */
 :root{
-  --hue:255;            /* the colour of the subject: 25 red, 55 orange, 90 yellow, 150 green, 195 teal, 255 blue, 300 violet, 350 pink */
-  --tint:0;             /* how much of it reaches the greys: 0 none, 1 a trace, 2 clearly */
-  --vivid:1;            /* the strength of the accent, from .3 (nearly grey) to 1.2 */
+  --hue:205;            /* the colour of the subject: 25 red, 55 orange, 90 yellow, 150 green, 195 teal, 255 blue, 300 violet, 350 pink */
+  --tint:.45;           /* how much of it reaches the greys: 0 none, 1 a trace, 2 clearly */
+  --vivid:.95;          /* the strength of the accent, from .3 (nearly grey) to 1.2 */
 
-  --display:"Avenir Next",Avenir,Montserrat,Corbel,"URW Gothic",system-ui,sans-serif;
+  --display:"Iowan Old Style","Palatino Linotype","URW Palladio L",P052,Georgia,serif;
   --text:system-ui,-apple-system,"Segoe UI Variable Text","Segoe UI",Roboto,"Noto Sans",sans-serif;
   --mono:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,"DejaVu Sans Mono",monospace;
-  --display-weight:700;
-  --display-track:-.022em;
+  --display-weight:600;
+  --display-track:-.012em;
 
-  --r:14px;             /* corners of the large blocks: 0 sharp, 14 soft, 22 round. Small parts follow */
+  --r:4px;              /* corners of the large blocks: 0 sharp, 4 instrument, 14 soft, 22 round. Small parts follow */
 
   /* Lanes, and “thing number i” in simulations. --onN is the text on top of --tN. The order is tested for colour-blind readers */
   --t0:var(--L,#338ced) var(--D,#338ced); --on0:#16181d;

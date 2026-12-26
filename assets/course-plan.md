@@ -1,6 +1,6 @@
 # Plan: <subject>
 
-<!-- Keep this file outside the published folder. Fill in 1 to 4 before the first lesson, one block of 5 per lesson, and update 6 at the end of each session. Delete what you do not need. -->
+<!-- Keep this file outside the published folder. Fill in 1 to 4 before the first lesson, one block of 5 per lesson, and update 6–8 at the end of each session. Delete what you do not need. -->
 
 ## 1. Brief
 
@@ -81,7 +81,17 @@ Worked once from beginning to end in: …
 |---|---|---|---|---|---|---|
 | 1. | | | | | | |
 
-## 7. Log
+## 7. Session handoff & anti-repetition ledger (for multi-session courses)
+
+Update §4 (any new symbols, units, or `--tN` colors) and this section after every 2–3 lessons before pausing, and read it first when resuming so later lessons **link** to earlier ones (`{lesson:sec|...}`) instead of re-teaching or repeating examples.
+
+- **Next lesson to write:** `<id>` — must open by answering `<previous lesson>`'s `leads` question: “…”
+- **Concepts & formulas already taught (record `{lesson:sec}` target — link, do not re-teach):** …
+- **Running examples & numbers already used (do not reuse in new quizzes):** …
+- **Real applications (`REAL`) already cited:** …
+- **Glossary terms already defined:** (see `js/content/shared.js`)
+
+## 8. Log
 
 | Date | Done | Open questions, unconfirmed, next |
 |---|---|---|

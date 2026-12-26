@@ -18,8 +18,8 @@ Turn a subject into a website after which somebody can do something they could n
 |---|---|---|
 | 1. **Plan** | [plan.md](references/plan.md) | the brief is settled, the sources are read, the user has approved the path, or told you to go ahead |
 | 2. **Write lesson 1** | [lesson-design.md](references/lesson-design.md) before the text, with [WRITING.md](references/WRITING.md), [starter.md](references/starter.md) for the formats, [design.md](references/design.md) once for the look | `node <skill>/scripts/check_content.mjs <site>` has nothing left to say |
-| 3. **Check lesson 1** | [check.md](references/check.md) | every check and every pass is done, and what they found is repaired |
-| 4. **The other lessons**, one at a time | nothing new. Read the plan again first | each one has gone through phase 3 before the next is begun. If the user asks to save tokens: “Low-token mode” in check.md |
+| 3. **Check lesson 1** | [check.md](references/check.md) (and [subagent-prompts.md](references/subagent-prompts.md) when spawning fresh reviewers) | every check and every pass is done, and what they found is repaired |
+| 4. **The other lessons**, one at a time | nothing new. Read the plan again first | each one has gone through phase 3 before the next is begun. On 4+ lesson courses, checkpoint every 2–3 lessons by updating `course-plan.md` §7 (*Session handoff & anti-repetition ledger*) so later sessions link to earlier sections instead of repeating them. If the user asks to save tokens: “Low-token mode” in check.md |
 | 5. **Hand over** | the end of check.md | the user knows what they have, what not to rely on, and what to do now |
 
 Never write a whole course first and check it afterwards. A check that cannot be run here does not stop the work: write it into the plan, and tell the user.
@@ -34,6 +34,7 @@ Never write a whole course first and check it afterwards. A check that cannot be
 | the user asks about the AI inside the site, or publishes it | [ai.md](references/ai.md) |
 | a lesson gets an animation or a simulation, as most do | [motion.md](references/motion.md), in phase 2, after the lists of lesson-design.md, section 1, and before the text; for later lessons its sections 2, 6 and 8 again |
 | you change the interface or the review, or have no browser for the checks | [engine.md](references/engine.md) |
+| you want discipline-specific learning patterns (read **only** the one file matching the subject, in phase 1–2) | `references/domains/<subject>.md` (`programming-cs.md`, `math-science.md`, `languages.md`, `humanities-law-history.md`, `music-visual-practical.md`, or `general.md`) |
 | you want to add or drop a feature “because it helps learning” | [learning-science.md](references/learning-science.md) |
 
 ## What holds in every phase

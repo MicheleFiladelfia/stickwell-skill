@@ -211,7 +211,8 @@ function exEl({ title, given, steps, end }) {
   }
   open(1);
   return el('section', { class: 'ex', 'aria-label': 'Worked example: ' + plain(title) },
-    el('div', { class: 'tag' }, 'Worked example'), el('h3', { html: md(title) }), given ? el('div', {}, inside(given)) : null,
+    el('header', { class: 'ex-head' }, el('div', { class: 'tag' }, 'Worked example'), el('h3', { html: md(title) })),
+    given ? el('div', { class: 'given' }, inside(given)) : null,
     el('ol', { 'aria-live': 'polite' }, items), tail, bar);
 }
 
