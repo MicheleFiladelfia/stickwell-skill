@@ -96,7 +96,10 @@ main{margin-left:var(--side);min-height:100dvh;outline:none}
 .badge{margin-left:auto;background:var(--accent);color:var(--on-accent);border-radius:var(--rx);font-size:var(--s1);font-weight:700;padding:0 .45rem;line-height:1.35rem;font-variant-numeric:tabular-nums}
 .lane-title{font-size:var(--s1);font-weight:650;color:var(--ink2);margin:1.2rem .55rem .25rem;padding-top:.75rem;border-top:1px solid var(--rule)}
 .track{list-style:none;margin:0;padding:0;position:relative}
-.track::before{content:"";z-index:1;position:absolute;left:15px;top:16px;bottom:16px;width:2px;background:var(--lane)}
+/* The line runs from the middle of the first stop to that of the last, however many lines their titles have. A single stop has none */
+.track li{position:relative}
+.track li:not(:first-child)::before,.track li:not(:last-child)::after{content:"";z-index:1;position:absolute;left:15px;top:0;bottom:50%;width:2px;background:var(--lane)}
+.track li:not(:last-child)::after{top:50%;bottom:0}
 .track a{overflow-wrap:anywhere;position:relative;display:flex;align-items:center;min-height:2.5rem;padding:.35rem .5rem .35rem 2.15rem;border:1px solid transparent;border-radius:var(--rs);text-decoration:none;color:var(--ink);font-size:var(--s2);line-height:1.28}
 .track a::before,.stop::before{content:"";position:absolute;border-radius:50%;background:var(--panel);border:2.5px solid var(--lane)}
 .track a::before{z-index:2;left:10px;width:12px;height:12px}
@@ -356,6 +359,8 @@ td.tn{white-space:nowrap}
 
 .lab>.body{padding:1.25rem var(--hang) var(--hang)}
 .lab>.body>:last-child{margin-bottom:0}
+/* the parts of a simulation never touch, also those that somebody drew: a part with a distance of its own keeps it */
+:where(.lab>.body>*+*){margin-top:.85rem}
 .ctl{display:flex;flex-wrap:wrap;gap:.6rem 1.75rem;align-items:flex-end;margin-bottom:1.15rem}
 .fld{display:flex;flex-direction:column;gap:.15rem;font-size:var(--s2);font-weight:580;color:var(--ink2)}
 .fld.grow{flex:1 1 11rem}
