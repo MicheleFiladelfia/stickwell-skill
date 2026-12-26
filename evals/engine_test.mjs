@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { load, runLab, smallLetters, tolerance } from '../scripts/load.mjs';
+import { load, runLab, smallLetters, tolerance, uiProblems } from '../scripts/load.mjs';
 
 const root = new URL('../assets/starter/', import.meta.url), read = f => fs.readFileSync(new URL(f, root), 'utf8');
 let now = Date.UTC(2027, 0, 4, 9), n = 0; const test = async (name, f) => { try { await f(); n++; } catch (e) { process.exitCode = 1; console.log(`FAILED  ${name}\n        ${e.message.split('\n').slice(0, 6).join('\n        ')}`); } };
@@ -61,11 +61,11 @@ test('lost backslashes, an answer that never changes, feedback too many and boxe
   assert.match(good, /base-rates/); assert.doesNotMatch(good, /lost its backslashes|texts for 3 answers|vary changes the words|only light up boxes/); });
 test('a question that points at the page is found, a number above a limit is not', () => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sw-')); fs.cpSync(new URL('.', root).pathname, dir, { recursive: true }); const f = path.join(dir, 'js/content/01-base-rates.js'), was = fs.readFileSync(f, 'utf8');
   const q = (id, text) => `{ id: '${id}', sec: 'count', q: '${text}', opts: ['one', 'two', 'three'], a: 0, no: ['', 'b', 'c'], why: 'z' },`;
-  const quiz = q('place', 'In the model of the example, by what factor does it change?') + q('over', 'In the program above, what is printed?') + q('prev', 'In the previous section, which rate mattered most?') + q('sim', 'In this simulation, what happens at 1%?') + q('sonata', 'In the last section of the sonata, which key returns?') + q('number', 'How low must the rate be for a value above 50%?') + q('below', 'Which line of the code below is wrong?').replace("opts:", "code: 'x = 1', opts:")
+  const quiz = q('place', 'In the model of the example, by what factor does it change?') + q('over', 'In the program above, what is printed?') + q('prev', 'In the previous section, which rate mattered most?') + q('sim', 'In this simulation, what happens at 1%?') + q('prior', 'What did the previous section show?') + q('own', 'What is printed in the following example?').replace('opts:', "code: 'x = 1', opts:") + q('bare', 'What is printed in the following example?') + q('sonata', 'In the last section of the sonata, which key returns?') + q('number', 'How low must the rate be for a value above 50%?') + q('below', 'Which line of the code below is wrong?').replace("opts:", "code: 'x = 1', opts:")
     + q('mean', 'Which numbers above the average are kept?') + q('dose', 'What happens to a dose given above 40 mg?') + q('start', 'Complete the code below.').replace("opts:", "write: 'x = ', opts:");
   fs.writeFileSync(f, was.replace('  quiz: [', () => '  quiz: [' + quiz).replace("    H('Low prevalence'", () => "    ASK({ q: 'In this model, what grows?', opts: ['one', 'two', 'three'], a: 0, no: ['', 'b', 'c'], why: 'z' }),\n    H('Low prevalence'"));
   const out = spawnSync(process.execPath, [new URL('../scripts/check_content.mjs', import.meta.url).pathname, dir], { encoding: 'utf8' }).stdout;
-  assert.match(out, /quiz place: points at the page \(“of the example”\)/); assert.match(out, /quiz over: points at the page/); assert.match(out, /quiz prev: points at the page \(“In the previous section”\)/); assert.match(out, /quiz sim: points at the page \(“In this simulation”\)/); assert.match(out, /points at another place of the page \(“In this model”\)/); assert.doesNotMatch(out, /quiz (sonata|number|below|mean|dose|start): points/); });
+  assert.match(out, /quiz place: points at the page \(“of the example”\)/); assert.match(out, /quiz over: points at the page/); assert.match(out, /quiz prev: points at the page \(“In the previous section”\)/); assert.match(out, /quiz sim: points at the page \(“In this simulation”\)/); assert.match(out, /points at another place of the page \(“In this model”\)/); assert.match(out, /quiz prior: points at the page \(“the previous section”\)/); assert.match(out, /quiz bare: points at the page/); assert.doesNotMatch(out, /quiz (own|sonata|number|below|mean|dose|start): points/); });
 test('the cold read gives the questions without the lesson, and lists what a reader could not tell', () => { const run = (...a) => spawnSync(process.execPath, [new URL('../scripts/blind_test.mjs', import.meta.url).pathname, new URL('.', root).pathname, ...a], { encoding: 'utf8' });
   const sheet = run('--cold', '1').stdout; assert.match(sheet, /Cold read, part 1 of \d/); assert.match(sheet, /Question 1\. /); assert.doesNotMatch(sheet, /A diagnostic test has two error parameters|key:/); assert.match(sheet, /of the site “[^”]+”: \S/);
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sw-')), 'answers.txt'); fs.writeFileSync(f, '1: ? which test is meant\n'); const g = run('--cold', '--grade', f); assert.equal(g.status, 1); assert.match(g.stdout, /UNCLEAR  question 1 [^]*missing: which test is meant/); });
@@ -135,4 +135,23 @@ await test('sync preserves unknown remote progress and disconnects across tabs',
   assert.equal(rl.ok, false);
   assert.match(rl.error, /rate limit/i);
 });
+/* the interface: every text goes through tr(), stands in js/content/ui.js, and a damaged translation is named */
+await test('every text that the engine shows is in ui.js', () => {
+  const box = vm.createContext({}); vm.runInContext(read('js/content/ui.js') + ';globalThis.U = UI_STRINGS;', box);
+  const used = new Set(); for (const f of fs.readdirSync(new URL('js/', root)).filter(f => f.endsWith('.js'))) for (const m of read('js/' + f).matchAll(/\btr\(\s*('(?:[^'\\\n]|\\.)*')/g)) used.add(vm.runInNewContext(m[1]));
+  assert(used.size > 800, `only ${used.size} texts found`); assert.deepEqual([...used].filter(k => !Object.hasOwn(box.U, k)), []); assert.deepEqual(Object.keys(box.U).filter(k => box.U[k] !== k), []);
+  /* sentences that would show in English on a translated site. What the AI is told, and the report for whoever makes the site, stay in English */
+  const bare = /(?<!\btr\()'(?:[A-Z][a-z’]+ (?:[a-z’]+ ){2,}[^'\n]*[.?…])'/g; assert.deepEqual(['ai', 'components', 'app', 'remind', 'settings', 'sync', 'look'].flatMap(f => (read(`js/${f}.js`).replace(/\/\*[^]*?\*\//g, '').match(bare) || []).map(x => f + ': ' + x)), []); });
+await test('a translated ui.js: lost placeholders, missing, unknown and English texts are named', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-')); fs.mkdirSync(path.join(dir, 'js/content'), { recursive: true }); const was = read('js/content/ui.js'), put = (s, lang = 'it') => { fs.writeFileSync(path.join(dir, 'js/content/ui.js'), s); fs.writeFileSync(path.join(dir, 'index.html'), `<html lang="${lang}">`); return uiProblems(dir); };
+  assert.deepEqual(put(was, 'en'), []); assert.deepEqual(put(was.replace('  "Quiz": "Quiz",\n', ''), 'en'), []);      // an older English site: the key itself is shown
+  const it = was.replace("UI_LANG = 'en'", "UI_LANG = 'it'").replace(/^(  "(?:[^"\\]|\\.)*": )"((?:[^"\\]|\\.)*)"/gm, '$1"$2 (it)"'); assert.deepEqual(put(it), []);
+  const says = (a, b, lang) => { assert(it.includes(a), a); return put(it.replace(a, b), lang).map(([bad, t]) => (bad ? 'ERROR ' : '') + t).join('\n'); };
+  assert.match(says('"{0} left (it)"', '"rimaste"'), /ERROR “\{0\} left” has \{0\}, its translation has none/); assert.match(says('"Best result: {0}%. (it)"', '"Migliore: {1}%"'), /ERROR .*has \{0\}, its translation has \{1\}/);
+  assert.match(says('  "Quiz": "Quiz (it)",\n', ''), /1 texts are missing or empty and appear in English: “Quiz”/); assert.match(says('"Quiz": "Quiz (it)"', '"Prova": "Prova"'), /1 keys are not known to the engine: “Prova”/);
+  assert.match(says('"Say the answer aloud first. (it)"', '"Say the answer aloud first."'), /1 texts are still in English/); assert.match(says("UI_LANG = 'it'", "UI_LANG = 'en'", 'en'), /UI_LANG still says English/); assert.match(says('"Quiz (it)"', '"Quiz (it)"', 'en'), /index\.html says lang="en"/); assert.match(says('"Quiz (it)",', '"Quiz (it)"'), /ERROR cannot be read/); });
+await test('the example of an event passes the checks', () => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ev-')); fs.cpSync(new URL('.', root).pathname, dir, { recursive: true });
+  fs.appendFileSync(path.join(dir, 'js/labs.js'), '\n' + fs.readFileSync(new URL('../references/example-event-lab.js', import.meta.url), 'utf8').replace("lesson: 'stopping-distance'", "lesson: 'base-rates'"));
+  const f = path.join(dir, 'js/content/01-base-rates.js'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace("    TRAP('Correlated errors'", "    LAB('braking', { task: 'Find the highest speed that still stops on a wet road.' }),\n$&"));
+  const out = spawnSync(process.execPath, [new URL('../scripts/check_content.mjs', import.meta.url).pathname, dir], { encoding: 'utf8' }).stdout; assert.match(out, /base-rates +4 +3 +2 +2 +2/); assert.doesNotMatch(out, /braking|ERROR/); });
 console.log(process.exitCode ? 'Some tests failed.' : `${n} tests passed.`);
