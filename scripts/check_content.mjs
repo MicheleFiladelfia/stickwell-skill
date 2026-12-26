@@ -137,10 +137,11 @@ const POINTS = [/\bthe above\b(?!-)/, /\b(as|see|shown|given|described|defined|l
   /(?<!\b(?:or|and) )\babove(?=\s*(?:[,;:?!)]|\.(?!\d)|$))/,
   /\b(example|program|code|loop|table|figure|drawing|simulation|list|model|formula|case|numbers|text|picture|chart|diagram|kernel|function|class|array|queue) above\b(?!-|\s*[\d$€£−+]|\s+(?:the|a|an|its|their|zero|average|normal|freezing|ground|sea)\b)/,
   /\b(this|the) lesson\b/, /\bthis section\b/, /\b(of|in|from) the (worked )?example\b/, /\bour example\b/, /\b(in|under|by) (this|that|our) model\b/,
-  /\b(in|from) the (previous|last|earlier|preceding|next|following) (section|lesson|part|paragraph|example|step)\b(?!\s+of\b)/,
+  /\b(in|from) the (previous|last|earlier|preceding|next|following) (section|lesson|part|paragraph|step)\b(?!\s+of\b)/, /\b(in|from) the (last|earlier) example\b/,
+  /\bthe (previous|preceding) (section|lesson|paragraph|example)\b(?!\s+of\b)/,
   /\b(in|from|using) (this|that|the) (simulation|animation|interactive)\b/];
 /* these can mean what the question brings along: its code or its drawing */
-const POINTS_ALONE = [/\b(of|in|from) the (text|table|figure|drawing|diagram|chart)\b/, /\b(example|program|code|loop|table|figure|drawing|list|formula) below\b(?!\s*[\d$€£−+-])/];
+const POINTS_ALONE = [/\b(of|in|from) the (text|table|figure|drawing|diagram|chart)\b/, /\b(in|from) the (next|following) example\b/, /\b(example|program|code|loop|table|figure|drawing|list|formula) below\b(?!\s*[\d$€£−+-])/];
 let place = null;
 function pointing(w, texts, brings, where = place) {
   if (!where || !english) return;
@@ -470,10 +471,10 @@ for (const l of LESSONS) {
 
 if (LESSONS.length > 1 && !LESSONS.at(-1).blocks.some(b => b.t === 'try')) warn(LESSONS.at(-1).id, 'the course ends without a task outside the site (TRY): what does the learner now do with their own material?');
 
-/* the time the user agreed to, against what the lessons take */
 /* a translated interface: what is missing or damaged in js/content/ui.js shows in English, or loses a number, and nobody who made the site sees it */
 uiProblems(root).forEach(([bad, t]) => (bad ? err : warn)('js/content/ui.js', t));
 
+/* the time the user agreed to, against what the lessons take */
 { const total = Math.round(took.reduce((a, b) => a + b, 0) / 5) * 5; if (SITE.agreed > 0 && total > SITE.agreed * 1.2) warn('time', `the user agreed to ${SITE.agreed} minutes, and the lessons take about ${total}: cut, or tell them before you hand over`); }
 
 /* ---------- what is shared ---------- */
