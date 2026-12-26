@@ -29,7 +29,7 @@ const lessonById = id => LESSONS.find(l => l.id === id);
 const NAME = SITE.name, KEY = SITE.key, BACKUP = KEY + '-backup';
 const emptyState = () => ({
   theme: '', look: {}, last: '',          // look: what the learner changed in the settings (js/look.js)
-  done: {}, learn: {}, seen: {},          // lessons marked as done, day they entered the review, lessons opened
+  done: {}, doneAt: {}, learn: {}, seen: {}, // lessons marked as done (and ms timestamp of last mark/unmark), day they entered the review, lessons opened
   read: {}, pos: {},                      // sections read, section where you stopped
   quiz: {}, explain: {}, cards: {},       // best quiz result, points covered, one entry per item (see memory.js)
   weak: {}, cases: {}, tried: {},         // sections that were not understood (see memory.js), best result and last day of each case
@@ -55,6 +55,7 @@ function fillState(o) {
   for (const [id, c] of Object.entries(r.cards)) if (!isObj(c) || ![c.due, c.last, c.ivl].every(Number.isFinite)) delete r.cards[id];
   for (const k of ['own', 'notes']) for (const id in r[k]) if (!isObj(r[k][id])) delete r[k][id];
   for (const id in r.notesDel) if (!Number.isFinite(r.notesDel[id])) delete r.notesDel[id];
+  for (const id in r.doneAt) if (!Number.isFinite(r.doneAt[id])) delete r.doneAt[id];
   for (const id in r.read) if (!Array.isArray(r.read[id])) delete r.read[id];
   return r;
 }

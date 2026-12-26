@@ -50,7 +50,7 @@ addLesson({
       given: 'The prior is 15%. The second test finds 80% of the ill and is positive for 10% of the healthy. Its errors have nothing to do with those of the first.',
       steps: [
         ['Weigh each group by the prior', 'Ill: $0.15 \\cdot 0.80 = 0.12$. Healthy: $0.85 \\cdot 0.10 = 0.085$.'],
-        ['Divide by all positives', YOU({ q: 'With 0.12 of everyone ill and positive twice, and 0.085 healthy and positive twice, what is the probability of disease after the second positive result, in percent?', num: 58.5, calc: () => .12 / (.12 + .085) * 100, tol: 1, unit: '%',      // the help fades: a step of the example is solved, not read
+        ['Divide by all positives', YOU({ q: 'Among people who tested positive on a first test, 12% are ill and test positive on a second test, and 8.5% are healthy and test positive on it. What is the probability of disease after the second positive result, in percent?', num: 58.5, calc: () => .12 / (.12 + .085) * 100, tol: 1, unit: '%',      // the help fades: a step of the example is solved, not read
           no: [[12, 'That is the share of ill people with two positives. Divide it by everybody with two positives, 0.205.'], [80, 'That is the sensitivity of the second test.'], [23, 'You added the 8.5% to the prior. The two shares form a fraction: 0.12 of 0.205.']],
           why: '$0.12 / (0.12 + 0.085) ≈$ **59%**. The structure is that of the first test, with the prior in the place of the prevalence.' })]
       ],

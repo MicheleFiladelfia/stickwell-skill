@@ -19,6 +19,7 @@ const SYNC = (() => {
     try { res = await fetch(url, opts); }
     catch { throw new Error('Could not reach GitHub. Check your connection.'); }
     const data = await res.json().catch(() => null);
+    if (res.status === 429 || (res.status === 403 && (res.headers?.get?.('x-ratelimit-remaining') === '0' || /rate limit/i.test(data?.message || '')))) throw new Error('GitHub rate limit reached. Try again in a few minutes.');
     if (res.status === 401 || res.status === 403) throw new Error('GitHub refused this token. Check that it has Gists (Read & write) permission.');
     if (res.status === 404) throw new Error('Gist not found. Check the Gist ID, or leave it empty to create a new secret Gist.');
     if (!res.ok) throw new Error(data?.message || `GitHub returned ${res.status}.`);
@@ -37,7 +38,7 @@ const SYNC = (() => {
     };
     const hasLesson = id => !!lessonById(id);
     keepMap('cards', id => ITEM.has(id));
-    for (const k of ['done', 'learn', 'seen', 'quiz', 'read', 'pos']) keepMap(k, hasLesson);
+    for (const k of ['done', 'doneAt', 'learn', 'seen', 'quiz', 'read', 'pos']) keepMap(k, hasLesson);
     keepMap('cases', id => CASES.some(x => x.id === id));
     keepMap('tried', id => CASES.some(x => x.id === id));
     keepMap('exams', id => EXAMS.some(x => x.id === id));

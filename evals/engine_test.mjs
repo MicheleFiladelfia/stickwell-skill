@@ -61,11 +61,11 @@ test('lost backslashes, an answer that never changes, feedback too many and boxe
   assert.match(good, /base-rates/); assert.doesNotMatch(good, /lost its backslashes|texts for 3 answers|vary changes the words|only light up boxes/); });
 test('a question that points at the page is found, a number above a limit is not', () => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sw-')); fs.cpSync(new URL('.', root).pathname, dir, { recursive: true }); const f = path.join(dir, 'js/content/01-base-rates.js'), was = fs.readFileSync(f, 'utf8');
   const q = (id, text) => `{ id: '${id}', sec: 'count', q: '${text}', opts: ['one', 'two', 'three'], a: 0, no: ['', 'b', 'c'], why: 'z' },`;
-  const quiz = q('place', 'In the model of the example, by what factor does it change?') + q('over', 'In the program above, what is printed?') + q('prev', 'In the previous section, which rate mattered most?') + q('sim', 'In the simulation, what happens at 1%?') + q('number', 'How low must the rate be for a value above 50%?') + q('below', 'Which line of the code below is wrong?').replace("opts:", "code: 'x = 1', opts:")
+  const quiz = q('place', 'In the model of the example, by what factor does it change?') + q('over', 'In the program above, what is printed?') + q('prev', 'In the previous section, which rate mattered most?') + q('sim', 'In this simulation, what happens at 1%?') + q('sonata', 'In the last section of the sonata, which key returns?') + q('number', 'How low must the rate be for a value above 50%?') + q('below', 'Which line of the code below is wrong?').replace("opts:", "code: 'x = 1', opts:")
     + q('mean', 'Which numbers above the average are kept?') + q('dose', 'What happens to a dose given above 40 mg?') + q('start', 'Complete the code below.').replace("opts:", "write: 'x = ', opts:");
   fs.writeFileSync(f, was.replace('  quiz: [', () => '  quiz: [' + quiz).replace("    H('Low prevalence'", () => "    ASK({ q: 'In this model, what grows?', opts: ['one', 'two', 'three'], a: 0, no: ['', 'b', 'c'], why: 'z' }),\n    H('Low prevalence'"));
   const out = spawnSync(process.execPath, [new URL('../scripts/check_content.mjs', import.meta.url).pathname, dir], { encoding: 'utf8' }).stdout;
-  assert.match(out, /quiz place: points at the page \(“of the example”\)/); assert.match(out, /quiz over: points at the page/); assert.match(out, /quiz prev: points at the page \(“In the previous section”\)/); assert.match(out, /quiz sim: points at the page \(“In the simulation”\)/); assert.match(out, /points at another place of the page \(“In this model”\)/); assert.doesNotMatch(out, /quiz (number|below|mean|dose|start): points/); });
+  assert.match(out, /quiz place: points at the page \(“of the example”\)/); assert.match(out, /quiz over: points at the page/); assert.match(out, /quiz prev: points at the page \(“In the previous section”\)/); assert.match(out, /quiz sim: points at the page \(“In this simulation”\)/); assert.match(out, /points at another place of the page \(“In this model”\)/); assert.doesNotMatch(out, /quiz (sonata|number|below|mean|dose|start): points/); });
 test('the cold read gives the questions without the lesson, and lists what a reader could not tell', () => { const run = (...a) => spawnSync(process.execPath, [new URL('../scripts/blind_test.mjs', import.meta.url).pathname, new URL('.', root).pathname, ...a], { encoding: 'utf8' });
   const sheet = run('--cold', '1').stdout; assert.match(sheet, /Cold read, part 1 of \d/); assert.match(sheet, /Question 1\. /); assert.doesNotMatch(sheet, /A diagnostic test has two error parameters|key:/); assert.match(sheet, /of the site “[^”]+”: \S/);
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sw-')), 'answers.txt'); fs.writeFileSync(f, '1: ? which test is meant\n'); const g = run('--cold', '--grade', f); assert.equal(g.status, 1); assert.match(g.stdout, /UNCLEAR  question 1 [^]*missing: which test is meant/); });
@@ -92,6 +92,13 @@ test('deleted notes and exam date changes/removals survive mergeProgress', () =>
   A.S.set.exam = ''; A.S.set.examAt = now + 3000;
   B.mergeProgress(JSON.parse(JSON.stringify({ app: 'site-name', ...A.S })));
   assert.equal(B.S.set.exam, '');
+  A.S.done['base-rates'] = A.today(); A.S.doneAt['base-rates'] = now + 4000;
+  B.mergeProgress(JSON.parse(JSON.stringify({ app: 'site-name', ...A.S })));
+  assert.equal(B.S.done['base-rates'], A.today());
+  delete B.S.done['base-rates']; B.S.learn['base-rates'] = 0; B.S.doneAt['base-rates'] = now + 5000;
+  A.mergeProgress(JSON.parse(JSON.stringify({ app: 'site-name', ...B.S })));
+  assert.equal(A.S.done['base-rates'], undefined);
+  assert.equal(A.S.learn['base-rates'], 0);
 });
 await test('sync preserves unknown remote progress and disconnects across tabs', async () => {
   const store = new Map(), listeners = {};
@@ -121,5 +128,11 @@ await test('sync preserves unknown remote progress and disconnects across tabs',
   (listeners.storage || []).forEach(f => f({ key: 'site-name-sync' }));
   assert.equal(ctx.SYNC.configured, false);
   assert.equal(store.has('site-name-sync'), false);
+  store.set('site-name-sync', JSON.stringify({ token: 'tok', gistId: 'abc123', auto: false, lastAt: 0 }));
+  (listeners.storage || []).forEach(f => f({ key: 'site-name-sync' }));
+  ctx.fetch = async () => ({ ok: false, status: 403, headers: { get: k => k.toLowerCase() === 'x-ratelimit-remaining' ? '0' : null }, json: async () => ({ message: 'API rate limit exceeded' }) });
+  const rl = await ctx.SYNC.now({ silent: true });
+  assert.equal(rl.ok, false);
+  assert.match(rl.error, /rate limit/i);
 });
 console.log(process.exitCode ? 'Some tests failed.' : `${n} tests passed.`);

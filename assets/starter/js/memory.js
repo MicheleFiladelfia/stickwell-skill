@@ -356,7 +356,19 @@ function mergeProgress(o, which = () => false) {
   }
   const join = (k, f, good) => Object.entries(o[k] || {}).forEach(([id, v]) => { if (good(id) && num(v)) S[k][id] = S[k][id] == null ? v : f(S[k][id], v); });
   const isLesson = id => !!lessonById(id);
-  join('done', Math.min, isLesson); join('learn', Math.max, isLesson); join('seen', Math.max, isLesson); join('quiz', Math.max, isLesson);
+  const doneIds = new Set([...Object.keys(S.done), ...Object.keys(o.done || {}), ...Object.keys(S.doneAt || {}), ...Object.keys(o.doneAt || {})].filter(isLesson));
+  for (const id of doneIds) {
+    const hAt = num(S.doneAt[id]) ? S.doneAt[id] : 0, tAt = num(o.doneAt && o.doneAt[id]) ? o.doneAt[id] : 0;
+    const hDone = S.done[id], tDone = o.done && num(o.done[id]) ? o.done[id] : undefined;
+    if (tAt > hAt) {
+      S.doneAt[id] = tAt;
+      if (tDone != null) { S.done[id] = tDone; if (o.learn && num(o.learn[id])) S.learn[id] = o.learn[id]; }
+      else { delete S.done[id]; S.learn[id] = 0; }
+    } else if (hAt === tAt && tDone != null) {
+      S.done[id] = hDone == null ? tDone : Math.min(hDone, tDone);
+    }
+  }
+  join('learn', Math.max, id => isLesson(id) && !(num(S.doneAt[id]) && !S.done[id])); join('seen', Math.max, isLesson); join('quiz', Math.max, isLesson);
   join('explain', Math.max, id => EXPLAIN.some(x => x.id === id)); join('days', Math.max, id => /^\d+$/.test(id)); join('cases', Math.max, id => CASES.some(x => x.id === id)); join('exams', Math.max, id => EXAMS.some(x => x.id === id)); join('tried', Math.max, id => CASES.some(x => x.id === id));
   for (const [id, w] of Object.entries(o.own || {})) if (w && typeof w.t === 'string' && typeof w.q === 'string' && num(w.d) && !(S.own[id] && S.own[id].d >= w.d)) S.own[id] = { q: w.q, t: w.t.slice(0, 4000), d: w.d };
   const noteAt = w => w ? (num(w.at) ? w.at : num(w.d) ? w.d * 864e5 : 0) : 0;

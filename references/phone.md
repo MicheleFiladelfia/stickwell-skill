@@ -24,5 +24,5 @@ After the first visit it opens without a connection, except the AI.
 
 ## 4. What is different there
 
-- **Progress belongs to the device and the address.** To sync automatically between computer and phone, open **Settings → Sync across devices** and paste a GitHub token with `Gists (Read & write)` permission (one private Gist works for all your Stickwell sites). Without it, you can still move progress manually via Progress → “Save a copy” / “Load a copy”.
+- **Progress belongs to the device and the address.** To sync automatically between computer and phone, open **Settings → Sync across devices** and paste a GitHub token with `Gists (Read & write)` permission (one secret Gist works for all your Stickwell sites; note that secret Gists are unlisted rather than private and include written answers and notes). Without it, you can still move progress manually via Progress → “Save a copy” / “Load a copy”.
 - **A plan (Claude, Google, ChatGPT) does not work in a published page**, only an API key. Without one, “Copy it for an AI chat” copies the text with its context, for the app of the plan.

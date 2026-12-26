@@ -137,8 +137,8 @@ const POINTS = [/\bthe above\b(?!-)/, /\b(as|see|shown|given|described|defined|l
   /(?<!\b(?:or|and) )\babove(?=\s*(?:[,;:?!)]|\.(?!\d)|$))/,
   /\b(example|program|code|loop|table|figure|drawing|simulation|list|model|formula|case|numbers|text|picture|chart|diagram|kernel|function|class|array|queue) above\b(?!-|\s*[\d$€£−+]|\s+(?:the|a|an|its|their|zero|average|normal|freezing|ground|sea)\b)/,
   /\b(this|the) lesson\b/, /\bthis section\b/, /\b(of|in|from) the (worked )?example\b/, /\bour example\b/, /\b(in|under|by) (this|that|our) model\b/,
-  /\b(in|from) the (previous|last|earlier|preceding|next|following) (section|lesson|part|paragraph|example|step)\b/,
-  /\b(in|from|using) the (simulation|animation|interactive)\b/];
+  /\b(in|from) the (previous|last|earlier|preceding|next|following) (section|lesson|part|paragraph|example|step)\b(?!\s+of\b)/,
+  /\b(in|from|using) (this|that|the) (simulation|animation|interactive)\b/];
 /* these can mean what the question brings along: its code or its drawing */
 const POINTS_ALONE = [/\b(of|in|from) the (text|table|figure|drawing|diagram|chart)\b/, /\b(example|program|code|loop|table|figure|drawing|list|formula) below\b(?!\s*[\d$€£−+-])/];
 let place = null;
