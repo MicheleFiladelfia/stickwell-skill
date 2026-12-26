@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { iconsFit } from './make_icons.mjs';
-import { load, starterOnly, outdated, runCode, runLab, lines, KINDS, kindsOf, tolerance, smallLetters, source, flat, RULE, uiProblems, LOCAL_FILES } from './load.mjs';
+import { load, starterOnly, outdated, runCode, runLab, lines, KINDS, kindsOf, tolerance, smallLetters, source, flat, RULE, uiProblems, LOCAL_FILES, localTexts } from './load.mjs';
 import { runExercise, normalizeLang } from '../assets/starter/local/code.mjs';
 
 const args = process.argv.slice(2), root = path.resolve(args.find(a => !a.startsWith('--')) || '.');
@@ -97,7 +97,7 @@ function figure(w, f) {
 
 /* ---------- questions ---------- */
 const took = [];   // what each lesson looks like it takes, in minutes
-const choice = { n: 0, longest: 0, yes: 0, odd: 0, where: [] }, open = [], codeChecks = [], codeSeen = new Set();
+const choice = { n: 0, longest: 0, yes: 0, odd: 0, where: [] }, longs = new Map(), open = [], codeChecks = [], codeSeen = new Set();
 function question(w, q0, where = null) {
   place = where;
   if (!q0.vary) { one(w, q0, false); return; }
@@ -179,6 +179,7 @@ function one(w, q, varied, fresh) {
     const cut = q.opts.map(o => plain(o).trim().split(/[\s,]+/)); if (cut.length > 2 && cut[0].length > 2 && cut.every(c => c.length === cut[0].length)) { const vote = cut[0].map((_, i) => { const n = {}; cut.forEach(c => { n[c[i]] = (n[c[i]] || 0) + 1; }); return Object.keys(n).find(k => n[k] > cut.length / 2); }); if (vote.join(' ') === cut[q.a].join(' ')) warn(w, 'the most common piece in each position gives the right option: let the wrong ones share a mistake'); }
     /* “never enforced anywhere”, “completely froze all wages”: words that leave no exception mark a wrong option for whoever knows nothing */
     if (english && q.opts.length > 2) { const flat = o => /\b(never|always|all|none|nobody|no one|nothing|completely|entirely|totally|every|everyone|anywhere|impossible|overnight|no .{2,20} at all)\b/i.test(plain(o)), wrong = q.opts.filter((_, i) => i !== q.a); if (wrong.every(flat) && !flat(q.opts[q.a])) warn(w, 'every wrong option has a word such as “never”, “all” or “completely”, and the right one has none: that gives it away. Write what somebody would really believe'); }
+    if (!q.keep) { const len = q.opts.map(o => plain(o).length), t = longs.get(w) || longs.set(w, { n: 0, hit: 0, by: 0 }).get(w); t.n++; t.by += 1 / len.length; if (len[q.a] > Math.max(...len.filter((_, i) => i !== q.a))) t.hit++; }
     if (!q.keep && !varied) { choice.n++; const len = q.opts.map(o => plain(o).length), rest = Math.max(...len.filter((_, i) => i !== q.a)); const yes = q.opts.map(o => (plain(o).match(/^(yes|no)\b/i) || [])[1]?.toLowerCase()); if (q.opts.length > 2 && yes.every(Boolean)) { choice.yes++; if (yes.filter(x => x === yes[q.a]).length === 1) choice.odd++; } if (len[q.a] > rest * 1.25 && len[q.a] - rest > 5) { choice.longest++; choice.where.push(w); } }
   }
   if (q.fig && !q.spots) figure(w, q.fig);
@@ -334,6 +335,9 @@ function rulesOf(l, w) {
     if (r.untested != null) { untested.push(`  ${l.id}: ${plain(r.s)} (${r.untested})`); if (count(r.untested) < 4) err(at, 'untested: say why nobody could test it'); return warn(at, 'nobody has tried to break it, and the page tells the learner'); }
     if (r.tried != null) { if (count(r.tried) < 8) err(at, 'tried: say who looked for which exceptions, where, and what they found'); return; }
     if (typeof r.all !== 'function' || typeof r.then !== 'function') return err(at, 'needs all: () => every case, and then: c => does the sentence hold? Where nothing can be computed: tried, or untested');
+    /* “when: x > y, then: x > y” and “then: () => true” hold in every case, whatever the sentence says */
+    const body = f => { const t = String(f), m = t.match(/^\s*(?:async\s*)?(?:\(\s*([\w$]*)[^)]*\)|([\w$]+))\s*=>\s*([^]*)$/); if (!m) return t.replace(/\s+/g, ''); const p = m[1] || m[2]; return (p ? m[3].replace(new RegExp(`(?<![\\w$.])${p.replace(/\$/g, '\\$&')}(?![\\w$])`, 'g'), '§') : m[3]).replace(/\s+/g, '').replace(/^\((.*)\)$/, '$1'); };
+    if (/^(true|1|!0|\{return(true|1|!0);?\})$/.test(body(r.then)) || r.when && body(r.when) === body(r.then)) return err(at, 'its test repeats its own condition, so it can never fail and proves nothing. then has to work out, in another way, whether what the sentence promises really happens');
     const say = c => { try { return r.show ? String(r.show(c)) : JSON.stringify(c); } catch (e) { return '?'; } }; let n = 0, out = 0, bad = 0, first, left; const began = Date.now();
     try { for (const c of r.all()) { if (r.when && !r.when(c)) { out++; if (left === undefined || out % 997 === 0) left = c; continue; } n++; if (!r.then(c)) { bad++; if (first === undefined) first = c; } } } catch (e) { return err(at, `its test breaks: ${e.message}`); }
     if (Date.now() - began > 15000) console.log(`${at}: its test took ${Math.round((Date.now() - began) / 1000)} seconds. Names such as Math are slow in here: take them into constants, compute tables once.`);
@@ -508,6 +512,10 @@ if (open.length) warn('numbers', `nothing recomputes the answer of ${open.length
 if (choice.odd > 2 && choice.odd / choice.yes > .5) warn('all questions', `in ${choice.odd} of ${choice.yes} yes-or-no questions the right option is the only “yes” or the only “no”: people learn to pick the odd one out`);
 /* one long right option gives nothing away: a habit does */
 if (choice.longest > 1 && choice.longest / choice.n > .34) warn('all questions', `the right option is clearly the longest in ${choice.longest} of ${choice.n}, and people learn to pick it. Give wrong options their reason too, as somebody who believes them would say it, instead of cutting the right one: ${choice.where.slice(0, 6).join('; ')}`);
+/* a small difference in length, but in most of the questions, is a habit too. How many would it be by chance? */
+else { const all = [...longs], hit = all.filter(([, t]) => t.hit / t.n > .5), by = all.reduce((a, [, t]) => a + t.by / t.n, 0), spread = Math.sqrt(all.reduce((a, [, t]) => a + t.by / t.n * (1 - t.by / t.n), 0)); if (all.length > 7 && hit.length > by + 2 * spread) warn('all questions', `the right option is the longest in ${hit.length} of ${all.length}, by chance it would be about ${Math.round(by)}: whoever picks the longest passes. Give the wrong options as much to say: ${hit.slice(0, 6).map(([x]) => x).join('; ')}`); }
+/* the home page and the menu show the lessons by group: a group that begins again later puts lesson 4 under lesson 1 */
+{ const order = LESSONS.map(l => l.lane), i = order.findIndex((k, j) => j && k !== order[j - 1] && order.slice(0, j).includes(k)); if (i > 0) warn('site.js', `lesson ${i + 1}, “${short(LESSONS[i].title, 40)}”, belongs to a group that began earlier, so the home page and the menu show it right after lesson ${order.lastIndexOf(order[i], i - 1) + 1}, before those that come first. Give the lessons of a group neighbouring places, or name the groups after the order of the course`); }
 if (LESSONS.length > 2 && !CASES.length) warn('shared.js', 'no case that needs several lessons (CASES): the course has no end');
 LESSONS.slice(0, -1).forEach(l => { if (!l.leads) warn(l.id, 'no leads: the open question that makes somebody want the next lesson'); });
 CASES.forEach(c => { if (!c.steps.some(q => q.at)) warn(`case ${c.id}`, 'no step has at: [lesson, section], so a mistake does not bring that section back'); c.steps.forEach((q, i) => { if (q.at) hasSec(`case ${c.id}, step ${i + 1}`, ...q.at); }); });
@@ -532,8 +540,17 @@ if (args.includes('--links')) {
     if (absent.length && absent.length >= names.length / 2) warn(at, `${absent.join(', ')} ${absent.length === 1 ? 'is' : 'are'} not named on the page ${c.u}: cite the page or the work that says it`);
     else if (!gone.length && !quotes.length) warn(at, 'quote the words of the source that carry it, in “…”, in the fifth place: then this check can compare them with the page');
   }
-  console.log(`Links: ${ok} of ${urls.length} answer.${unsure.length ? ` ${ok ? 'Open these yourself, they refuse scripts or cannot be reached' : 'This computer reaches none of them from Node, which says nothing about the addresses. Behind a proxy set NODE_USE_ENV_PROXY=1, or open them yourself'}: ${unsure.join('; ')}` : ''}\nClaims compared with the text of their page: ${read} of ${claims.length}.${shut.size ? ` Not readable by a script (scan, login, page built in the browser), so open them yourself: ${[...shut].join('; ')}` : ''}\nThat the words stand on the page does not mean that the lesson draws the right conclusion from them.\n`);
-}
+  /* claims from a book or from files of the user: their text, when they lie beside the site. A quotation can run over the end of a page, where a header stands between its halves */
+  const books = claims.filter(c => c.u !== undefined && !/^https?:/.test(c.u || '') || c.u === undefined && c.said), mine = localTexts(root), all = books.length ? await mine : []; let found = 0;
+  if (all.length) for (const c of books) {
+    const at = `${c.l}, claim “${short(c.s, 50)}”`, quotes = [...c.said.matchAll(/[“"]([^“”"]{8,})[”"]/g)].map(m => m[1]);
+    const stands = q => { const x = bare(q), w = q.split(/\s+/); return !x || all.some(d => d.bare.includes(x) || w.length > 7 && w.some((_, i) => i > 2 && i < w.length - 2 && d.bare.includes(bare(w.slice(0, i).join(' '))) && d.bare.includes(bare(w.slice(i).join(' '))))); };
+    if (!quotes.length) { warn(at, `quote the words of the source that carry it, in “…”, in the fifth place: ${all.map(d => d.name).join(', ')} ${all.length === 1 ? 'lies' : 'lie'} beside the site, and this check can compare them`); continue; }
+    const lost = quotes.filter(q => !flat(q).split(/\s*(?:…|\.\.\.|\[[^\]]*\])\s*/).every(stands)); if (lost.length) warn(at, `the words “${lost[0].slice(0, 80)}” stand in none of the sources beside the site (${all.map(d => d.name).join(', ')}): copy the sentence, or say it in your own words without quotation marks`); else found++;
+  }
+  if (books.length) console.log(all.length ? `Claims from books and files: ${found} of ${books.length} quotations stand in the sources beside the site.` : `${books.length} claims cite a book or a file that this check cannot read. Put it beside the site (PDF, text), or compare the words yourself and say so.`);
+  console.log(`Links: ${ok} of ${urls.length} answer.${unsure.length ? ` ${ok ? 'Open these yourself, they refuse scripts or cannot be reached' : 'This computer reaches none of them from Node, which says nothing about the addresses. Behind a proxy set NODE_USE_ENV_PROXY=1, or open them yourself'}: ${unsure.join('; ')}` : ''}\nClaims compared with the text of their page: ${read} of ${claims.length - books.length}.${shut.size ? ` Not readable by a script (scan, login, page built in the browser), so open them yourself: ${[...shut].join('; ')}` : ''}\nThat the words stand on the page does not mean that the lesson draws the right conclusion from them.\n`);
+} else { const n = LESSONS.reduce((a, l) => a + (Array.isArray(l.claims) ? l.claims : []).filter(c => c[2]).length, 0); if (n) console.log(`Not checked in this run: whether the sources of ${n} ${n === 1 ? 'claim' : 'claims'} say what is quoted. With --links this script opens them; check.mjs does it too.\n`); }
 
 if (codeChecks.length) {
   /* one at a time: compilers that run side by side miss the time limit of a run */

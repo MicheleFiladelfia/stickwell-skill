@@ -35,7 +35,7 @@ export function load(root, err = () => {}) {
   /* all scripts share one space for names: a const in labs.js with a name of the engine leaves the page empty */
   const all = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => path.join(root, m[1])).filter(p => fs.existsSync(p)).map(p => fs.readFileSync(p, 'utf8'));
   try { new vm.Script(all.join('\n;')); } catch (e) { if (/already been declared/.test(e.message)) err('js/labs.js or js/content', `${e.message} by another file, and the page stays empty: choose another name`); }
-  vm.runInContext('globalThis.LAB_TO_RUN = (id, host) => { if (id !== null) return LABS[id].mount(host, {}); const at = SITE.preview.mount(host); at(.5); host.append(el("input", { type: "range", min: 0, max: 1, value: .5, "aria-label": "the moment", oninput: e => at(+e.target.value) })); }', ctx);
+  vm.runInContext('globalThis.LAB_TO_RUN = (id, host) => { if (id !== null) return host ? LABS[id].mount(host, {}) : LABS[id].mount; const at = SITE.preview.mount(host); at(.5); host.append(el("input", { type: "range", min: 0, max: 1, value: .5, "aria-label": "the moment", oninput: e => at(+e.target.value) })); }', ctx);
   return { html, files, ctx, D: vm.runInContext(`({ ${NAMES} })`, ctx) };
 }
 
@@ -81,13 +81,14 @@ export function runLab({ ctx }, id, tell) {
     const canvas = n.tagName === 'CANVAS' ? `#${n._canvasLog.length}:${n._canvasLog.slice(-60).join(';')}` : '';
     return `<${n.tagName} ${classesOf(n)} ${attrs} {${style}}${canvas}>${n.kids.map(k => snap(k, drawing)).join('')}>`;
   };
-  const drawn = n => !!n && typeof n === 'object' && !words(n) && (n.tagName === 'SVG' || n.tagName === 'CANVAS' || n.at.role === 'img' || /\b(bars|gantt|flow|trace-code)\b/.test(classesOf(n)) || n.kids.some(drawn));
+  const drawn = n => !!n && typeof n === 'object' && !words(n) && (n.tagName === 'SVG' || n.tagName === 'CANVAS' || n.at.role === 'img' || /\b(bars|gantt|flow|trace-code|chart)\b/.test(classesOf(n)) || n.kids.some(drawn));
   /* each state of one control: does anything change, and does the drawing */
   const judge = (label, states, what) => {
     if (new Set(states.map(s => s[0])).size <= 1) warns.add(`“${label}” has no visible effect across its ${what}`);
     else if (states.some(s => s[2]) && new Set(states.map(s => s[1])).size <= 1) warns.add(`“${label}” does not change the visual diagram (only numbers or text change): show its effect visually, or drop the control`);
   };
-  const state = () => [snap(host), snap(host, true), drawn(host)];
+  let controls = 0, pictures = false;
+  const state = () => { controls++; pictures ||= drawn(host); return [snap(host), snap(host, true), drawn(host)]; };
   const doc = ctx.document, was = {}, put = (o, k, v) => { was[k] = [o, o[k]]; o[k] = v; };
   put(doc, 'createElement', node); put(doc, 'createElementNS', (_, t) => node(t)); put(doc, 'createTextNode', t => t); put(doc, 'body', node('body'));
   if (!('window' in ctx)) put(ctx, 'window', ctx);
@@ -120,6 +121,8 @@ export function runLab({ ctx }, id, tell) {
       const states = [], first = real(e).find(k => k.at['aria-pressed'] === 'true'); for (const b of real(e)) { run(`with “${b.textContent.trim()}” chosen`, () => b.click()); states.push(state()); } judge(label, states, 'choices'); if (first) run(`with “${first.textContent.trim()}” chosen`, () => first.click());
     } else if (e.tagName === 'BUTTON' && e.on.click && e.disabled !== true && !/\bseg\b/.test(classesOf(e.parentNode || {at: {}, classList: ''}))) run(`after “${(e.textContent || label).trim().slice(0, 30)}”`, () => e.click());
   }
+  /* a simulation in which there is nothing to see: its controls exchange words, numbers and colours, or make a bar longer, as a table or BARS would. Sounds are something to hear */
+  if (id !== null && !bad.size && controls && !pictures && !/\b(tones|soundEl|AudioContext|Audio)\(/.test(String(ctx.LAB_TO_RUN(id)))) warns.add('shows no thing: its controls only exchange words, numbers and colours, or change the length of a bar. If a table or BARS says the same, use that. Otherwise draw what the idea is about, and let the control move it (motion.md, section 5)');
   /* tell(where, words): what the simulation says in each state, for somebody who reads it: a message chosen by position is often wrong in one of them */
   if (tell && !bad.size) {
     const bare = s => s.replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(), spoken = n => typeof n === 'string' ? bare(n.slice(Math.max(0, n.search(/<[^>]*class="[^"]*\b(verdict|kpis|caption)\b/)), n.search(/\b(verdict|kpis|caption)\b/) < 0 ? 0 : undefined)) : !n || !n.kids ? '' : n.tagName !== 'LABEL' && (words(n) || n.at.role === 'status') ? texts(n) : n.kids.map(spoken).filter(Boolean).join(' · '), texts = n => bare(typeof n === 'string' ? n : (n?.kids || []).map(texts).join(' '));
@@ -145,6 +148,12 @@ export async function pdfText(bytes) {
   const run = (cmd, args) => new Promise(r => execFile(cmd, args, { cwd: dir, timeout: 25000, maxBuffer: 5e7 }, (e, out) => r(e ? '' : String(out)))); let t = '';
   for (const [cmd, args] of [['pdftotext', ['-q', f, '-']], ...(process.platform === 'darwin' ? [['osascript', ['-l', 'JavaScript', '-e', PDF_MAC, f]]] : []), ['python3', ['-I', '-c', PDF_PY, f]]]) if ((t = await run(cmd, args)).trim().length > 200) break;
   try { fs.unlinkSync(f); fs.rmdirSync(dir); } catch (e) {} return t;
+}
+/* The sources that the user gave: PDF and text files beside the site, or in a folder “sources” there. Letters and digits only, as the comparison needs them */
+export async function localTexts(root) {
+  const up = path.dirname(root), list = [up, path.join(up, 'sources')].flatMap(d => { try { return fs.readdirSync(d).map(f => path.join(d, f)); } catch (e) { return []; } }).filter(f => /\.(pdf|txt|md|html?|tex)$/i.test(f) && !/(^|[/\\])(course-plan|readme|accepted-warnings)[^/\\]*$/i.test(f)).filter(f => { try { const s = fs.statSync(f); return s.isFile() && s.size < 2e8; } catch (e) { return false; } }).slice(0, 40), out = [];
+  for (const f of list) { const t = /\.pdf$/i.test(f) ? await pdfText(fs.readFileSync(f)) : /\.html?$/i.test(f) ? htmlText(fs.readFileSync(f, 'utf8')) : fs.readFileSync(f, 'utf8'); if (t.trim().length > 200) out.push({ name: path.basename(f), bare: flat(t.normalize('NFKC')).replace(/[^\p{L}\p{N}]+/gu, '') }); }
+  return out;
 }
 /* The text behind an address, a page or a PDF: { ok, status, gone, text } */
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '-', mdash: '-', minus: '-', rsquo: "'", lsquo: "'", ldquo: '"', rdquo: '"', hellip: '…' };

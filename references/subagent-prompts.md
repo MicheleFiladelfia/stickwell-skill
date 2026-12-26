@@ -64,7 +64,7 @@ You are an independent opponent and fact-checker for lesson `<LESSON_ID>` in `<S
 3. Verify each claim against primary sources by opening the actual page with `node <SKILL_DIR>/scripts/source.mjs <url> "<words>"` (search snippets alone confirm nothing) and quoting the confirming or contradicting sentence.
 4. Attack every rule ("always", "never", derived formulas, model bounds) by writing your own independent checks or searching for counterexamples (note `tried` for untestable rules).
 5. Compare the explanation with an overview of the subject: is a main cause, an essential condition, or the usual estimate missing?
-6. Compare the lesson with itself: does any sentence contradict its own table, formula, or simulation, or do the conditions of an invented case exclude each other?
+6. Compare the lesson with itself: does any sentence contradict its own table, formula, or simulation (read `node <SKILL_DIR>/scripts/check_content.mjs <SITE_DIR> --labs`, and recompute from the numbers of each simulation what its sentence claims), or do the conditions of an invented case exclude each other?
 7. Return:
    - Total primary sources opened and verified
    - Exact errors, counterexamples, unconfirmed claims, missing causes/conditions, internal contradictions, or weak sources
