@@ -885,7 +885,7 @@ body:has(.toast,.nudge) .ai-fab{display:none}
 .ai-votes{padding:0 1.25rem .8rem;gap:0 1.25rem}
 .ai-set{display:grid;gap:.75rem;width:100%;max-width:34rem}
 .ai-set form{display:grid;gap:.6rem;justify-items:start}
-.ai-set :is(.inp,.fld,.fld select){width:100%}
+.ai-set :is(.inp,.fld,.fld select),#sync .inp{width:100%}
 .ai-set p{margin:0}
 .why .ai-only{display:block}
 @media (min-width:641px) and (max-width:1179px){

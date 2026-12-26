@@ -33,11 +33,18 @@ const SYNC = (() => {
     try {
       let all = {}, merged = 0, created = false;
       if (gistId) {
-        const g = await req(`${API}/${encodeURIComponent(gistId)}`, { headers: headers(token) });
+        const g = await req(`${API}/${encodeURIComponent(gistId)}`, { headers: headers(token), cache: 'no-store' });
         if (epoch !== myEpoch) return { ok: false, error: 'Disconnected.' };
         const f = g.files && g.files[FILE];
-        if (f && f.content) {
-          try { const parsed = JSON.parse(f.content); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) all = parsed; }
+        let rawText = f && f.content ? f.content : '';
+        if (f && f.truncated && f.raw_url) {
+          const rRaw = await fetch(f.raw_url, { cache: 'no-store' });
+          if (epoch !== myEpoch) return { ok: false, error: 'Disconnected.' };
+          if (!rRaw.ok) throw new Error(`Could not load full ${FILE} from Gist (${rRaw.status}).`);
+          rawText = await rRaw.text();
+        }
+        if (rawText) {
+          try { const parsed = JSON.parse(rawText); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) all = parsed; }
           catch { throw new Error(`The file ${FILE} in that Gist is not valid JSON.`); }
         }
         if (all[KEY]) {
@@ -71,6 +78,7 @@ const SYNC = (() => {
         : `Synced at ${fmtTime(cfg.lastAt)}.`;
       return { ok: true, merged, created, gistId: cfg.gistId };
     } catch (e) {
+      if (epoch !== myEpoch) return { ok: false, error: 'Disconnected.' };
       note = e.message || 'Sync failed.';
       return { ok: false, error: note };
     } finally {
@@ -103,6 +111,8 @@ const SYNC = (() => {
     const autoSeg = segEl([['off', 'Manual only'], ['on', 'Automatic']], cfg.auto ? 'on' : 'off', v => { cfg.auto = v === 'on'; keep(); if (cfg.auto && cfg.token && cfg.gistId) schedule(); }, 'Automatic sync');
     const draw = () => {
       syncBtn.disabled = busy;
+      tokInp.disabled = busy;
+      idInp.disabled = busy;
       copyBtn.hidden = !cfg.gistId;
       discBtn.hidden = !cfg.token && !cfg.gistId;
       status.textContent = note || (cfg.lastAt ? `Last synced at ${fmtTime(cfg.lastAt)}.` : 'Not synced yet.');
