@@ -17,14 +17,15 @@ if (!['index.html', 'js/core.js', 'js/app.js', 'js/content/site.js', 'css/theme.
 const was = fs.readFileSync(path.join(root, 'index.html'), 'utf8'); let html = was;
 /* the theme used to be applied by a few lines in the page: js/look.js does it now */
 html = html.replace(/<script>\s*\/\/ Apply the saved theme[^]*?<\/script>\s*/, '');
-if (!html.includes('"js/look.js"')) html = html.replace('<script src="js/content/site.js"></script>', '$&\n<script src="js/look.js"></script>');
+if (!html.includes('"js/content/ui.js"')) html = html.replace('<script src="js/content/site.js"></script>', '$&\n<script src="js/content/ui.js"></script>');
+if (!html.includes('"js/look.js"')) html = html.replace('<script src="js/content/ui.js"></script>', '$&\n<script src="js/look.js"></script>');
 if (!html.includes('"js/sync.js"')) html = html.replace('<script src="js/memory.js"></script>', '$&\n<script src="js/sync.js"></script>');
 for (const f of ['ai-prompt', 'ai', 'settings']) if (!html.includes(`"js/${f}.js"`)) html = html.replace('<script src="js/app.js"></script>', `<script src="js/${f}.js"></script>\n$&`);
 for (const f of ['look', 'sync', 'ai-prompt', 'ai', 'settings']) if (!html.includes(`"js/${f}.js"`)) stop(`index.html has an unusual form: add <script src="js/${f}.js"></script> by hand, in the order of assets/starter/index.html. Nothing was changed.`);
 
 /* css/theme.css stays as it is, but for the way in which a pair of colours is written: older browsers drop light-dark() */
 const themeFile = path.join(root, 'css/theme.css'), themeWas = fs.readFileSync(themeFile, 'utf8'), theme = themeWas.replace(/light-dark\(((?:[^(),]|\([^()]*\))+),((?:[^(),]|\([^()]*\))+)\)/g, (_, a, b) => `var(--L,${a.trim()}) var(--D,${b.trim()})`);
-const change = outdated(root, { includeLocal: withLocal || fs.existsSync(path.join(root, 'local')) }); if (theme !== themeWas) change.unshift('css/theme.css'); if (html !== was) change.unshift('index.html');
+const change = outdated(root, { includeLocal: withLocal || fs.existsSync(path.join(root, 'local')) }); if (!fs.existsSync(path.join(root, 'js/content/ui.js'))) change.unshift('js/content/ui.js'); if (theme !== themeWas) change.unshift('css/theme.css'); if (html !== was) change.unshift('index.html');
 const icons = fs.existsSync(path.join(root, 'icon.svg')) && fs.existsSync(path.join(root, 'manifest.webmanifest')) && !iconsFit(root); if (icons) change.push('manifest.webmanifest and the icons');
 if (!change.length) { console.log('Nothing to do: the engine is the one of this skill.'); process.exit(0); }
 if (dry) { console.log('Would change: ' + change.join(', ')); process.exit(0); }

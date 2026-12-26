@@ -9,6 +9,7 @@ Contents: 1. Files · 2. The review · 3. When you change or extend the interfac
 | File | What it holds |
 |---|---|
 | `js/content/site.js` | configuration, loaded first. `ai: false` leaves the AI out |
+| `js/content/ui.js` | user-facing interface strings (`UI_LANG`, `UI_STRINGS`, `tr()`); edit only to translate the UI |
 | `js/content/NN-name.js` | one lesson each, with its quiz and cards |
 | `js/content/shared.js` | glossary, cases, practice exams, forms, recurring ideas |
 | `js/labs.js` | simulations; split it when it grows |

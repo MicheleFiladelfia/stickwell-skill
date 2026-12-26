@@ -146,12 +146,12 @@ const AI = (() => {
   }
 
   /* ---------- the panel beside the lesson ---------- */
-  const panel = el('aside', { id: 'ai', class: 'ai', 'aria-label': 'AI', tabindex: -1, hidden: true }), fab = el('button', { class: 'ai-fab btn', type: 'button', hidden: true, onclick: () => held ? showProbe(held) : kept() ? reopen() : home() }, 'Ask AI'), bar = el('div', { class: 'ai-bar', role: 'toolbar', 'aria-label': 'Selected text', hidden: true });
+  const panel = el('aside', { id: 'ai', class: 'ai', 'aria-label': tr('AI'), tabindex: -1, hidden: true }), fab = el('button', { class: 'ai-fab btn', type: 'button', hidden: true, onclick: () => held ? showProbe(held) : kept() ? reopen() : home() }, tr('Ask AI')), bar = el('div', { class: 'ai-bar', role: 'toolbar', 'aria-label': tr('Selected text'), hidden: true });
   let live = null, from = null, probing = null, held = null, sent = null;  // live: the conversation in the panel. probing: a question that the AI is preparing. held: one that waits for its answer. sent: the same, while the AI judges it
   /* on a small screen it lies over the lesson: see veil and openLayer in js/app.js */
   const away = () => { if (isOpen()) $('.x', panel).click(); }, over = on => { veil(); if (on) openLayer(away); else dropLayer(away); };
   const isOpen = () => !panel.hidden, stop = () => { if (live && live.ctl) live.ctl.abort(); };
-  const paintFab = () => { fab.hidden = !way() || isOpen() || !(lessonHere() || kept() || held && held.at === location.hash); fab.textContent = held ? 'The AI has a question for you' : kept() ? 'Back to the AI' : 'Ask AI'; fab.classList.toggle('primary', !!held); };
+  const paintFab = () => { fab.hidden = !way() || isOpen() || !(lessonHere() || kept() || held && held.at === location.hash); fab.textContent = held ? tr('The AI has a question for you') : kept() ? tr('Back to the AI') : tr('Ask AI'); fab.classList.toggle('primary', !!held); };
   /* × and another page only hide a conversation: the button brings it back. In another lesson, and with the next card, it is over */
   const kept = () => panel.hidden && live && !live.probe && (live.turns.length > 0 || live.asked) && (!live.home || !lessonHere() || live.home === lessonHere());
   function hide() { const had = panel.contains(document.activeElement); panel.hidden = true; document.body.classList.remove('ai-open'); dock(false); over(false); paintFab(); if (had) (from && from.isConnected && from !== document.body ? from : main).focus({ preventScroll: true }); }
@@ -166,34 +166,34 @@ const AI = (() => {
   /* quiet: it comes by itself, so it does not take the focus */
   function frame(title, kids, { quiet = false, onClose = close } = {}) {
     stop(); if (panel.hidden) from = document.activeElement; bar.hidden = true; Remind.close();
-    panel.replaceChildren(el('header', {}, el('h2', {}, title), el('a', { class: 'small', href: '#settings/ai', onclick: leaveFor }, 'Settings'), el('button', { class: 'x', type: 'button', 'aria-label': 'Close', onclick: onClose }, '×')), ...kids.filter(Boolean));
+    panel.replaceChildren(el('header', {}, el('h2', {}, title), el('a', { class: 'small', href: '#settings/ai', onclick: leaveFor }, tr('Settings')), el('button', { class: 'x', type: 'button', 'aria-label': tr('Close'), onclick: onClose }, '×')), ...kids.filter(Boolean));
     panel.hidden = false; document.body.classList.add('ai-open'); dock(true); over(true); paintFab(); if (!quiet) panel.focus({ preventScroll: true });
   }
-  const BY = () => `${way().by} wrote this. It can be wrong: the lesson and its sources count more.`;
+  const BY = () => tr('{0} wrote this. It can be wrong: the lesson and its sources count more.', way().by);
   const field = (label, place, go, text) => { const t = el('textarea', { class: 'inp', rows: 2, 'aria-label': label, placeholder: place, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } } }), f = el('form', { class: 'ai-form', onsubmit: e => { e.preventDefault(); const v = t.value.trim(); if (!v) return t.focus(); t.value = ''; go(v); } }, t, el('button', { class: 'btn sm primary', type: 'submit' }, text)); f.field = t; return f; };
-  const copyBtn = req => { const b = el('button', { class: 'btn sm quiet', type: 'button', onclick: async () => { const t = aiPromptText({ ...req, lang: T.lang, long: T.long, about: T.about }); try { await navigator.clipboard.writeText(t); b.textContent = 'Copied: paste it into your AI chat'; } catch (e) { const a = el('textarea', { class: 'inp', 'aria-label': 'Text for your AI chat', readonly: true }); a.value = t; b.replaceWith(a); a.select(); } } }, 'Copy it for an AI chat'); return b; };
+  const copyBtn = req => { const b = el('button', { class: 'btn sm quiet', type: 'button', onclick: async () => { const t = aiPromptText({ ...req, lang: T.lang, long: T.long, about: T.about }); try { await navigator.clipboard.writeText(t); b.textContent = tr('Copied: paste it into your AI chat'); } catch (e) { const a = el('textarea', { class: 'inp', 'aria-label': tr('Text for your AI chat'), readonly: true }); a.value = t; b.replaceWith(a); a.select(); } } }, tr('Copy it for an AI chat')); return b; };
 
   /* A conversation. first: true when the AI speaks first */
   function talk(title, req, { quote = '', l = null, sec = '', then = null } = {}) {
     if (!ready()) return setup(title, req, () => talk(title, req, { quote, l, sec, then }));
-    const log = el('div', { class: 'ai-log', role: 'log', 'aria-label': 'Conversation' }), judged = req.kind === 'grade';
-    const form = field('Your reply', judged ? 'Try again, ask, or disagree…' : 'Answer, or ask more…', v => { log.append(el('div', { class: 'ai-me' }, v)); me.turns.push({ role: 'user', text: v }); reply(); }, 'Send');
+    const log = el('div', { class: 'ai-log', role: 'log', 'aria-label': tr('Conversation') }), judged = req.kind === 'grade';
+    const form = field(tr('Your reply'), judged ? tr('Try again, ask, or disagree…') : tr('Answer, or ask more…'), v => { log.append(el('div', { class: 'ai-me' }, v)); me.turns.push({ role: 'user', text: v }); reply(); }, tr('Send'));
     frame(title, [log, form, el('p', { class: 'ai-by small muted' }, BY())], { onClose: () => live === me ? hide() : close() });
     const me = live = { turns: [], ctl: null, asked: true, home: lessonHere() };
     if (quote) log.append(el('blockquote', {}, quote.length > 260 ? quote.slice(0, 250) + '…' : quote)); if (req.kind === 'grade') log.append(el('div', { class: 'ai-ask' }, el('p', { html: show(req.question) })), el('div', { class: 'ai-me' }, req.answer)); else if (req.kind === 'ask') log.append(el('div', { class: 'ai-me' }, req.question));
     async function reply() {
-      const out = el('div', { class: 'ai-it' }, el('span', { class: 'ai-wait' }, judged ? 'Reading your answer…' : 'Thinking…')), send = $('button', form), ctl = me.ctl = new AbortController(); let shown = '', tick = 0;
+      const out = el('div', { class: 'ai-it' }, el('span', { class: 'ai-wait' }, judged ? tr('Reading your answer…') : tr('Thinking…'))), send = $('button', form), ctl = me.ctl = new AbortController(); let shown = '', tick = 0;
       const draw = () => { tick = 0; const at = log.scrollHeight - log.scrollTop - log.clientHeight < 60, { v, text } = verdict(shown); if (!text && !v) return; out.replaceChildren(...[v && el('b', { class: 'ai-v ' + v[0] }, v[1]), el('div', { html: show(text) })].filter(Boolean)); if (at) log.scrollTop = log.scrollHeight; };
-      log.append(out); log.setAttribute('aria-busy', 'true'); log.scrollTop = log.scrollHeight; send.textContent = 'Stop'; send.type = 'button'; send.onclick = () => ctl.abort();
+      log.append(out); log.setAttribute('aria-busy', 'true'); log.scrollTop = log.scrollHeight; send.textContent = tr('Stop'); send.type = 'button'; send.onclick = () => ctl.abort();
       try {
         const text = await run({ ...req, turns: me.turns }, { signal: ctl.signal, onText: t => { shown = t; if (!tick) tick = requestAnimationFrame(draw); } }); if (tick) cancelAnimationFrame(tick); shown = text; draw(); me.turns.push({ role: 'assistant', text });
-        sent = null; const { v } = verdict(text); if (v) after(v[0], out); else if (judged && me.turns.length === 1) out.append(el('p', { class: 'small muted' }, 'No clear judgement, so nothing was recorded.'));
+        sent = null; const { v } = verdict(text); if (v) after(v[0], out); else if (judged && me.turns.length === 1) out.append(el('p', { class: 'small muted' }, tr('No clear judgement, so nothing was recorded.')));
       } catch (e) {
         if (tick) cancelAnimationFrame(tick); if (live !== me) return; if (shown && me.turns.at(-1)?.role !== 'assistant') { draw(); me.turns.push({ role: 'assistant', text: shown }); } else if (!shown) out.replaceChildren();
-        if (e.name === 'AbortError') out.append(el('p', { class: 'small muted' }, 'Stopped.'), again(out)); else if ([401, 403].includes(e.status) && !way()?.local) { const box = connect(() => { box.remove(); out.remove(); reply(); }); out.append(el('p', { class: 'ai-err' }, e.message), box); } else out.append(el('p', { class: 'ai-err' }, e.message), again(out));
-      } finally { me.ctl = null; log.removeAttribute('aria-busy'); send.textContent = 'Send'; send.onclick = null; setTimeout(() => { send.type = 'submit'; }); }
+        if (e.name === 'AbortError') out.append(el('p', { class: 'small muted' }, tr('Stopped.')), again(out)); else if ([401, 403].includes(e.status) && !way()?.local) { const box = connect(() => { box.remove(); out.remove(); reply(); }); out.append(el('p', { class: 'ai-err' }, e.message), box); } else out.append(el('p', { class: 'ai-err' }, e.message), again(out));
+      } finally { me.ctl = null; log.removeAttribute('aria-busy'); send.textContent = tr('Send'); send.onclick = null; setTimeout(() => { send.type = 'submit'; }); }
     }
-    const again = out => el('button', { class: 'link-btn', type: 'button', onclick: () => { out.remove(); if (me.turns.at(-1)?.role === 'assistant') me.turns.pop(); reply(); form.field.focus(); } }, 'Try again');
+    const again = out => el('button', { class: 'link-btn', type: 'button', onclick: () => { out.remove(); if (me.turns.at(-1)?.role === 'assistant') me.turns.pop(); reply(); form.field.focus(); } }, tr('Try again'));
     /* What was not known comes back tomorrow, or as soon as the lesson enters the review. The learner has the last word.
        A right answer at once clears an older mark. After a hint it does not: the question comes back all the same */
     let undo = null, first = true;
@@ -210,7 +210,7 @@ const AI = (() => {
   }
   /* The first line of a judgement. While it is still being written nothing is shown */
   function verdict(t) {
-    const m = t.match(/^\W*VERDICT\W+(right|partly|partially|not yet|withdrawn)\b[*_”"'.!:,]*[ \t]*[–—]?[ \t]*\n?/i); if (m) return { v: { withdrawn: ['off', 'Judgement withdrawn'], partially: ['warn', 'Partly right'], right: ['good', 'Right'], partly: ['warn', 'Partly right'], 'not yet': ['bad', 'Not yet'] }[m[1].toLowerCase()], text: t.slice(m[0].length).trim() };
+    const m = t.match(/^\W*VERDICT\W+(right|partly|partially|not yet|withdrawn)\b[*_”"'.!:,]*[ \t]*[–—]?[ \t]*\n?/i); if (m) return { v: { withdrawn: ['off', tr('Judgement withdrawn')], partially: ['warn', tr('Partly right')], right: ['good', tr('Right')], partly: ['warn', tr('Partly right')], 'not yet': ['bad', tr('Not yet')] }[m[1].toLowerCase()], text: t.slice(m[0].length).trim() };
     return { v: null, text: /^\W*(V|VE|VER|VERD|VERDI|VERDIC|VERDICT\b.{0,12})$/i.test(t) ? '' : t };
   }
 
@@ -301,14 +301,14 @@ const AI = (() => {
   /* ---------- buttons inside the lesson: only visible while an AI is connected ---------- */
   aiTools = (kind, ...a) => {
     if (OFF) return null; const btn = (text, go, cls = 'link-btn') => el('button', { class: cls + ' ai-only', type: 'button', onclick: go }, text);
-    if (kind === 'wrong') return btn('Talk it through with the AI', () => { const p = place(a[0]); talk('What happened here?', { ...p.req, record: textOf(a[0]), open: p.l ? openOnes(p.l, textOf(a[0])) : p.req.open, kind: 'talk' }, { l: p.l, sec: p.sec }); });
+    if (kind === 'wrong') return btn(tr('Talk it through with the AI'), () => { const p = place(a[0]); talk(tr('What happened here?'), { ...p.req, record: textOf(a[0]), open: p.l ? openOnes(p.l, textOf(a[0])) : p.req.open, kind: 'talk' }, { l: p.l, sec: p.sec }); });
     /* a card of the review: write the answer first. The judgement shows the answer, the learner still grades */
-    if (kind === 'card') { const it = a[0], b = btn('Write it, and the AI checks it', () => { const f = field('Your answer', 'In your own words, from memory…', v => { const p = about(it.lesson, it.sec.slice(2)); f.remove(); a[1].append(el('p', { class: 'ai-me' }, v)); talk('Your answer', { ...p, open: p.open.filter(x => !x.startsWith(source(it.q))), kind: 'grade', question: source(it.q), points: [source(it.a)], answer: v }, { then: a[2] }); }, 'Check it'); b.remove(); a[1].append(f); f.field.focus(); }, 'btn'); return b; }
-    if (kind === 'write') return btn('The AI checks it', () => { const q = a[1], v = a[2].value.trim(); if (!v) return a[2].focus(); const p = place(a[0]); talk('Your version', { ...p.req, open: (p.req.open || []).filter(x => !x.startsWith(source(q.q))), kind: 'grade', question: source(q.q), points: [q.solution, ...q.points.map(source)], answer: v }, { then: () => {} }); }, 'btn');
+    if (kind === 'card') { const it = a[0], b = btn(tr('Write it, and the AI checks it'), () => { const f = field(tr('Your answer'), tr('In your own words, from memory…'), v => { const p = about(it.lesson, it.sec.slice(2)); f.remove(); a[1].append(el('p', { class: 'ai-me' }, v)); talk(tr('Your answer'), { ...p, open: p.open.filter(x => !x.startsWith(source(it.q))), kind: 'grade', question: source(it.q), points: [source(it.a)], answer: v }, { then: a[2] }); }, tr('Check it')); b.remove(); a[1].append(f); f.field.focus(); }, 'btn'); return b; }
+    if (kind === 'write') return btn(tr('The AI checks it'), () => { const q = a[1], v = a[2].value.trim(); if (!v) return a[2].focus(); const p = place(a[0]); talk(tr('Your version'), { ...p.req, open: (p.req.open || []).filter(x => !x.startsWith(source(q.q))), kind: 'grade', question: source(q.q), points: [q.solution, ...q.points.map(source)], answer: v }, { then: () => {} }); }, 'btn');
     /* after the review: a new question about the weakest section */
-    if (kind === 'more') { const w = weakest(null) || dueFirst().map(i => [i.lesson, i.sec.slice(2)]).find(([l, s]) => fits(l, s)); return w ? btn('A new question from the AI', () => probe(...w), 'btn') : null; }
-    if (kind === 'say') { const b = btn('Write it, and the AI checks it', () => { const f = field('Your explanation', 'In your own words…', v => { const p = place(f); talk('Your explanation', { ...p.req, open: (p.req.open || []).filter(x => !x.startsWith(source(a[0]))), kind: 'grade', question: source(a[0]), points: [source(a[1])], answer: v }, { l: p.l, sec: p.sec }); }, 'Check it'); b.replaceWith(f); f.field.focus(); }); return b; }
-    if (kind === 'notes') return btn('The AI checks my notes', () => { const v = a[1].value.trim(); if (!v) { a[1].placeholder = 'Write a few lines first, then the AI can check them.'; return a[1].focus(); } const x = a[0], l = lessonById(x.lesson); talk('Your explanation', { ...about(l, x.sec), kind: 'grade', question: source(x.q), points: x.points.map(source), answer: v }, { l, sec: x.sec }); }, 'btn');
+    if (kind === 'more') { const w = weakest(null) || dueFirst().map(i => [i.lesson, i.sec.slice(2)]).find(([l, s]) => fits(l, s)); return w ? btn(tr('A new question from the AI'), () => probe(...w), 'btn') : null; }
+    if (kind === 'say') { const b = btn(tr('Write it, and the AI checks it'), () => { const f = field(tr('Your explanation'), tr('In your own words…'), v => { const p = place(f); talk(tr('Your explanation'), { ...p.req, open: (p.req.open || []).filter(x => !x.startsWith(source(a[0]))), kind: 'grade', question: source(a[0]), points: [source(a[1])], answer: v }, { l: p.l, sec: p.sec }); }, tr('Check it')); b.replaceWith(f); f.field.focus(); }); return b; }
+    if (kind === 'notes') return btn(tr('The AI checks my notes'), () => { const v = a[1].value.trim(); if (!v) { a[1].placeholder = tr('Write a few lines first, then the AI can check them.'); return a[1].focus(); } const x = a[0], l = lessonById(x.lesson); talk(tr('Your explanation'), { ...about(l, x.sec), kind: 'grade', question: source(x.q), points: x.points.map(source), answer: v }, { l, sec: x.sec }); }, 'btn');
   };
 
   /* ---------- selected text ---------- */
@@ -321,10 +321,10 @@ const AI = (() => {
   function offer() {
     const p = picked(); if (!p || !p.rect.width) return drop(); const w = place(p.node), title = w.req.section || 'Ask AI';
     const act = (text, go) => el('button', { type: 'button', onclick: () => { drop(); go(); } }, text);
-    bar.replaceChildren(...(w.shut ? [el('span', { role: 'status' }, 'Answer first: then the AI can explain it.')] : [
-      act('Explain', () => talk('Explain', { ...w.req, kind: 'explain', selection: p.text }, { quote: p.text, l: w.l, sec: w.sec })),
-      act('Ask AI', () => { const req = { ...w.req, selection: p.text }; if (!ready()) return setup('Ask AI', { ...req, kind: 'explain' }, () => ask(req)); ask(req); })]));
-    const ask = req => { const f = field('Your question', 'What do you want to know about it?', v => talk('Ask AI', { ...req, kind: 'ask', question: v }, { quote: p.text, l: w.l, sec: w.sec }), 'Ask'); frame('Ask AI', [el('div', { class: 'ai-log' }, el('blockquote', {}, p.text.length > 260 ? p.text.slice(0, 250) + '…' : p.text)), f]); f.field.focus({ preventScroll: true }); };
+    bar.replaceChildren(...(w.shut ? [el('span', { role: 'status' }, tr('Answer first: then the AI can explain it.'))] : [
+      act(tr('Explain'), () => talk(tr('Explain'), { ...w.req, kind: 'explain', selection: p.text }, { quote: p.text, l: w.l, sec: w.sec })),
+      act(tr('Ask AI'), () => { const req = { ...w.req, selection: p.text }; if (!ready()) return setup(tr('Ask AI'), { ...req, kind: 'explain' }, () => ask(req)); ask(req); })]));
+    const ask = req => { const f = field(tr('Your question'), tr('What do you want to know about it?'), v => talk(tr('Ask AI'), { ...req, kind: 'ask', question: v }, { quote: p.text, l: w.l, sec: w.sec }), tr('Ask')); frame(tr('Ask AI'), [el('div', { class: 'ai-log' }, el('blockquote', {}, p.text.length > 260 ? p.text.slice(0, 250) + '…' : p.text)), f]); f.field.focus({ preventScroll: true }); };
     bar.hidden = false; const h = bar.offsetHeight, r = p.rect, below = r.bottom + 10, y = below + h > innerHeight ? Math.max(60, r.top - h - 10) : below;
     bar.style.left = clamp(r.left + r.width / 2 - bar.offsetWidth / 2, 8, document.documentElement.clientWidth - bar.offsetWidth - 8) + scrollX + 'px'; bar.style.top = y + scrollY + 'px'; bar.setAttribute('aria-label', 'Selected text in ' + title);
   }
@@ -352,7 +352,7 @@ const AI = (() => {
       if (on) rows.push(row('Questions while I read', segEl([['off', 'Never'], ['some', 'Now and then'], ['every', 'After each section']], T.ask, v => { T.pause = 0; T.skips = 0; often(v); count(); }, 'How often the AI asks by itself'), el('p', { class: 'small muted' }, 'When you finish a section, the AI writes a question about it, or about something you missed in an earlier lesson. You answer in your own words, and it judges the answer. It never asks while you type or answer.'), most, el('p', { class: 'small muted' }, 'Using the AI may involve costs.')),
         row('Answers', segEl([['short', 'Short'], ['long', 'More detailed']], T.long, v => { T.long = v; keep(); }, 'Length of the answers'), el('label', { class: 'fld' }, 'Language of the AI', el('input', { class: 'inp', list: 'ai-langs', maxlength: 40, value: T.lang, placeholder: 'As the lesson', onchange: e => { T.lang = e.target.value.trim(); keep(); } })), el('datalist', { id: 'ai-langs' }, ['English', 'Italiano', 'Español', 'Français', 'Deutsch', 'Português', '中文', '日本語'].map(x => el('option', { value: x })))),
         row('About me', el('textarea', { class: 'inp', maxlength: 400, 'aria-label': 'What the AI should know about you', placeholder: 'For example: I study engineering, and examples from music help me.', onchange: e => { T.about = e.target.value.trim(); keep(); } }, T.about), el('p', { class: 'small muted' }, 'Sent with each request, to choose examples and depth.')));
-      box.replaceChildren(el('h2', { id: 'ai-title' }, 'AI'), el('p', { class: 'lead' }, 'It explains what you select, asks you questions, judges your answers and talks through your mistakes. A request contains the section with its open questions, what you select and write, “About me”, what you missed lately in that lesson and the last questions of the AI. It goes only to the service you choose. Without a connection the site works as before.'), el('dl', { class: 'opts2' }, rows));
+      box.replaceChildren(el('h2', { id: 'ai-title' }, tr('AI')), el('p', { class: 'lead' }, tr('It explains what you select, asks you questions, judges your answers and talks through your mistakes. A request contains the section with its open questions, what you select and write, “About me”, what you missed lately in that lesson and the last questions of the AI. It goes only to the service you choose. Without a connection the site works as before.')), el('dl', { class: 'opts2' }, rows));
     };
     redraw = () => { if (box.isConnected) draw(); }; draw(); return box;
   }

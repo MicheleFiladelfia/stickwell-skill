@@ -202,7 +202,7 @@ function portion() {
   return { items: mix([...rest.slice(0, room), ...missed]), waiting: Math.max(0, rest.length - room), due: d.length };
 }
 /* More than two days of review are waiting: a pause from new lessons helps more than another one */
-const behind = p => p.waiting > 2 * S.set.daily, BEHIND = 'More than two days of review are waiting. Do that first, and leave new lessons for later: what you have learned fades faster than you can add to it.';
+const behind = p => p.waiting > 2 * S.set.daily, BEHIND = tr('More than two days of review are waiting. Do that first, and leave new lessons for later: what you have learned fades faster than you can add to it.');
 /* After a break nearly everything is due at once, and most of it is still known. So each section first gets one question, its weakest.
    The others get a day of their own, a few a day: a right answer puts them off further (cover), a wrong one calls them for tomorrow (grade).
    What was missed the last time is asked in any case. Called when the page opens and when the day changes */
@@ -218,8 +218,8 @@ regroup();
 const SECONDS = { card: 25, quiz: 40, code: 45, explain: 100, lab: 100, real: 50 };
 const minutes = list => Math.max(1, Math.round(list.reduce((a, i) => a + SECONDS[i.kind], 0) / 60));
 
-const ago = d => { const n = today() - d; return n <= 0 ? 'earlier today' : n === 1 ? 'yesterday' : n < 14 ? `${n} days ago` : `${Math.round(n / 7)} weeks ago`; };
-const inDays = n => n <= 0 ? 'later today' : n === 1 ? 'tomorrow' : n < 21 ? `in ${n} days` : n < 60 ? `in ${Math.round(n / 7)} weeks` : `in ${Math.round(n / 30)} months`;
+const ago = d => { const n = today() - d; return n <= 0 ? tr('earlier today') : n === 1 ? tr('yesterday') : n < 14 ? tr('{0} days ago', n) : tr('{0} weeks ago', Math.round(n / 7)); };
+const inDays = n => n <= 0 ? tr('later today') : n === 1 ? tr('tomorrow') : n < 21 ? tr('in {0} days', n) : n < 60 ? tr('in {0} weeks', Math.round(n / 7)) : tr('in {0} months', Math.round(n / 30));
 
 /* ---------- the path through the course ----------
    One next step at a time: what is due, then a case whose lessons are all done, then the next lesson. null: the course is finished */
@@ -227,7 +227,7 @@ const nextLesson = () => LESSONS.find(l => !S.done[l.id]);
 const passed = c => S.cases[c.id] >= 60, AGAIN = 3;                            // a case that went wrong is offered again after some days, and only then counts again
 const caseCounts = c => S.cases[c.id] == null || today() - (S.tried[c.id] || 0) >= AGAIN;
 const nextCase = () => CASES.find(c => !passed(c) && caseCounts(c) && c.ideas.every(([l]) => S.done[l]));
-const nextStep = () => { const c = nextCase(), l = nextLesson(); return c ? { href: '#test/cases/' + c.id, text: 'Solve a case: ' + c.title, why: l ? 'It needs what you have learned so far, and nobody says which idea applies.' : 'The last step: it needs the whole course, and nobody says which idea applies.' } : l ? { href: '#' + l.id + (S.pos[l.id] ? '/' + S.pos[l.id] : ''), text: (S.pos[l.id] ? 'Continue: ' : Object.keys(S.done).length ? 'Next lesson: ' : 'Start: ') + l.title, why: leadTo(l) } : null; };
+const nextStep = () => { const c = nextCase(), l = nextLesson(); return c ? { href: '#test/cases/' + c.id, text: tr('Solve a case: {0}', c.title), why: l ? tr('It needs what you have learned so far, and nobody says which idea applies.') : tr('The last step: it needs the whole course, and nobody says which idea applies.') } : l ? { href: '#' + l.id + (S.pos[l.id] ? '/' + S.pos[l.id] : ''), text: S.pos[l.id] ? tr('Continue: {0}', l.title) : Object.keys(S.done).length ? tr('Next lesson: {0}', l.title) : tr('Start: {0}', l.title), why: leadTo(l) } : null; };
 /* The open question with which the lesson before it ended */
 const leadTo = l => { const p = LESSONS[LESSONS.indexOf(l) - 1]; return p && S.done[p.id] && p.leads ? plain(p.leads) : ''; };
 
@@ -248,8 +248,8 @@ function sectionMins(l) {
    S.plan = { exam, days: [[day, what, minutes, text, read], …], note, own }      what: the id of a lesson, case:ID or test
    own: true when the page made it. read: how many sections of the lesson are read when this part is done, 0 for the last part */
 const dateOf = d => new Date(d * 864e5).toISOString().slice(0, 10);
-const planDay = (d, o = { weekday: 'short', day: 'numeric', month: 'short' }) => new Date(d * 864e5).toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
-const planned = w => w === 'test' ? 'Mixed quiz' : w.startsWith('case:') ? (CASES.find(c => 'case:' + c.id === w) || {}).title : (lessonById(w) || {}).title;
+const planDay = (d, o = { weekday: 'short', day: 'numeric', month: 'short' }) => new Date(d * 864e5).toLocaleDateString(UI_LOCALE, { ...o, timeZone: 'UTC' });
+const planned = w => w === 'test' ? tr('Mixed quiz') : w.startsWith('case:') ? (CASES.find(c => 'case:' + c.id === w) || {}).title : (lessonById(w) || {}).title;
 function cleanPlan(o) {
   if (!o || !dayOf(o.exam) || !Array.isArray(o.days)) return {};
   const days = o.days.filter(r => Array.isArray(r) && Number.isInteger(r[0]) && r[0] < dayOf(o.exam) && typeof r[1] === 'string' && planned(r[1]) && r[2] > 0 && r[2] <= 600 && typeof r[3] === 'string').slice(0, 400).map(([d, w, m, t, k]) => [d, w, Math.round(m), t.slice(0, 240), ...(Number.isInteger(k) && k > 0 ? [k] : [])]).sort((a, b) => a[0] - b[0]);
@@ -277,7 +277,7 @@ function ownPlan() {
     for (const s of [...left, [null, ms.at(-1)]]) { if (sum && sum + s[1] > most) { cut.push([]); sum = 0; } cut.at(-1).push(s); sum += s[1]; }
     let k = read.length; cut.forEach((c, i) => {
       const quiz = i === cut.length - 1, names = c.filter(s => s[0]).map(s => `“${plain(s[0].text)}”`); k += names.length;
-      parts.push({ w: l.id, m: five(c.reduce((a, s) => a + s[1], 0)), k: quiz ? 0 : k, end: quiz, t: !names.length ? 'The quiz.' : (names.length === hs.length ? (quiz ? 'The whole lesson' : 'Everything but the quiz') : names.length > 1 ? `From ${names[0]} to ${names.at(-1)}` : names[0]) + (quiz ? ', then the quiz.' : '.') });
+      parts.push({ w: l.id, m: five(c.reduce((a, s) => a + s[1], 0)), k: quiz ? 0 : k, end: quiz, t: !names.length ? tr('The quiz.') : (names.length === hs.length ? (quiz ? tr('The whole lesson') : tr('Everything but the quiz')) : names.length > 1 ? tr('From {0} to {1}', names[0], names.at(-1)) : names[0]) + (quiz ? tr(', then the quiz.') : '.') });
     });
   }
   const put = (d, p) => { days.push([d, p.w, p.m, p.t, p.k || 0]); used.set(d, (used.get(d) || 0) + p.m); if (p.end) last.set(p.w, d); }, room = from - now;
@@ -289,12 +289,12 @@ function ownPlan() {
   const free = (a, m) => { for (let d = a; d < end; d++) if (!used.get(d) || used.get(d) + m <= most && m) return d; return -1; }, lost = [];
   for (const c of CASES.filter(c => !passed(c))) {
     const need = [...new Set(c.ideas.map(i => i[0]))].filter(i => !S.done[i]), after = Math.max(now - 1, ...need.map(i => last.get(i) ?? Infinity)) + 1;
-    const d = after > end ? -1 : [free(after, 0), free(Math.max(now, after - 1), 20)].find(d => d >= 0) ?? -1; if (d < 0) lost.push(plain(c.title)); else put(d, { w: 'case:' + c.id, m: 20, t: 'Decide every step before you look anything up.' });
+    const d = after > end ? -1 : [free(after, 0), free(Math.max(now, after - 1), 20)].find(d => d >= 0) ?? -1; if (d < 0) lost.push(plain(c.title)); else put(d, { w: 'case:' + c.id, m: 20, t: tr('Decide every step before you look anything up.') });
   }
-  const test = { w: 'test', m: 15, t: 'Mixed questions from the lessons you have studied.' }, eve = end - 1, mid = end - from > 5 ? free(from, 0) : -1;
+  const test = { w: 'test', m: 15, t: tr('Mixed questions from the lessons you have studied.') }, eve = end - 1, mid = end - from > 5 ? free(from, 0) : -1;
   if (mid >= 0 && mid < eve - 1) put(mid, test); if (x === end && (!used.get(eve) || used.get(eve) + 15 <= most)) put(eve, test);
   const cutOff = [...new Set(short)].filter(w => days.some(r => r[1] === w)).map(w => plain(lessonById(w).title));
-  return cleanPlan({ exam: S.set.exam, days, own: true, note: [cutOff.length ? `Only a part fits: ${cutOff.join('; ')}.` : '', lost.length ? `No day left for the case: ${lost.join('; ')}.` : ''].filter(Boolean).join(' ') });
+  return cleanPlan({ exam: S.set.exam, days, own: true, note: [cutOff.length ? tr('Only a part fits: {0}.', cutOff.join('; ')) : '', lost.length ? tr('No day left for the case: {0}.', lost.join('; ')) : ''].filter(Boolean).join(' ') });
 }
 /* What the model gets: every date is worked out here, so that it only has to distribute */
 function planFacts() {
@@ -310,9 +310,9 @@ function planFacts() {
 /* What does not fit, said by the page and not by the model */
 function planGaps(p) {
   const out = [], first = w => p.days.findIndex(r => r[1] === w), lost = LESSONS.filter(l => !S.done[l.id] && first(l.id) < 0), sum = new Map(); p.days.forEach(([d, , m]) => sum.set(d, (sum.get(d) || 0) + m));
-  if (lost.length) out.push(`Not in the plan: ${lost.map(l => plain(l.title)).join('; ')}. There may not be enough time: take more minutes a day, or choose what matters most for the exam.`);
-  const late = LESSONS.filter(l => first(l.id) >= 0 && (l.needs || []).some(n => first(n) > first(l.id))); if (late.length) out.push(`${late.map(l => plain(l.title)).join('; ')}: planned before a lesson that it builds on.`);
-  const full = [...sum].filter(([, m]) => m > S.set.mins * 1.25).length; if (full) out.push(`${plural(full, 'day')} ${full === 1 ? 'is' : 'are'} longer than ${S.set.mins} minutes.`);
+  if (lost.length) out.push(tr('Not in the plan: {0}. There may not be enough time: take more minutes a day, or choose what matters most for the exam.', lost.map(l => plain(l.title)).join('; ')));
+  const late = LESSONS.filter(l => first(l.id) >= 0 && (l.needs || []).some(n => first(n) > first(l.id))); if (late.length) out.push(tr('{0}: planned before a lesson that it builds on.', late.map(l => plain(l.title)).join('; ')));
+  const full = [...sum].filter(([, m]) => m > S.set.mins * 1.25).length; if (full) out.push(full === 1 ? tr('1 day is longer than {0} minutes.', S.set.mins) : tr('{0} days are longer than {1} minutes.', full, S.set.mins));
   return out;
 }
 /* A lesson over several days: a part counts as done once as much of it was read */

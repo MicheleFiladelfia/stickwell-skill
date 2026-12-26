@@ -2,8 +2,6 @@
 
 Read this once, when you give a new site its look. The engine brings the structure: reading column, spacing, contrast, both themes, phone. You bring the point of view: `css/theme.css` is the only file to edit for it.
 
-If the `frontend-design` skill is available, read it too. Where the two differ about the lessons, this file wins: people read here for hours.
-
 ## 1. From the subject to the theme
 
 Write four lines in the plan before you touch the file:

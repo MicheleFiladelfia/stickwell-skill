@@ -5,18 +5,18 @@ const main = $('#main'), side = $('#side'), pop = $('#pop'), pal = $('#palette')
 const LANE_IDS = Object.keys(LANES);
 const inLane = k => LESSONS.filter(l => l.lane === k);
 const laneOf = id => LANES[(lessonById(id) || LESSONS[0]).lane];
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const plural = (n, w) => tr(n === 1 ? `{0} ${w}` : `{0} ${w}s`, n);
 const link = (href, text, cls) => el('a', { href, class: cls }, text);
 const SEARCH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
 /* Pages without content do not appear */
-const FORMS = SITE.forms || 'One idea, several forms';
-const NAV = [['home', 'Home'], ['review', 'Review'], ROSETTA.length && ['forms', FORMS], ['test', 'Test yourself'], ['progress', 'Progress'], GLOSSARY.length && ['glossary', 'Glossary'], ['settings', 'Settings']].filter(Boolean);
+const FORMS = SITE.forms || tr('One idea, several forms');
+const NAV = [['home', tr('Home')], ['review', tr('Review')], ROSETTA.length && ['forms', FORMS], ['test', tr('Test yourself')], ['progress', tr('Progress')], GLOSSARY.length && ['glossary', tr('Glossary')], ['settings', tr('Settings')]].filter(Boolean);
 
 /* ---------- side navigation ---------- */
 let navNow = 'home', pageTitle = '';
 const setTitle = () => {
   const n = portion().items.length; document.title = (n ? `(${n}) ` : '') + pageTitle;
-  const d = $('#due-m'); d.hidden = !n; d.setAttribute('aria-label', `Review, ${n} due`); $('.badge', d).textContent = n;
+  const d = $('#due-m'); d.hidden = !n; d.setAttribute('aria-label', tr('Review, {0} due', n)); $('.badge', d).textContent = n;
   if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});   // the icon of the installed site
 };
 function refreshCounts() { drawSide(navNow); setTitle(); }
@@ -25,12 +25,12 @@ function drawSide(route) {
   const cur = r => r === route ? 'page' : null;
   side.replaceChildren(
     el('a', { class: 'brand', href: '#home' }, el('span', { class: 'brand-mark', 'aria-hidden': 'true' }), NAME),
-    el('button', { class: 'side-search', type: 'button', onclick: openPalette, html: SEARCH_ICON + 'Search<kbd>' + (/Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl K') + '</kbd>' }),
-    ...NAV.filter(n => n[0] !== 'settings').map(([id, name]) => el('a', { class: 'nav-link', href: '#' + id, 'aria-current': cur(id) }, name, id === 'review' && due ? el('span', { class: 'badge', 'aria-label': due + ' due' }, String(due)) : null)),
+    el('button', { class: 'side-search', type: 'button', onclick: openPalette, html: SEARCH_ICON + esc(tr('Search')) + '<kbd>' + (/Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl K') + '</kbd>' }),
+    ...NAV.filter(n => n[0] !== 'settings').map(([id, name]) => el('a', { class: 'nav-link', href: '#' + id, 'aria-current': cur(id) }, name, id === 'review' && due ? el('span', { class: 'badge', 'aria-label': tr('{0} due', due) }, String(due)) : null)),
     ...LANE_IDS.flatMap(k => [
       el('div', { class: 'lane-title' }, LANES[k].name),
-      el('ul', { class: 'track', style: '--lane:' + LANES[k].color }, inLane(k).map(l => el('li', {}, el('a', { href: '#' + l.id, class: S.done[l.id] ? 'done' : '', 'aria-current': cur(l.id) }, l.title, S.done[l.id] ? el('span', { class: 'sr' }, ' (done)') : null))))]),
-    el('div', { class: 'side-foot' }, el('a', { class: 'nav-link', href: '#settings', 'aria-current': cur('settings') }, 'Settings'), segEl([['', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], S.theme || '', v => { setTheme(v); if (navNow === 'settings') $('#look').replaceWith(lookSettings()); }, 'Theme')));
+      el('ul', { class: 'track', style: '--lane:' + LANES[k].color }, inLane(k).map(l => el('li', {}, el('a', { href: '#' + l.id, class: S.done[l.id] ? 'done' : '', 'aria-current': cur(l.id) }, l.title, S.done[l.id] ? el('span', { class: 'sr' }, tr(' (done)')) : null))))]),
+    el('div', { class: 'side-foot' }, el('a', { class: 'nav-link', href: '#settings', 'aria-current': cur('settings') }, tr('Settings')), segEl([['', tr('Auto')], ['light', tr('Light')], ['dark', tr('Dark')]], S.theme || '', v => { setTheme(v); if (navNow === 'settings') $('#look').replaceWith(lookSettings()); }, tr('Theme'))));
   side.scrollTop = top; const at = $('.track a[aria-current]', side), foot = $('.side-foot', side); if (at) { const a = at.getBoundingClientRect(), f = foot.getBoundingClientRect(); if (a.bottom > f.top || a.top < 0) side.scrollTop += a.bottom - f.top + 60; }
 }
 /* On a small screen the navigation is a drawer, and the AI a sheet: what is hidden, and what lies behind them, cannot take the focus */
@@ -61,25 +61,25 @@ function pageHome() {
   const at = nextLesson(), now = l => l === at;
   const stop = l => {
     const rd = (S.read[l.id] || []).length, m = lessonStrength(l.id);
-    const note = [now(l) ? (rd || S.seen[l.id] ? 'You are here' : back ? 'Next' : 'Start here') : '', S.done[l.id] ? 'Done' : rd >= headings(l).length ? 'the quiz is left' : rd ? `${rd} of ${headings(l).length} sections` : '', m != null && `memory ${Math.round(m * 100)}%`].filter(Boolean).join(', ');
-    return el('a', { class: 'stop' + (S.done[l.id] ? ' done' : now(l) ? ' now' : ''), href: '#' + l.id + (S.pos[l.id] && !S.done[l.id] ? '/' + S.pos[l.id] : ''), 'aria-current': now(l) ? 'step' : null }, el('b', {}, l.title), el('span', {}, l.short), el('span', { class: 'mins' }, `${LESSONS.length > 1 ? `Lesson ${LESSONS.indexOf(l) + 1}, ` : ''}${l.mins} min`), note ? el('em', { class: S.done[l.id] ? '' : 'part' }, note[0].toUpperCase() + note.slice(1).replace(/, memory.*/, ''), S.done[l.id] && m != null ? el('i', {}, `, memory ${Math.round(m * 100)}%`) : null) : null);
+    const note = [now(l) ? (rd || S.seen[l.id] ? tr('You are here') : back ? tr('Next') : tr('Start here')) : '', S.done[l.id] ? tr('Done') : rd >= headings(l).length ? tr('the quiz is left') : rd ? tr('{0} of {1} sections', rd, headings(l).length) : '', m != null && tr('memory {0}%', Math.round(m * 100))].filter(Boolean).join(', ');
+    return el('a', { class: 'stop' + (S.done[l.id] ? ' done' : now(l) ? ' now' : ''), href: '#' + l.id + (S.pos[l.id] && !S.done[l.id] ? '/' + S.pos[l.id] : ''), 'aria-current': now(l) ? 'step' : null }, el('b', {}, l.title), el('span', {}, l.short), el('span', { class: 'mins' }, LESSONS.length > 1 ? tr('Lesson {0}, {1} min', LESSONS.indexOf(l) + 1, l.mins) : tr('{0} min', l.mins)), note ? el('em', { class: S.done[l.id] ? '' : 'part' }, note[0].toUpperCase() + note.slice(1).replace(new RegExp(', ' + tr('memory {0}%', '.*')), ''), S.done[l.id] && m != null ? el('i', {}, ', ' + tr('memory {0}%', Math.round(m * 100))) : null) : null);
   };
-  const part = (l, h) => { const r = (S.read[l.id] || []).includes('s-' + h.id); return el('a', { class: 'stop' + (r ? ' done' : ''), href: `#${l.id}/s-${h.id}` }, el('b', { html: md(h.text) }), el('span', { class: 'mins' }, `${sectionMins(l)[headings(l).indexOf(h)]} min`), r ? el('em', {}, 'Read') : null); };
+  const part = (l, h) => { const r = (S.read[l.id] || []).includes('s-' + h.id); return el('a', { class: 'stop' + (r ? ' done' : ''), href: `#${l.id}/s-${h.id}` }, el('b', { html: md(h.text) }), el('span', { class: 'mins' }, tr('{0} min', sectionMins(l)[headings(l).indexOf(h)])), r ? el('em', {}, tr('Read')) : null); };
   const heroLab = back ? '' : SITE.preview ? previewEl(SITE.preview) : SITE.heroLab ? labEl(SITE.heroLab, { hero: true }, 'h2') : '';      // heroLab: sites made before there was a preview
-  const hours = LESSONS.reduce((a, l) => a + l.mins, 0), long = hours < 90 ? `${hours} minutes` : `${Math.round(hours / 30) / 2} hours`, nx = nextStep();
+  const hours = LESSONS.reduce((a, l) => a + l.mins, 0), long = hours < 90 ? plural(hours, 'minute') : tr('{0} hours', Math.round(hours / 30) / 2), nx = nextStep();
   const map = el('div', { class: 'map' }, el('div', { class: 'lanes' }, LANE_IDS.filter(k => inLane(k).length).map(k => el('div', { class: 'lane', style: '--lane:' + LANES[k].color }, el('h3', {}, LANES[k].name), LESSONS.length > 1 ? inLane(k).map(stop) : [stop(LESSONS[0]), ...headings(LESSONS[0]).map(h => part(LESSONS[0], h))]))),
-    CASES.length ? el('div', { class: 'join-stop' }, el('p', {}, el('b', {}, 'At the end: ' + (CASES.length > 1 ? 'cases that need' : 'a case that needs') + ' several lessons'), 'A situation, and nobody tells you which idea applies.'), CASES.every(passed) ? el('b', {}, 'Solved') : link('#test/cases', CASES.length > 1 ? 'See the cases' : 'See the case', 'btn')) : '');
+    CASES.length ? el('div', { class: 'join-stop' }, el('p', {}, el('b', {}, CASES.length > 1 ? tr('At the end: cases that need several lessons') : tr('At the end: a case that needs several lessons')), tr('A situation, and nobody tells you which idea applies.')), CASES.every(passed) ? el('b', {}, tr('Solved')) : link('#test/cases', CASES.length > 1 ? tr('See the cases') : tr('See the case'), 'btn')) : '');
   main.replaceChildren(el('div', { class: 'page' },
     el('section', { class: 'hero' + (heroLab ? '' : ' alone') + (back ? ' back' : '') }, el('div', {},
       el('h1', {}, SITE.title), back ? todayPanel() : [el('p', { class: 'lead' }, SITE.lead), el('div', { class: 'row' }, link(nx.href, nx.text, 'btn primary'))], examPanel()), heroLab),
-    el('section', { class: 'section path' }, el('h2', {}, 'Your learning path'), el('p', { class: 'lead' }, back ? `${done} of ${LESSONS.length} ${LESSONS.length > 1 ? 'lessons ' : ''}done.` : SITE.map), map,
-      back ? '' : el('p', { class: 'facts' }, `${plural(LESSONS.length, 'lesson')}, about ${long}. No account: your progress stays in this browser.`)),
-    !IDEAS.length ? '' : el('section', { class: 'section' }, el('h2', {}, 'Ideas that keep coming back'), el('p', { class: 'lead' }, 'When something new looks strange, ask which of these it is.'),
+    el('section', { class: 'section path' }, el('h2', {}, tr('Your learning path')), el('p', { class: 'lead' }, back ? (LESSONS.length > 1 ? tr('{0} of {1} lessons done.', done, LESSONS.length) : tr('{0} of {1} done.', done, LESSONS.length)) : SITE.map), map,
+      back ? '' : el('p', { class: 'facts' }, tr('{0}, about {1}. No account: your progress stays in this browser.', plural(LESSONS.length, 'lesson'), long))),
+    !IDEAS.length ? '' : el('section', { class: 'section' }, el('h2', {}, tr('Ideas that keep coming back')), el('p', { class: 'lead' }, tr('When something new looks strange, ask which of these it is.')),
       el('dl', { class: 'gl ideas' }, IDEAS.map(i => el('div', {}, el('dt', {}, i.name), el('dd', {}, el('p', { html: md(i.s) }), el('ul', {}, i.at.map(([id, sec, how]) => el('li', {}, el('a', { class: 'to', href: `#${id}/s-${sec}` }, how))))))))),
     /* before the first answer only: later it would be read by nobody */
-    back ? '' : el('section', { class: 'section' }, el('h2', {}, 'How to study with it'), el('div', { class: 'loop' },
-      [['Predict', 'Questions come before the explanation. Commit to an answer: a wrong guess, followed by the reason, helps you remember the right one.'], ['Work it out', 'Worked examples open one step at a time, so try each step first. Then solve a similar one yourself.'], SITE.apply, ['Recall', 'What you study comes back after a day, then after longer and longer pauses. A few minutes a day: that is where most of the learning happens.']].map(([h, p]) => el('div', {}, el('h3', {}, h), el('p', {}, p))))),
-    installEl(), el('p', { class: 'small muted', style: 'margin-top:2.5rem' }, 'Your progress is saved in this browser after every answer. ', link('#progress/data', 'Save a copy'), ' now and then. Exam date, colours, AI and reminders are in the ', link('#settings', 'settings'), '.')));
+    back ? '' : el('section', { class: 'section' }, el('h2', {}, tr('How to study with it')), el('div', { class: 'loop' },
+      [[tr('Predict'), tr('Questions come before the explanation. Commit to an answer: a wrong guess, followed by the reason, helps you remember the right one.')], [tr('Work it out'), tr('Worked examples open one step at a time, so try each step first. Then solve a similar one yourself.')], SITE.apply, [tr('Recall'), tr('What you study comes back after a day, then after longer and longer pauses. A few minutes a day: that is where most of the learning happens.')]].map(([h, p]) => el('div', {}, el('h3', {}, h), el('p', {}, p))))),
+    installEl(), el('p', { class: 'small muted', style: 'margin-top:2.5rem' }, tr('Your progress is saved in this browser after every answer. '), link('#progress/data', tr('Save a copy')), tr(' now and then. Exam date, colours, AI and reminders are in the '), link('#settings', tr('settings')), '.')));
 }
 
 /* ---------- lesson ---------- */
@@ -102,26 +102,26 @@ function pageLesson(l, sec) {
   const readAll = () => { S.read[l.id] = headings(l).map(h => 's-' + h.id); ticks(); };
   let ran = false;                                          // the quiz was taken in this visit, so the missed questions are at hand
   const drawDone = () => {
-    const d = S.done[l.id], c = d && nextCase(), to = c ? ['#test/cases/' + c.id, 'Now a case: ' + c.title] : next ? ['#' + next.id, 'Next: ' + next.title] : ['#home', 'Finish'];
+    const d = S.done[l.id], c = d && nextCase(), to = c ? ['#test/cases/' + c.id, tr('Now a case: {0}', c.title)] : next ? ['#' + next.id, tr('Next: {0}', next.title)] : ['#home', tr('Finish')];
     const set = on => { if (on) { S.done[l.id] = today(); learn(l); readAll(); } else { delete S.done[l.id]; S.learn[l.id] = 0; } S.doneAt[l.id] = Date.now(); save(); drawDone(); refreshCounts(); $('button', doneBox).focus({ preventScroll: true }); };
-    doneBox.replaceChildren(...(d ? [el('p', { class: 'big' }, 'Lesson done')] : []), d || S.quiz[l.id] != null ? el('p', { html: '<b>The main idea.</b> ' + md(l.idea) }) : '', ...(d ? [el('p', {}, 'From tomorrow its ideas come back in the review, a few at a time.', ...(S.set.calHas ? [] : [' A closed page cannot remind you: ', link('#settings/calendar', 'put the review in your calendar'), '.'])), next && l.leads ? el('p', { html: '<b>Still open.</b> ' + md(l.leads) }) : '', el('button', { class: 'link-btn small', type: 'button', onclick: () => set(false) }, 'Mark as not done')]
-      : [el('p', {}, S.quiz[l.id] == null ? 'The quiz above finishes the lesson. You can also finish without it.' : [el('b', {}, 'Not finished yet. '), ran ? 'Retry the questions you missed, and the lesson is done. Or mark it as done yourself.' : 'Take the quiz again, and the lesson is done if it goes well. Or mark it as done yourself.']), el('button', { class: 'btn sm', type: 'button', onclick: () => set(true) }, 'Mark as done')]));
-    onward.replaceChildren(prev ? link('#' + prev.id, 'Previous: ' + prev.title, 'btn quiet') : el('span'), link(to[0], to[1], 'btn' + (d ? ' primary' : '')));
+    doneBox.replaceChildren(...(d ? [el('p', { class: 'big' }, tr('Lesson done'))] : []), d || S.quiz[l.id] != null ? el('p', { html: `<b>${esc(tr('The main idea.'))}</b> ` + md(l.idea) }) : '', ...(d ? [el('p', {}, tr('From tomorrow its ideas come back in the review, a few at a time.'), ...(S.set.calHas ? [] : [tr(' A closed page cannot remind you: '), link('#settings/calendar', tr('put the review in your calendar')), '.'])), next && l.leads ? el('p', { html: `<b>${esc(tr('Still open.'))}</b> ` + md(l.leads) }) : '', el('button', { class: 'link-btn small', type: 'button', onclick: () => set(false) }, tr('Mark as not done'))]
+      : [el('p', {}, S.quiz[l.id] == null ? tr('The quiz above finishes the lesson. You can also finish without it.') : [el('b', {}, tr('Not finished yet. ')), ran ? tr('Retry the questions you missed, and the lesson is done. Or mark it as done yourself.') : tr('Take the quiz again, and the lesson is done if it goes well. Or mark it as done yourself.')]), el('button', { class: 'btn sm', type: 'button', onclick: () => set(true) }, tr('Mark as done'))]));
+    onward.replaceChildren(prev ? link('#' + prev.id, tr('Previous: {0}', prev.title), 'btn quiet') : el('span'), link(to[0], to[1], 'btn' + (d ? ' primary' : '')));
   };
   drawDone();
   /* The quiz finishes the lesson if it went well, or once the missed questions are right too. Then its cards enter the review.
      Questions that were answered come back in any case. */
   let tookQuiz = S.quiz[l.id];
   let cleared = false; const plant = () => { if (!S.done[l.id] && S.learn[l.id] !== 0 && (cleared || tookQuiz >= 60)) { learn(l); S.done[l.id] ||= today(); S.doneAt[l.id] = Date.now(); readAll(); save(); drawDone(); refreshCounts(); } };
-  const note = (q, ok, sure, helped) => { const t = quizNote(q, ok, sure, helped), it = ITEM.get(q.rid); return ok || !it ? t : [t + ' ', here(it.sec, 'Reread “' + it.secName + '”')]; };
-  body.append(renderBlock(H('Quiz', 'check-yourself')), quizEl(l.quiz.map(q => ({ ...q, rid: `q:${l.id}:${q.id}` })), { id: l.id, onAnswer: note, onDone: p => { ran = true; S.quiz[l.id] = Math.max(p, S.quiz[l.id] || 0); tookQuiz = p; if (S.learn[l.id] === 0) delete S.learn[l.id]; plant(); drawDone(); save(); refreshCounts(); }, onCleared: () => { cleared = true; plant(); } }), doneBox, onward,
-    !(l.more || []).length ? '' : el('div', { class: 'sources' }, el('h3', {}, 'To go deeper'), el('ul', {}, l.more.map(([t, u, s]) => el('li', {}, el('a', { href: u, target: '_blank', rel: 'noopener' }, t), el('span', { html: md(s) }))))),
-    sourcesOf(l), noteEl(s => ({ id: `n:${l.id}:${s}`, q: `The section “${plain(secName(l, s))}”`, l: l.id, s }), 'Something wrong or unclear in this lesson?', headings(l).map(h => [h.id, plain(h.text)])));
+  const note = (q, ok, sure, helped) => { const t = quizNote(q, ok, sure, helped), it = ITEM.get(q.rid); return ok || !it ? t : [t + ' ', here(it.sec, tr('Reread “{0}”', it.secName))]; };
+  body.append(renderBlock(H(tr('Quiz'), 'check-yourself')), quizEl(l.quiz.map(q => ({ ...q, rid: `q:${l.id}:${q.id}` })), { id: l.id, onAnswer: note, onDone: p => { ran = true; S.quiz[l.id] = Math.max(p, S.quiz[l.id] || 0); tookQuiz = p; if (S.learn[l.id] === 0) delete S.learn[l.id]; plant(); drawDone(); save(); refreshCounts(); }, onCleared: () => { cleared = true; plant(); } }), doneBox, onward,
+    !(l.more || []).length ? '' : el('div', { class: 'sources' }, el('h3', {}, tr('To go deeper')), el('ul', {}, l.more.map(([t, u, s]) => el('li', {}, el('a', { href: u, target: '_blank', rel: 'noopener' }, t), el('span', { html: md(s) }))))),
+    sourcesOf(l), noteEl(s => ({ id: `n:${l.id}:${s}`, q: `The section “${plain(secName(l, s))}”`, l: l.id, s }), tr('Something wrong or unclear in this lesson?'), headings(l).map(h => [h.id, plain(h.text)])));
   const hs = $$(':scope > h2', body);
-  const nav = el('nav', { class: 'secnav', 'aria-label': 'Sections of this lesson' }, el('div', {}, hs.map((h, j) => here(h.id, h.textContent, null, ' ', el('small', {}, `${sectionMins(l)[j]} min`)))));
+  const nav = el('nav', { class: 'secnav', 'aria-label': tr('Sections of this lesson') }, el('div', {}, hs.map((h, j) => here(h.id, h.textContent, null, ' ', el('small', {}, tr('{0} min', sectionMins(l)[j]))))));
   nav.addEventListener('focusin', e => { const b = nav.firstChild; if (b.scrollWidth > b.clientWidth) b.scrollLeft += e.target.getBoundingClientRect().left - b.getBoundingClientRect().left - 24; });
   const cols = el('div', { class: 'cols-l', style: `--lane:${L.color}` },
-    el('header', { class: 'lesson-head' }, el('div', {}, el('p', { class: 'crumb' }, el('span', {}, L.name), el('span', { class: 'sr' }, ', '), el('span', { class: 'sep', 'aria-hidden': 'true' }, '·'), el('span', { class: 'crumb-idx' }, `Lesson ${i + 1} of ${LESSONS.length}`), el('span', { class: 'sr' }, ', '), el('span', { class: 'sep', 'aria-hidden': 'true' }, '·'), el('span', { class: 'crumb-time' }, `About ${l.mins} min`)), el('h1', {}, l.title), el('p', { class: 'idea', html: md(l.short) }))),
+    el('header', { class: 'lesson-head' }, el('div', {}, el('p', { class: 'crumb' }, el('span', {}, L.name), el('span', { class: 'sr' }, ', '), el('span', { class: 'sep', 'aria-hidden': 'true' }, '·'), el('span', { class: 'crumb-idx' }, tr('Lesson {0} of {1}', i + 1, LESSONS.length)), el('span', { class: 'sr' }, ', '), el('span', { class: 'sep', 'aria-hidden': 'true' }, '·'), el('span', { class: 'crumb-time' }, tr('About {0} min', l.mins))), el('h1', {}, l.title), el('p', { class: 'idea', html: md(l.short) }))),
     nav, body);
   const links = $$('a', nav), strip = nav.firstChild; let on = -1, tick = 0, since = Date.now();
   const ticks = () => links.forEach((a, j) => a.classList.toggle('read', (S.read[l.id] || []).includes(hs[j].id)));
@@ -147,18 +147,18 @@ function pageLesson(l, sec) {
 /* Where each claim of the lesson comes from. What nobody could confirm says so */
 function sourcesOf(l) {
   const open = (l.rules || []).filter(r => r.untested != null); if (!(l.claims || []).length && !open.length) return '';
-  return el('details', { class: 'sources claims' }, el('summary', {}, `Where the facts come from${l.checked ? `, checked on ${new Date(l.checked + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}`),
-    el('ul', {}, (l.claims || []).map(([s, , from, url, said]) => el('li', {}, el('span', { html: md(s) + ' ' }), from ? [/^not opened/i.test(said || '') ? el('b', {}, 'Named, but not opened by the author: ') : '', url ? el('a', { href: url, target: '_blank', rel: 'noopener' }, from) : el('span', {}, `(${from})`)] : el('b', {}, `Not confirmed${said ? ': ' + said : '.'}`))), open.map(r => el('li', {}, el('span', { html: md(r.s) + ' ' }), el('b', {}, `Not tested for exceptions: ${r.untested}`)))));
+  return el('details', { class: 'sources claims' }, el('summary', {}, l.checked ? tr('Where the facts come from, checked on {0}', new Date(l.checked + 'T12:00').toLocaleDateString(UI_LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })) : tr('Where the facts come from')),
+    el('ul', {}, (l.claims || []).map(([s, , from, url, said]) => el('li', {}, el('span', { html: md(s) + ' ' }), from ? [/^not opened/i.test(said || '') ? el('b', {}, tr('Named, but not opened by the author: ')) : '', url ? el('a', { href: url, target: '_blank', rel: 'noopener' }, from) : el('span', {}, `(${from})`)] : el('b', {}, said ? tr('Not confirmed: {0}', said) : tr('Not confirmed.')))), open.map(r => el('li', {}, el('span', { html: md(r.s) + ' ' }), el('b', {}, tr('Not tested for exceptions: {0}', r.untested))))));
 }
 
 /* What the lesson is for */
 function goalsEl(l, here) {
   const n = (l.needs || []).map(lessonById);
-  return el('section', { class: 'warm goals', 'aria-label': 'Goals of this lesson' }, el('h2', {}, 'After this lesson you can'), el('ul', {}, l.goals.map(([g]) => el('li', { html: md(g) }))),
-    n.length ? el('p', { class: 'small muted' }, 'It builds on ', n.flatMap((x, k) => [k ? (k === n.length - 1 ? ' and ' : ', ') : '', link('#' + x.id, x.title)]), '.') : null,
-    S.done[l.id] ? el('p', { class: 'small muted' }, `You finished this lesson ${ago(S.done[l.id])}. Its exercises are empty again, so that you can test yourself.`) : null,
-    S.quiz[l.id] == null ? el('p', { class: 'small muted' }, 'You can do this already? ', here('s-check-yourself', 'Take the quiz first'), ' and read only what you miss.') : null,
-    S.done[l.id] ? null : el('p', { class: 'small muted' }, 'Stop whenever you like: the site remembers where you were.'));
+  return el('section', { class: 'warm goals', 'aria-label': tr('Goals of this lesson') }, el('h2', {}, tr('After this lesson you can')), el('ul', {}, l.goals.map(([g]) => el('li', { html: md(g) }))),
+    n.length ? el('p', { class: 'small muted' }, tr('It builds on '), n.flatMap((x, k) => [k ? (k === n.length - 1 ? tr(' and ') : ', ') : '', link('#' + x.id, x.title)]), '.') : null,
+    S.done[l.id] ? el('p', { class: 'small muted' }, tr('You finished this lesson {0}. Its exercises are empty again, so that you can test yourself.', ago(S.done[l.id]))) : null,
+    S.quiz[l.id] == null ? el('p', { class: 'small muted' }, tr('You can do this already? '), here('s-check-yourself', tr('Take the quiz first')), tr(' and read only what you miss.')) : null,
+    S.done[l.id] ? null : el('p', { class: 'small muted' }, tr('Stop whenever you like: the site remembers where you were.')));
 }
 
 /* ---------- simulations ---------- */
@@ -167,107 +167,107 @@ const programs = () => LESSONS.flatMap(l => { let sec = ''; return l.blocks.flat
 function pageLab(id) {
   const v = LABS[id]; if (!v) return pageHome();
   const l = lessonById(v.lesson);
-  main.replaceChildren(el('div', { class: 'page' }, el('p', {}, link('#' + l.id, 'Back to ' + l.title)), v.bare ? [el('h1', { class: 'pgt' }, v.title), el('p', { class: 'pgl', html: md(v.blurb) })] : el('h1', { class: 'sr' }, v.title),
-    labEl(id, {}, 'h1'), el('p', {}, 'Explained in the lesson ', link('#' + l.id, l.title), '.')));
+  main.replaceChildren(el('div', { class: 'page' }, el('p', {}, link('#' + l.id, tr('Back to {0}', l.title))), v.bare ? [el('h1', { class: 'pgt' }, v.title), el('p', { class: 'pgl', html: md(v.blurb) })] : el('h1', { class: 'sr' }, v.title),
+    labEl(id, {}, 'h1'), el('p', {}, tr('Explained in the lesson '), link('#' + l.id, l.title), '.')));
 }
 
 /* ---------- one idea, several forms ----------
    A form is code by default. Give it block constructors (P, TABLE, FORM…) when the subject is not programming. */
 const formEl = (c, label) => typeof c === 'string' ? codeEl(c, label) : el('div', {}, [].concat(c).map(renderBlock));
 function pageForms(id) {
-  let cur = ROSETTA.find(r => r.id === id) || ROSETTA[0], hide = false; const out = el('div', { class: 'out' }), list = el('div', { class: 'list', role: 'group', 'aria-label': 'Ideas' });
+  let cur = ROSETTA.find(r => r.id === id) || ROSETTA[0], hide = false; const out = el('div', { class: 'out' }), list = el('div', { class: 'list', role: 'group', 'aria-label': tr('Ideas') });
   if (!cur) return pageHome();
   const btns = ROSETTA.map(r => el('button', { type: 'button', onclick: () => { cur = r; draw(); history.replaceState(null, '', '#forms/' + r.id); } }, r.name));
   const draw = () => {
     btns.forEach((b, i) => b.setAttribute('aria-pressed', String(ROSETTA[i] === cur)));
-    out.replaceChildren(el('h2', {}, cur.name), el('p', { html: md(cur.idea) }), tb, ...cur.forms.map(f => el('section', { class: 'model', style: '--lane:' + laneOf(f.lesson).color }, el('h3', {}, f.name), hide ? el('button', { class: 'btn sm', type: 'button', onclick: e => e.currentTarget.replaceWith(formEl(f.code, f.name)) }, 'Compare') : formEl(f.code, f.name), el('p', {}, el('span', { html: md(f.note) + ' ' }), link('#' + f.lesson + '/s-' + f.sec, 'Lesson: ' + lessonById(f.lesson).title)))));
+    out.replaceChildren(el('h2', {}, cur.name), el('p', { html: md(cur.idea) }), tb, ...cur.forms.map(f => el('section', { class: 'model', style: '--lane:' + laneOf(f.lesson).color }, el('h3', {}, f.name), hide ? el('button', { class: 'btn sm', type: 'button', onclick: e => e.currentTarget.replaceWith(formEl(f.code, f.name)) }, tr('Compare')) : formEl(f.code, f.name), el('p', {}, el('span', { html: md(f.note) + ' ' }), link('#' + f.lesson + '/s-' + f.sec, tr('Lesson: {0}', lessonById(f.lesson).title))))));
   };
-  const tb = el('button', { class: 'btn sm quiet', type: 'button', 'aria-pressed': 'false', onclick: () => { hide = !hide; tb.textContent = hide ? 'Show everything again' : 'Hide them'; tb.setAttribute('aria-pressed', String(hide)); draw(); tb.focus({ preventScroll: true }); } }, 'Hide them');
+  const tb = el('button', { class: 'btn sm quiet', type: 'button', 'aria-pressed': 'false', onclick: () => { hide = !hide; tb.textContent = hide ? tr('Show everything again') : tr('Hide them'); tb.setAttribute('aria-pressed', String(hide)); draw(); tb.focus({ preventScroll: true }); } }, tr('Hide them'));
   list.append(...btns); draw();
-  main.replaceChildren(el('div', { class: 'page' }, el('h1', { class: 'pgt' }, FORMS), el('p', { class: 'pgl' }, 'The same idea in each of its forms. Hide them, sketch each one on paper, and compare.'), el('div', { class: 'ros' }, list, out)));
+  main.replaceChildren(el('div', { class: 'page' }, el('h1', { class: 'pgt' }, FORMS), el('p', { class: 'pgl' }, tr('The same idea in each of its forms. Hide them, sketch each one on paper, and compare.')), el('div', { class: 'ros' }, list, out)));
 }
 
 /* ---------- review ---------- */
 const met = l => !!S.learn[l.id] || !!S.done[l.id];
-const quizNote = (q, ok, sure, helped) => { if (!q.rid) return ''; if (q.ahead) return 'You have not had this lesson yet, so the question does not enter the review.'; gradeQuiz(q.rid, ok, sure, helped); return `This question comes back ${inDays(dueOf(q.rid) - today())}.`; };
+const quizNote = (q, ok, sure, helped) => { if (!q.rid) return ''; if (q.ahead) return tr('You have not had this lesson yet, so the question does not enter the review.'); gradeQuiz(q.rid, ok, sure, helped); return tr('This question comes back {0}.', inDays(dueOf(q.rid) - today())); };
 /* After several misses on different days: more of the same does not help */
-const restNote = it => el('div', { class: 'trap', role: 'status' }, el('p', {}, el('b', {}, 'This one keeps slipping away. '), 'Asking again will not repair it, so it rests for a while. Read ', visitLink(it, `“${it.secName}”`, 'to'), ' once more, slowly, and say the reason in your own words.'));
+const restNote = it => el('div', { class: 'trap', role: 'status' }, el('p', {}, el('b', {}, tr('This one keeps slipping away. ')), tr('Asking again will not repair it, so it rests for a while. Read '), visitLink(it, `“${it.secName}”`, 'to'), tr(' once more, slowly, and say the reason in your own words.')));
 let reviewedElsewhere = () => {};
 function pageReview(arg, id) {
   /* back from a look into a lesson: the card is as you left it, with what you had written */
   const back = parkedReview && parkedReview.day === today() && (!byLink || !arg && parkedReview.mode === 'today' || wayBack && wayBack.hash === location.hash) ? parkedReview : null; parkedReview = null; if (back) return back.open();
-  const area = el('div'), pills = el('div', { class: 'filters', role: 'group', 'aria-label': 'What to review' });
+  const area = el('div'), pills = el('div', { class: 'filters', role: 'group', 'aria-label': tr('What to review') });
   let mode = '', queue = [], good = 0, again = 0, spared = 0, carry = ''; const tries = new Map();
   const weak = () => studied().filter(i => { const c = S.cards[i.id]; return !resting(c) && (!c.ivl || c.miss > 0 && strength(c) < .97 || strength(c) < .88); }).sort((a, b) => strength(S.cards[a.id]) - strength(S.cards[b.id])).slice(0, 20);
   const pools = { today: () => portion().items, weak: () => mix(weak()), all: () => mix(shuffle(studied())) };
   let offered = null;                                      // the choices do not change under the finger during a sitting
   const start = m => { offered = null; mode = m; good = again = spared = 0; queue = pools[m] ? pools[m]() : mix(shuffle(itemsOf(m).filter(i => !cantDo(i.quiz)))); drawPills(); draw(); };
   const drawPills = () => {
-    const sel = el('select', { class: 'inp', 'aria-label': 'Review one lesson', onchange: e => { if (e.target.value) start(e.target.value); } }, el('option', { value: '' }, 'One lesson…'), LESSONS.map(l => el('option', { value: l.id }, l.title)));
+    const sel = el('select', { class: 'inp', 'aria-label': tr('Review one lesson'), onchange: e => { if (e.target.value) start(e.target.value); } }, el('option', { value: '' }, tr('One lesson…')), LESSONS.map(l => el('option', { value: l.id }, l.title)));
     sel.value = lessonById(mode) ? mode : '';
-    pills.replaceChildren(...[['today', 'Today', portion().items.length], ['weak', 'Weak spots', weak().length], ['all', 'Everything studied', studied().length]].filter(([k, , n], i, a) => offered ? offered.includes(k) || k === mode : k === mode || !i || n && n !== a[i - 1][2] && n !== a[0][2]).map(([k, t, n], i, a) => { if (!i) offered = a.map(x => x[0]); return [k, `${t} (${n})`]; }).map(([k, n]) => el('button', { class: 'pill', type: 'button', 'aria-pressed': String(k === mode), onclick: () => start(k) }, n)), sel);
+    pills.replaceChildren(...[['today', tr('Today'), portion().items.length], ['weak', tr('Weak spots'), weak().length], ['all', tr('Everything studied'), studied().length]].filter(([k, , n], i, a) => offered ? offered.includes(k) || k === mode : k === mode || !i || n && n !== a[i - 1][2] && n !== a[0][2]).map(([k, t, n], i, a) => { if (!i) offered = a.map(x => x[0]); return [k, `${t} (${n})`]; }).map(([k, n]) => el('button', { class: 'pill', type: 'button', 'aria-pressed': String(k === mode), onclick: () => start(k) }, n)), sel);
   };
   const finished = () => {
     const up = studied().map(i => dueOf(i.id)).filter(d => d > today()).sort((a, b) => a - b), p = portion(), n = good + again, nx = nextStep();
     const first = up.length ? up.filter(d => d === up[0]).length : 0;
-    const more = p.waiting && !p.items.length ? el('button', { class: 'btn', type: 'button', onclick: () => { queue = mix(dueItems().slice(0, 10)); draw(); } }, 'Ten more now') : null;
-    area.replaceChildren(el('div', { class: 'fin' }, n ? el('p', { class: 'big', tabindex: -1 }, mode === 'today' ? 'Done for today' : 'Done') : '',
-      el('p', {}, n ? `${good} recalled${again ? `, ${again} missed on the way` : ''}.${spared ? ` ${spared === 1 ? 'One more' : spared + ' more'} on the same ideas can wait: your answers covered them.` : ''}` : studied().length ? 'Nothing is due right now.' : 'Nothing to review yet. Finish the quiz of a lesson, or mark it as done, and its ideas come here from the next day.', up.length ? ` ${first === 1 ? 'The next one comes' : `The next ${first} come`} back ${inDays(up[0] - today())}.` : '', p.waiting && !p.items.length ? ` ${p.waiting} more can wait until tomorrow.` : ''), behind(p) ? el('p', { class: 'small' }, BEHIND) : null,
-      el('div', { class: 'row' }, nx ? link(nx.href, nx.text, 'btn primary') : null, more, aiTools('more'), nx ? null : link('#test', 'Test yourself', 'btn'))));
+    const more = p.waiting && !p.items.length ? el('button', { class: 'btn', type: 'button', onclick: () => { queue = mix(dueItems().slice(0, 10)); draw(); } }, tr('Ten more now')) : null;
+    area.replaceChildren(el('div', { class: 'fin' }, n ? el('p', { class: 'big', tabindex: -1 }, mode === 'today' ? tr('Done for today') : tr('Done')) : '',
+      el('p', {}, n ? (again ? tr('{0} recalled, {1} missed on the way.', good, again) : tr('{0} recalled.', good)) + (spared ? ' ' + (spared === 1 ? tr('One more on the same ideas can wait: your answers covered them.') : tr('{0} more on the same ideas can wait: your answers covered them.', spared)) : '') : studied().length ? tr('Nothing is due right now.') : tr('Nothing to review yet. Finish the quiz of a lesson, or mark it as done, and its ideas come here from the next day.'), up.length ? ' ' + (first === 1 ? tr('The next one comes back {0}.', inDays(up[0] - today())) : tr('The next {0} come back {1}.', first, inDays(up[0] - today()))) : '', p.waiting && !p.items.length ? ' ' + tr('{0} more can wait until tomorrow.', p.waiting) : ''), behind(p) ? el('p', { class: 'small' }, BEHIND) : null,
+      el('div', { class: 'row' }, nx ? link(nx.href, nx.text, 'btn primary') : null, more, aiTools('more'), nx ? null : link('#test', tr('Test yourself'), 'btn'))));
   };
   /* the new card stands at the top if it does not fit below */
   const toCard = () => { const r = area.getBoundingClientRect(); if (r.top < covered() || r.bottom > innerHeight) area.firstChild.scrollIntoView(); };
   const draw = () => {
     AI.cardDone(); if (!queue.length) return finished();
     const it = queue[0], st = stateOf(it.id), bot = el('div', { class: 'bot' }), mid = el('div', { class: 'mid' });
-    const source = () => visitLink(it, `Explained in ${it.lesson.title}, “${it.secName}”`, 'src');   // only after the answer: which idea applies is part of the question
-    const card = el('article', { class: 'fc', style: '--lane:' + laneOf(it.lesson.id).color }, el('div', { class: 'top' }, el('span', {}, lessonById(mode) ? it.lesson.title : titleOf(it)), el('span', { class: 'left', style: 'margin-left:auto;flex:none' }, `${queue.length} left`)));
+    const source = () => visitLink(it, tr('Explained in {0}, “{1}”', it.lesson.title, it.secName), 'src');   // only after the answer: which idea applies is part of the question
+    const card = el('article', { class: 'fc', style: '--lane:' + laneOf(it.lesson.id).color }, el('div', { class: 'top' }, el('span', {}, lessonById(mode) ? it.lesson.title : titleOf(it)), el('span', { class: 'left', style: 'margin-left:auto;flex:none' }, tr('{0} left', queue.length))));
     let told = ''; const foot = el('p', { class: 'small muted', style: 'margin-top:14px', role: 'status' }), next = () => { if (told) carry = told; queue.shift(); drawPills(); draw(); const b = $('.fc .q, .fc .bot .btn, .fin .big, .fin .btn', area); if (b) b.focus({ preventScroll: true }); toCard(); };
     /* What is missed comes back in the same sitting, but not for ever: after a few misses a night's sleep does more */
-    const misses = tries.get(it.id) || 0, rest = misses >= (it.kind === 'explain' ? 1 : 2), soon = rest ? 'tomorrow' : 'in a few minutes';
+    const misses = tries.get(it.id) || 0, rest = misses >= (it.kind === 'explain' ? 1 : 2), soon = rest ? tr('tomorrow') : tr('in a few minutes');
     const settle = g => { const c = grade(it.id, g); if (g) good++; else { again++; tries.set(it.id, misses + 1); if (c.rest) return c; if (rest) { c.due = today() + 1; save(); refreshCounts(); } else queue.splice(Math.min(4, queue.length), 0, it); } tell(); return c; };
     /* A right answer can cover other questions on the same idea. They leave at once, and the card says so: three numbers that disagree cost trust */
     let off = 0; const tell = () => {
-      if (mode === 'today') { const all = queue.length; queue = queue.filter((i, k) => !k || dueOf(i.id) <= today()); off = all - queue.length; if (off) { spared += off; told = foot.textContent = `${off === 1 ? 'One other question' : off + ' other questions'} on the same idea can wait too: you knew it.`; } }
-      drawPills(); $('.left', card).textContent = (queue.length > 1 ? `${queue.length - 1} left` : 'The last one') + (off ? `, ${off} more can wait` : '');
+      if (mode === 'today') { const all = queue.length; queue = queue.filter((i, k) => !k || dueOf(i.id) <= today()); off = all - queue.length; if (off) { spared += off; told = foot.textContent = off === 1 ? tr('One other question on the same idea can wait too: you knew it.') : tr('{0} other questions on the same idea can wait too: you knew it.', off); } }
+      drawPills(); $('.left', card).textContent = (queue.length > 1 ? tr('{0} left', queue.length - 1) : tr('The last one')) + (off ? ', ' + tr('{0} more can wait', off) : '');
     };
     let judged;                                             // what the AI said about the first written answer: the grade to start from
     const grades = () => {
-      bot.replaceChildren(...['Missed', 'Hard', 'Good', 'Easy'].map((n, g) => el('button', { class: 'btn grade', type: 'button', onclick: () => { const c = settle(g); if (!c.rest) return next(); mid.append(restNote(it)); bot.replaceChildren(el('button', { class: 'btn primary', type: 'button', onclick: next }, 'Next')); $('button', bot).focus({ preventScroll: true }); } }, n, el('small', {}, g ? inDays(returns(it.id, plan(st, g).due) - today()) : soon))));
+      bot.replaceChildren(...[tr('Missed'), tr('Hard'), tr('Good'), tr('Easy')].map((n, g) => el('button', { class: 'btn grade', type: 'button', onclick: () => { const c = settle(g); if (!c.rest) return next(); mid.append(restNote(it)); bot.replaceChildren(el('button', { class: 'btn primary', type: 'button', onclick: next }, tr('Next'))); $('button', bot).focus({ preventScroll: true }); } }, n, el('small', {}, g ? inDays(returns(it.id, plan(st, g).due) - today()) : soon))));
       $$('button', bot)[judged ?? 2].focus({ preventScroll: true });
     };
-    const show = () => { mid.append(el('div', { class: 'aa' }, answerEl(it), source(), noteEl(() => ({ id: it.id, q: it.q, l: it.lesson.id, s: it.sec.slice(2) }), 'Something wrong with this card?'))); grades(); };
-    let hint = 'Say the answer aloud first.' + (matchMedia('(any-hover:hover)').matches ? ' Keys: Space shows the answer, 1 to 4 grade it.' : '');
+    const show = () => { mid.append(el('div', { class: 'aa' }, answerEl(it), source(), noteEl(() => ({ id: it.id, q: it.q, l: it.lesson.id, s: it.sec.slice(2) }), tr('Something wrong with this card?')))); grades(); };
+    let hint = tr('Say the answer aloud first.') + (matchMedia('(any-hover:hover)').matches ? ' ' + tr('Keys: Space shows the answer, 1 to 4 grade it.') : '');
     if (it.kind === 'quiz') {
-      hint = 'The answer decides when the question comes back.';
-      mid.append(el('div', { class: 'in-q' }, questionEl({ ...it.quiz, rid: it.id }, (ok, sure, helped) => { countSure(ok && !helped, sure); const c = settle(gradeOf(ok, sure, helped)); told = ''; bot.replaceChildren(el('button', { class: 'btn primary', type: 'button', onclick: next }, 'Next'), el('span', { class: 'small muted' }, ok || c.rest ? `Comes back ${inDays(dueOf(it.id) - today())}.` : `Comes back ${soon}.`), source()); if (c.rest) mid.append(restNote(it)); $('button', bot).focus({ preventScroll: true }); }, { sure: S.set.sure })));
+      hint = tr('The answer decides when the question comes back.');
+      mid.append(el('div', { class: 'in-q' }, questionEl({ ...it.quiz, rid: it.id }, (ok, sure, helped) => { countSure(ok && !helped, sure); const c = settle(gradeOf(ok, sure, helped)); told = ''; bot.replaceChildren(el('button', { class: 'btn primary', type: 'button', onclick: next }, tr('Next')), el('span', { class: 'small muted' }, ok || c.rest ? tr('Comes back {0}.', inDays(dueOf(it.id) - today())) : tr('Comes back {0}.', soon)), source()); if (c.rest) mid.append(restNote(it)); $('button', bot).focus({ preventScroll: true }); }, { sure: S.set.sure })));
     } else {
       card.append(el('div', { class: 'qq', style: it.kind === 'card' ? null : 'flex:none', html: md(it.q) }));
-      if (it.kind === 'real') mid.append(el('p', { class: 'cue' }, 'A situation from real life. Decide what you would do before you look.'));
-      if (it.kind === 'code') mid.append(el('p', { class: 'cue' }, 'Picture the shape of it first. Exact names do not matter.'));
+      if (it.kind === 'real') mid.append(el('p', { class: 'cue' }, tr('A situation from real life. Decide what you would do before you look.')));
+      if (it.kind === 'code') mid.append(el('p', { class: 'cue' }, tr('Picture the shape of it first. Exact names do not matter.')));
       if (it.kind === 'lab') {
-        const holder = el('div', { class: 'lab-in' }), b = el('button', { class: 'btn', type: 'button', onclick: () => { b.parentNode.remove(); holder.append(labEl(it.lab, {}, 'h2')); } }, 'Open the simulation here');
-        mid.append(el('div', { class: 'pad' }, b), holder); hint = 'Commit to an answer, try it in the simulation, then compare.';
+        const holder = el('div', { class: 'lab-in' }), b = el('button', { class: 'btn', type: 'button', onclick: () => { b.parentNode.remove(); holder.append(labEl(it.lab, {}, 'h2')); } }, tr('Open the simulation here'));
+        mid.append(el('div', { class: 'pad' }, b), holder); hint = tr('Commit to an answer, try it in the simulation, then compare.');
       }
       if (it.kind === 'explain') {
-        hint = 'Tick only what you really said. The points you cover decide when it comes back.';
-        const notes = draftOf(it.id, el('textarea', { class: 'inp', 'aria-label': 'Your notes', placeholder: 'Say it aloud as if you were explaining it to a friend, or write a few lines here.' })), check = aiTools('notes', it.ex, notes); mid.append(el('div', { class: 'pad' }, notes));
+        hint = tr('Tick only what you really said. The points you cover decide when it comes back.');
+        const notes = draftOf(it.id, el('textarea', { class: 'inp', 'aria-label': tr('Your notes'), placeholder: tr('Say it aloud as if you were explaining it to a friend, or write a few lines here.') })), check = aiTools('notes', it.ex, notes); mid.append(el('div', { class: 'pad' }, notes));
         bot.append(el('button', { class: 'btn primary', type: 'button', onclick: () => {
           const x = it.ex, info = el('span', { class: 'small muted', role: 'status' });
           const lvl = () => { const f = $$('input:checked', rub).length / x.points.length; return f > .99 ? 3 : f >= .6 ? 2 : f >= .3 ? 1 : 0; };
-          const upd = () => { const g = lvl(); info.textContent = `Comes back ${g ? inDays(returns(it.id, plan(st, g).due) - today()) : soon}.`; };
+          const upd = () => { const g = lvl(); info.textContent = tr('Comes back {0}.', g ? inDays(returns(it.id, plan(st, g).due) - today()) : soon); };
           const rub = el('ul', { class: 'rubric' }, x.points.map(p => el('li', {}, el('label', {}, el('input', { type: 'checkbox', onchange: upd }), el('span', { html: md(p) })))));
-          const h = el('h2', { tabindex: -1 }, 'Tick what you covered'); mid.append(el('div', { class: 'aa' }, h, rub, el('p', {}, info), el('h2', {}, 'One way to explain it'), el('p', { html: md(x.answer) }), source()));
-          bot.replaceChildren(el('button', { class: 'btn primary', type: 'button', onclick: () => { notes.used(); S.explain[x.id] = $$('input:checked', rub).length / x.points.length; settle(lvl()); next(); } }, 'Next')); upd(); h.focus({ preventScroll: true });
-        } }, 'Compare')); if (check) bot.append(check);
-      } else bot.append(...[el('button', { class: 'btn primary', type: 'button', onclick: show }, 'Show answer'), it.kind === 'card' || it.kind === 'real' ? aiTools('card', it, mid, v => { if (v === 'off') judged = undefined; else judged ??= { bad: 0, warn: 1, good: 2 }[v]; }) : null].filter(Boolean));
+          const h = el('h2', { tabindex: -1 }, tr('Tick what you covered')); mid.append(el('div', { class: 'aa' }, h, rub, el('p', {}, info), el('h2', {}, tr('One way to explain it')), el('p', { html: md(x.answer) }), source()));
+          bot.replaceChildren(el('button', { class: 'btn primary', type: 'button', onclick: () => { notes.used(); S.explain[x.id] = $$('input:checked', rub).length / x.points.length; settle(lvl()); next(); } }, tr('Next'))); upd(); h.focus({ preventScroll: true });
+        } }, tr('Compare'))); if (check) bot.append(check);
+      } else bot.append(...[el('button', { class: 'btn primary', type: 'button', onclick: show }, tr('Show answer')), it.kind === 'card' || it.kind === 'real' ? aiTools('card', it, mid, v => { if (v === 'off') judged = undefined; else judged ??= { bad: 0, warn: 1, good: 2 }[v]; }) : null].filter(Boolean));
     }
     card.append(mid, bot);
     foot.textContent = carry || hint; carry = ''; area.replaceChildren(card, foot);
   };
   const key = e => { if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || pal.open || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.closest('.lab')) return; const gs = $$('.grade', area); if (gs.length && /^[1-4]$/.test(e.key)) { e.preventDefault(); gs[+e.key - 1].click(); } else if (e.key === ' ' && !gs.length && !e.target.closest('button,a,summary,[role=button]')) { const b = $('.fc .bot .btn', area); if (b) { e.preventDefault(); b.click(); } } };
   addEventListener('keydown', key);
-  const page = el('div', { class: 'page' }, el('h1', { class: 'pgt' }, 'Review'), pills, area);
+  const page = el('div', { class: 'page' }, el('h1', { class: 'pgt' }, tr('Review')), pills, area);
   const leave = () => { removeEventListener('keydown', key); parkedReview = queue.length ? { day: today(), mode, open: () => { main.replaceChildren(page); addEventListener('keydown', key); onLeave(leave); drawPills(); } } : null; };
   onLeave(leave); main.replaceChildren(page);
   /* the same review was done in another tab: what is no longer due leaves this one too */
@@ -280,17 +280,17 @@ function pageReview(arg, id) {
 let studiedOnly = true;
 const studiedToggle = onchange => {
   const inp = el('input', { type: 'checkbox', checked: studiedOnly, onchange: e => { studiedOnly = e.target.checked; parkedQuiz = null; parkedExplain = null; onchange(); } });
-  return { wrap: el('label', { class: 'chk' }, inp, 'Only lessons I’ve done'), set(v) { studiedOnly = v; inp.checked = v; } };
+  return { wrap: el('label', { class: 'chk' }, inp, tr('Only lessons I’ve done')), set(v) { studiedOnly = v; inp.checked = v; } };
 };
 function pageTest(tab, id) {
-  const area = el('div'), tabs = [['quiz', 'Mixed quiz'], EXPLAIN.length && ['explain', 'Explain it yourself'], CASES.length && ['cases', 'Cases'], EXAMS.length && ['exam', EXAMS.length > 1 ? 'Practice exams' : 'Practice exam']].filter(Boolean); const views = { quiz: mixedQuiz, explain: explainIt, cases: caseStudies, exam: practiceExam }; if (!tabs.some(t => t[0] === tab)) tab = 'quiz';
+  const area = el('div'), tabs = [['quiz', tr('Mixed quiz')], EXPLAIN.length && ['explain', tr('Explain it yourself')], CASES.length && ['cases', tr('Cases')], EXAMS.length && ['exam', EXAMS.length > 1 ? tr('Practice exams') : tr('Practice exam')]].filter(Boolean); const views = { quiz: mixedQuiz, explain: explainIt, cases: caseStudies, exam: practiceExam }; if (!tabs.some(t => t[0] === tab)) tab = 'quiz';
   const show = t => { if (parkQuiz) parkQuiz(); history.replaceState(null, '', '#test/' + t); area.replaceChildren(); views[t](area); };
-  main.replaceChildren(el('div', { class: 'page' }, el('h1', { class: 'pgt' }, 'Test yourself'), el('p', { class: 'pgl' }, 'Find out what you really understand. Recognising which idea applies is part of the exercise.'),
-    el('div', { style: 'margin-bottom:28px' }, segEl(tabs, tab, show, 'Kind of practice')), area));
+  main.replaceChildren(el('div', { class: 'page' }, el('h1', { class: 'pgt' }, tr('Test yourself')), el('p', { class: 'pgl' }, tr('Find out what you really understand. Recognising which idea applies is part of the exercise.')),
+    el('div', { style: 'margin-bottom:28px' }, segEl(tabs, tab, show, tr('Kind of practice'))), area));
   views[tab](area, id);
 }
 /* a case that needs lessons not yet studied says which, until they are done */
-const needsFor = c => { const l = [...new Set(c.ideas.map(i => i[0]))].filter(i => !S.done[i]).map(lessonById); return l.length && l.length < LESSONS.length ? el('span', { class: 'small muted' }, ' Before it: ', l.flatMap((x, i) => [i ? ', ' : '', link('#' + x.id, x.title)]), '.') : null; };
+const needsFor = c => { const l = [...new Set(c.ideas.map(i => i[0]))].filter(i => !S.done[i]).map(lessonById); return l.length && l.length < LESSONS.length ? el('span', { class: 'small muted' }, tr(' Before it: '), l.flatMap((x, i) => [i ? ', ' : '', link('#' + x.id, x.title)]), '.') : null; };
 const CASE_OPEN = new Map();                                // a case that was begun stays as it was, for this visit
 /* A situation, then a few decisions that follow from each other. Earlier answers stay on the page. */
 function caseStudies(area, id) {
@@ -302,66 +302,66 @@ function caseStudies(area, id) {
       if (!shown.length) {
         const nx = nextLesson();
         listBox.replaceChildren(el('div', { class: 'fin' },
-          el('p', {}, 'No case has all of its lessons done yet. Finish its lessons first, or turn off “Only lessons I’ve done” to preview upcoming cases.'),
+          el('p', {}, tr('No case has all of its lessons done yet. Finish its lessons first, or turn off “Only lessons I’ve done” to preview upcoming cases.')),
           el('div', { class: 'row' },
-            nx ? link('#' + nx.id, 'Start: ' + nx.title, 'btn primary') : null,
-            el('button', { class: 'btn', type: 'button', onclick: () => { only.set(false); drawList(); } }, 'Show all cases'))));
+            nx ? link('#' + nx.id, tr('Start: {0}', nx.title), 'btn primary') : null,
+            el('button', { class: 'btn', type: 'button', onclick: () => { only.set(false); drawList(); } }, tr('Show all cases')))));
         return;
       }
-      listBox.replaceChildren(el('dl', { class: 'gl' }, shown.map(x => el('div', {}, el('dt', {}, link('#test/cases/' + x.id, x.title)), el('dd', {}, el('span', { html: md(x.short) }), needsFor(x), CASE_OPEN.has(x.id) || begun('case:' + x.id).get() ? el('b', {}, ' Begun: go on.') : null, S.cases[x.id] != null ? el('b', {}, ` Best result: ${S.cases[x.id]}%.`) : null)))));
+      listBox.replaceChildren(el('dl', { class: 'gl' }, shown.map(x => el('div', {}, el('dt', {}, link('#test/cases/' + x.id, x.title)), el('dd', {}, el('span', { html: md(x.short) }), needsFor(x), CASE_OPEN.has(x.id) || begun('case:' + x.id).get() ? el('b', {}, tr(' Begun: go on.')) : null, S.cases[x.id] != null ? el('b', {}, ' ' + tr('Best result: {0}%.', S.cases[x.id])) : null)))));
     };
     const only = studiedToggle(drawList);
     area.replaceChildren(el('div', { class: 'row', style: 'margin-bottom:16px' }, only.wrap), listBox);
     return drawList();
   }
   const kept = CASE_OPEN.get(id); if (kept) return area.replaceChildren(kept);
-  const mem = begun('case:' + id), was = mem.get(); let right = was ? was.right : 0; const box = el('div', { class: 'lesson case' }, el('p', { class: 'small' }, link('#test/cases', 'All cases')), el('h2', { html: md(c.title) }), c.story.map(renderBlock));
+  const mem = begun('case:' + id), was = mem.get(); let right = was ? was.right : 0; const box = el('div', { class: 'lesson case' }, el('p', { class: 'small' }, link('#test/cases', tr('All cases'))), el('h2', { html: md(c.title) }), c.story.map(renderBlock));
   const step = k => {
     if (k >= c.steps.length) {
       mem.set(null);
       const pct = Math.round(right / c.steps.length * 100), counts = caseCounts(c) || passed(c); if (counts) { S.cases[c.id] = Math.max(pct, S.cases[c.id] || 0); S.tried[c.id] = today(); save(); }
-      box.append(el('p', { class: 'q', tabindex: -1 }, el('b', {}, `${right} of ${c.steps.length} right.`), passed(c) ? ' Solved.' : ''), el('div', { class: 'key', html: `<p>${md(c.wrap)}</p>` }), el('p', { class: 'small' }, 'The ideas behind it: ', c.ideas.flatMap(([l, s], i) => [i ? ', ' : '', el('a', { class: 'to', href: `#${l}/s-${s}` }, secName(lessonById(l), s))]), '.'),
-        passed(c) ? '' : el('p', {}, counts ? 'Not solved yet: that takes 60%. Reread the sections of the steps you missed. ' : 'You have just seen the answers, so this time does not count. ', `The case is worth another try ${inDays(S.tried[c.id] + AGAIN - today())}.`),
-        el('div', { class: 'row' }, ...(s => s ? [link(s.href, s.text, 'btn primary')] : [link('#home', passed(c) ? 'Finish' : 'Home', 'btn primary')])(nextStep()), el('button', { class: 'btn quiet', type: 'button', onclick: () => { CASE_OPEN.delete(id); mem.set(null); caseStudies(area, id); scrollTo(0, 0); } }, 'Answer it again')));
+      box.append(el('p', { class: 'q', tabindex: -1 }, el('b', {}, tr('{0} of {1} right.', right, c.steps.length)), passed(c) ? ' ' + tr('Solved.') : ''), el('div', { class: 'key', html: `<p>${md(c.wrap)}</p>` }), el('p', { class: 'small' }, tr('The ideas behind it: '), c.ideas.flatMap(([l, s], i) => [i ? ', ' : '', el('a', { class: 'to', href: `#${l}/s-${s}` }, secName(lessonById(l), s))]), '.'),
+        passed(c) ? '' : el('p', {}, counts ? tr('Not solved yet: that takes 60%. Reread the sections of the steps you missed. ') : tr('You have just seen the answers, so this time does not count. '), tr('The case is worth another try {0}.', inDays(S.tried[c.id] + AGAIN - today()))),
+        el('div', { class: 'row' }, ...(s => s ? [link(s.href, s.text, 'btn primary')] : [link('#home', passed(c) ? tr('Finish') : tr('Home'), 'btn primary')])(nextStep()), el('button', { class: 'btn quiet', type: 'button', onclick: () => { CASE_OPEN.delete(id); mem.set(null); caseStudies(area, id); scrollTo(0, 0); } }, tr('Answer it again'))));
       return;
     }
     const foot = el('div', { class: 'row', style: 'margin-top:16px' });
-    box.append(el('div', { class: 'ask' }, el('div', { class: 'tag' }, `Step ${k + 1} of ${c.steps.length}`), questionEl(c.steps[k].make != null ? { ...c.steps[k], mid: `c:${c.id}:${k}` } : c.steps[k], ok => { const at = c.steps[k].at; if (ok) right++; else if (at && lessonById(at[0])) flag(lessonById(at[0]), at[1]); countDay(); save(); mem.set({ k: k + 1, right }); const b = el('button', { class: 'btn primary', type: 'button', onclick: () => { b.remove(); step(k + 1); const x = [...$$('.q', box)].pop(); x.tabIndex = -1; x.focus({ preventScroll: true }); x.scrollIntoView({ block: 'nearest' }); } }, k + 1 < c.steps.length ? 'Go on' : 'What to take from it'); foot.append(b); b.focus({ preventScroll: true }); }), foot));
+    box.append(el('div', { class: 'ask' }, el('div', { class: 'tag' }, tr('Step {0} of {1}', k + 1, c.steps.length)), questionEl(c.steps[k].make != null ? { ...c.steps[k], mid: `c:${c.id}:${k}` } : c.steps[k], ok => { const at = c.steps[k].at; if (ok) right++; else if (at && lessonById(at[0])) flag(lessonById(at[0]), at[1]); countDay(); save(); mem.set({ k: k + 1, right }); const b = el('button', { class: 'btn primary', type: 'button', onclick: () => { b.remove(); step(k + 1); const x = [...$$('.q', box)].pop(); x.tabIndex = -1; x.focus({ preventScroll: true }); x.scrollIntoView({ block: 'nearest' }); } }, k + 1 < c.steps.length ? tr('Go on') : tr('What to take from it')); foot.append(b); b.focus({ preventScroll: true }); }), foot));
   };
-  if (was) box.append(el('p', { class: 'muted' }, `You had answered ${was.k} of ${c.steps.length} steps, ${was.right} right.`)); CASE_OPEN.set(id, box); area.replaceChildren(box); step(was ? was.k : 0);
+  if (was) box.append(el('p', { class: 'muted' }, tr('You had answered {0} of {1} steps, {2} right.', was.k, c.steps.length, was.right))); CASE_OPEN.set(id, box); area.replaceChildren(box); step(was ? was.k : 0);
 }
 /* An exam as it will be: all tasks at once, a clock, no help and no answers until it is handed in. Then the learner gives the points, one by one, with the solution beside
    their own text. What lost more than half of its points comes back in the review tomorrow */
 function practiceExam(area, id) {
-  const x = EXAMS.find(e => e.id === id) || (EXAMS.length === 1 ? EXAMS[0] : null), tidy = n => +n.toFixed(6), sumOf = e => tidy(e.tasks.reduce((a, t) => a + t.pts, 0)), best = e => S.exams[e.id] != null ? el('b', {}, ` Best result: ${S.exams[e.id]}%.`) : null;
-  if (!x) return area.replaceChildren(el('dl', { class: 'gl' }, EXAMS.map(e => el('div', {}, el('dt', {}, link('#test/exam/' + e.id, e.title)), el('dd', {}, `${plural(e.tasks.length, 'task')}, ${sumOf(e)} points, ${e.mins} minutes.`, best(e))))));
+  const x = EXAMS.find(e => e.id === id) || (EXAMS.length === 1 ? EXAMS[0] : null), tidy = n => +n.toFixed(6), sumOf = e => tidy(e.tasks.reduce((a, t) => a + t.pts, 0)), best = e => S.exams[e.id] != null ? el('b', {}, ' ' + tr('Best result: {0}%.', S.exams[e.id])) : null;
+  if (!x) return area.replaceChildren(el('dl', { class: 'gl' }, EXAMS.map(e => el('div', {}, el('dt', {}, link('#test/exam/' + e.id, e.title)), el('dd', {}, tr('{0}, {1}, {2}.', plural(e.tasks.length, 'task'), plural(sumOf(e), 'point'), plural(e.mins, 'minute')), best(e))))));
   const mem = begun('exam:' + x.id), box = el('div', { class: 'lesson paper-ex' }), top = sumOf(x), head = t => el('h2', { tabindex: -1 }, t), show = (...k) => { box.replaceChildren(...k); const h = $('h2', box); if (h && box.isConnected) { h.focus({ preventScroll: true }); if (box.getBoundingClientRect().top < covered()) box.scrollIntoView(); } };
   const missing = [...new Set(x.tasks.flatMap(t => t.at.map(a => a[0])))].filter(l => !S.done[l]).map(lessonById);
-  const intro = () => show(head(x.title), el('p', {}, `${plural(x.tasks.length, 'task')}, ${top} points, ${x.mins} minutes.`, best(x)), x.note ? el('p', { html: md(x.note) }) : '', el('p', {}, 'Work as on the day: in one sitting, without the lessons. You see the solutions after you hand in, and give yourself the points.'),
-    missing.length ? el('p', { class: 'small muted' }, 'It also asks about lessons you have not finished: ', missing.flatMap((l, i) => [i ? ', ' : '', link('#' + l.id, l.title)]), '. It tells you more once they are done.') : '', el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'button', onclick: () => { const at = Date.now(); mem.set({ at }); sit(at); } }, 'Start the exam')));
-  const task = (t, i, ...more) => el('section', { class: 'task' }, el('h3', {}, `Task ${i + 1}`, el('span', { class: 'mins' }, plural(t.pts, 'point'))), (t.story || []).map(renderBlock), el('div', { class: 'q', html: md(t.q) }), t.code ? codeEl(t.code, '', t.prose) : '', ...more);
-  const field = (t, i) => draftOf(`x:${x.id}:${i}`, el('textarea', { class: 'inp', rows: t.rows || 6, maxlength: 8000, 'aria-label': `Your answer to task ${i + 1}`, placeholder: 'Write here, or on paper.' }));
+  const intro = () => show(head(x.title), el('p', {}, tr('{0}, {1}, {2}.', plural(x.tasks.length, 'task'), plural(top, 'point'), plural(x.mins, 'minute')), best(x)), x.note ? el('p', { html: md(x.note) }) : '', el('p', {}, tr('Work as on the day: in one sitting, without the lessons. You see the solutions after you hand in, and give yourself the points.')),
+    missing.length ? el('p', { class: 'small muted' }, tr('It also asks about lessons you have not finished: '), missing.flatMap((l, i) => [i ? ', ' : '', link('#' + l.id, l.title)]), tr('. It tells you more once they are done.')) : '', el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'button', onclick: () => { const at = Date.now(); mem.set({ at }); sit(at); } }, tr('Start the exam'))));
+  const task = (t, i, ...more) => el('section', { class: 'task' }, el('h3', {}, tr('Task {0}', i + 1), el('span', { class: 'mins' }, plural(t.pts, 'point'))), (t.story || []).map(renderBlock), el('div', { class: 'q', html: md(t.q) }), t.code ? codeEl(t.code, '', t.prose) : '', ...more);
+  const field = (t, i) => draftOf(`x:${x.id}:${i}`, el('textarea', { class: 'inp', rows: t.rows || 6, maxlength: 8000, 'aria-label': tr('Your answer to task {0}', i + 1), placeholder: tr('Write here, or on paper.') }));
   const sit = at => {      // the browser may keep nothing: what a step needs comes with the call
-    const end = at + x.mins * 6e4, clock = el('b', {}), tick = () => { const m = Math.ceil((end - Date.now()) / 6e4); clock.textContent = m > 0 ? `${plural(m, 'minute')} left` : 'The time is up. Hand in what you have.'; };
+    const end = at + x.mins * 6e4, clock = el('b', {}), tick = () => { const m = Math.ceil((end - Date.now()) / 6e4); clock.textContent = m > 0 ? tr('{0} left', plural(m, 'minute')) : tr('The time is up. Hand in what you have.'); };
     tick(); const every = setInterval(tick, 5000), stop = () => clearInterval(every); onLeave(stop); const fields = x.tasks.map(field);
-    show(head(x.title), el('p', { class: 'clock' }, clock), ...x.tasks.map((t, i) => task(t, i, fields[i])), el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'button', onclick: () => { stop(); const over = Math.max(0, Math.round((Date.now() - end) / 6e4)); mem.set({ at, over, done: true }); mark(fields, over); } }, 'Hand in'), el('button', { class: 'btn quiet', type: 'button', onclick: () => { stop(); mem.set(null); intro(); } }, 'Stop without a result')));
+    show(head(x.title), el('p', { class: 'clock' }, clock), ...x.tasks.map((t, i) => task(t, i, fields[i])), el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'button', onclick: () => { stop(); const over = Math.max(0, Math.round((Date.now() - end) / 6e4)); mem.set({ at, over, done: true }); mark(fields, over); } }, tr('Hand in')), el('button', { class: 'btn quiet', type: 'button', onclick: () => { stop(); mem.set(null); intro(); } }, tr('Stop without a result'))));
   };
   const mark = (fields, over) => {
-    const sum = el('b', { role: 'status' }), got = x.tasks.map(() => 0), all = () => tidy(got.reduce((a, b) => a + b, 0)), draw = () => { sum.textContent = `${all()} of ${top} points`; };
-    const parts = x.tasks.map((t, i) => { const f = fields[i]; f.readOnly = true; f.hidden = !f.value.trim(); const card = task(t, i, f, el('div', { class: 'written' }, el('b', { class: 'h' }, 'One good solution'), typeof t.solution === 'string' ? el('p', { html: mdLines(t.solution) }) : el('div', {}, t.solution.map(renderBlock)), el('p', { class: 'small muted' }, 'Give yourself the points that somebody strict would give.'),
-      el('ul', { class: 'rubric' }, t.points.map(([say, n]) => el('li', {}, el('label', {}, el('input', { type: 'checkbox', onchange: e => { got[i] = tidy(got[i] + (e.target.checked ? n : -n)); draw(); } }), el('span', { html: md(say) + ` <b>${n}</b>` })))))), noteEl(() => ({ id: `x:${x.id}:${i}`, q: t.q, a: f.value, l: t.at[0][0], s: t.at[0][1] }), 'Something wrong with this task?')); const ai = f.value.trim() && typeof t.solution === 'string' && aiTools('write', card, { q: t.q, solution: t.solution, points: t.points.map(p => p[0]) }, f); if (ai) f.after(ai); return card; });
+    const sum = el('b', { role: 'status' }), got = x.tasks.map(() => 0), all = () => tidy(got.reduce((a, b) => a + b, 0)), draw = () => { sum.textContent = tr('{0} of {1} points', all(), top); };
+    const parts = x.tasks.map((t, i) => { const f = fields[i]; f.readOnly = true; f.hidden = !f.value.trim(); const card = task(t, i, f, el('div', { class: 'written' }, el('b', { class: 'h' }, tr('One good solution')), typeof t.solution === 'string' ? el('p', { html: mdLines(t.solution) }) : el('div', {}, t.solution.map(renderBlock)), el('p', { class: 'small muted' }, tr('Give yourself the points that somebody strict would give.')),
+      el('ul', { class: 'rubric' }, t.points.map(([say, n]) => el('li', {}, el('label', {}, el('input', { type: 'checkbox', onchange: e => { got[i] = tidy(got[i] + (e.target.checked ? n : -n)); draw(); } }), el('span', { html: md(say) + ` <b>${n}</b>` })))))), noteEl(() => ({ id: `x:${x.id}:${i}`, q: t.q, a: f.value, l: t.at[0][0], s: t.at[0][1] }), tr('Something wrong with this task?'))); const ai = f.value.trim() && typeof t.solution === 'string' && aiTools('write', card, { q: t.q, solution: t.solution, points: t.points.map(p => p[0]) }, f); if (ai) f.after(ai); return card; });
     const finish = el('button', { class: 'btn primary', type: 'button', onclick: () => {
       const pct = Math.round(all() / top * 100), low = x.tasks.filter((t, i) => got[i] < t.pts / 2), secs = [...new Map(low.flatMap(t => t.at).map(a => [a.join('/'), a])).values()];
       S.exams[x.id] = Math.max(pct, S.exams[x.id] || 0); countDay(); secs.forEach(([l, s]) => flag(lessonById(l), s)); save(); mem.set(null); fields.forEach(f => f.used());
-      show(head(`${pct}%`), el('p', {}, `${all()} of ${top} points${over ? `, with ${plural(over, 'minute')} more than allowed` : ', in time'}.`), secs.length ? el('p', {}, 'Read these again. Their questions come back tomorrow: ', secs.flatMap(([l, s], i) => [i ? ', ' : '', el('a', { class: 'to', href: `#${l}/s-${s}` }, plain(secName(lessonById(l), s)))]), '.') : el('p', {}, 'No task lost more than half of its points.'),
-        el('div', { class: 'row' }, link('#home', 'Home', 'btn primary'), el('button', { class: 'btn quiet', type: 'button', onclick: intro }, 'Take it again')));
-    } }, 'Finish');
-    draw(); show(head('Your points'), el('p', {}, 'Compare each answer with the solution, and tick only what yours has.'), ...parts, el('p', { class: 'clock' }, sum), el('div', { class: 'row' }, finish));
+      show(head(`${pct}%`), el('p', {}, over ? tr('{0} of {1} points, with {2} more than allowed.', all(), top, plural(over, 'minute')) : tr('{0} of {1} points, in time.', all(), top)), secs.length ? el('p', {}, tr('Read these again. Their questions come back tomorrow: '), secs.flatMap(([l, s], i) => [i ? ', ' : '', el('a', { class: 'to', href: `#${l}/s-${s}` }, plain(secName(lessonById(l), s)))]), '.') : el('p', {}, tr('No task lost more than half of its points.')),
+        el('div', { class: 'row' }, link('#home', tr('Home'), 'btn primary'), el('button', { class: 'btn quiet', type: 'button', onclick: intro }, tr('Take it again'))));
+    } }, tr('Finish'));
+    draw(); show(head(tr('Your points')), el('p', {}, tr('Compare each answer with the solution, and tick only what yours has.')), ...parts, el('p', { class: 'clock' }, sum), el('div', { class: 'row' }, finish));
   };
   area.replaceChildren(box); const m = mem.get(); if (!m) intro(); else if (m.done) mark(x.tasks.map(field), m.over || 0); else sit(m.at);
 }
 function lanePills(set, onchange) {
-  return el('div', { class: 'filters', role: 'group', 'aria-label': 'Topics' }, LANE_IDS.map(k => el('button', { class: 'pill', type: 'button', 'aria-pressed': String(set.has(k)), onclick: e => { set.has(k) ? set.size > 1 && set.delete(k) : set.add(k); e.currentTarget.setAttribute('aria-pressed', String(set.has(k))); onchange && onchange(); } }, LANES[k].name)));
+  return el('div', { class: 'filters', role: 'group', 'aria-label': tr('Topics') }, LANE_IDS.map(k => el('button', { class: 'pill', type: 'button', 'aria-pressed': String(set.has(k)), onclick: e => { set.has(k) ? set.size > 1 && set.delete(k) : set.add(k); e.currentTarget.setAttribute('aria-pressed', String(set.has(k))); onchange && onchange(); } }, LANES[k].name)));
 }
 let parkedQuiz = null, parkQuiz = null;                     // a quiz stays as it was while you look at something else
 function mixedQuiz(area) {
@@ -372,19 +372,19 @@ function mixedQuiz(area) {
     if (!lessons.length) {
       const nx = nextLesson();
       box.replaceChildren(el('div', { class: 'fin' },
-        el('p', {}, 'You have not finished any lesson in these topics yet. Finish a lesson (or mark it as done), or turn off “Only lessons I’ve done” to try questions ahead of time.'),
+        el('p', {}, tr('You have not finished any lesson in these topics yet. Finish a lesson (or mark it as done), or turn off “Only lessons I’ve done” to try questions ahead of time.')),
         el('div', { class: 'row' },
-          nx ? link('#' + nx.id, 'Start: ' + nx.title, 'btn primary') : null,
-          el('button', { class: 'btn', type: 'button', onclick: () => { only.set(false); go(); } }, 'Include unstudied lessons'))));
+          nx ? link('#' + nx.id, tr('Start: {0}', nx.title), 'btn primary') : null,
+          el('button', { class: 'btn', type: 'button', onclick: () => { only.set(false); go(); } }, tr('Include unstudied lessons')))));
       return;
     }
     const pool = lessons.flatMap(l => l.quiz.map(q => ({ ...q, ahead: !met(l), from: l.title, lid: l.id, rid: `q:${l.id}:${q.id}` })));
-    const items = shuffle(pool).slice(0, n), few = items.length < n && el('p', { class: 'small muted' }, `${items.length} questions so far: every lesson you study adds its own.`);
-    const sum = log => { const by = new Map(); log.forEach(({ q, ok }) => { const e = by.get(q.lid) || [0, 0]; e[1]++; if (ok) e[0]++; by.set(q.lid, e); }); return el('div', { class: 'tbl', html: '<table><thead><tr><th>Lesson</th><th>Right</th></tr></thead><tbody>' + [...by].sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([id, e]) => `<tr><td><a href="#${id}">${esc(lessonById(id).title)}</a>${[...new Set(log.filter(x => !x.ok && x.q.lid === id).map(x => x.q.rid))].map(r => ITEM.get(r)).filter((i, k, a) => i && a.findIndex(j => j.sec === i.sec) === k).map(i => `<br><a class="to small" style="font-weight:400" href="${hrefOf(i)}">Reread “${esc(i.secName)}”</a>`).join('')}</td><td>${e[0]} of ${e[1]}</td></tr>`).join('') + '</tbody></table>' }); };
-    box.replaceChildren(few || '', quizEl(items, { onAnswer: quizNote, summary: sum, doneLabel: 'Same questions again' }), el('p', { style: 'margin-top:16px' }, el('button', { class: 'btn quiet', type: 'button', onclick: go }, 'New set of questions')));
+    const items = shuffle(pool).slice(0, n), few = items.length < n && el('p', { class: 'small muted' }, tr('{0} so far: every lesson you study adds its own.', plural(items.length, 'question')));
+    const sum = log => { const by = new Map(); log.forEach(({ q, ok }) => { const e = by.get(q.lid) || [0, 0]; e[1]++; if (ok) e[0]++; by.set(q.lid, e); }); return el('div', { class: 'tbl', html: `<table><thead><tr><th>${esc(tr('Lesson'))}</th><th>${esc(tr('Right'))}</th></tr></thead><tbody>` + [...by].sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([id, e]) => `<tr><td><a href="#${id}">${esc(lessonById(id).title)}</a>${[...new Set(log.filter(x => !x.ok && x.q.lid === id).map(x => x.q.rid))].map(r => ITEM.get(r)).filter((i, k, a) => i && a.findIndex(j => j.sec === i.sec) === k).map(i => `<br><a class="to small" style="font-weight:400" href="${hrefOf(i)}">${esc(tr('Reread “{0}”', i.secName))}</a>`).join('')}</td><td>${esc(tr('{0} of {1}', e[0], e[1]))}</td></tr>`).join('') + '</tbody></table>' }); };
+    box.replaceChildren(few || '', quizEl(items, { onAnswer: quizNote, summary: sum, doneLabel: tr('Same questions again') }), el('p', { style: 'margin-top:16px' }, el('button', { class: 'btn quiet', type: 'button', onclick: go }, tr('New set of questions'))));
     box.scrollIntoView({ block: 'nearest' }); $('.q', box)?.focus({ preventScroll: true });
   };
-  area.append(lanePills(set), el('div', { class: 'row', style: 'margin-bottom:24px;align-items:center' }, segEl([[10, '10 questions'], [15, '15'], [25, '25']], n, v => { n = +v; }, 'How many'), only.wrap, el('button', { class: 'btn primary', type: 'button', onclick: go }, 'Start')), box);
+  area.append(lanePills(set), el('div', { class: 'row', style: 'margin-bottom:24px;align-items:center' }, segEl([[10, tr('10 questions')], [15, '15'], [25, '25']], n, v => { n = +v; }, tr('How many')), only.wrap, el('button', { class: 'btn primary', type: 'button', onclick: go }, tr('Start'))), box);
 }
 let parkedExplain = null;                                   // the card stays as it was while you read in the lesson
 function explainIt(area) {
@@ -397,24 +397,24 @@ function explainIt(area) {
     if (!o) {
       const nx = nextLesson();
       box.replaceChildren(el('div', { class: 'fin' },
-        el('p', {}, 'You have not finished any lesson with explanation prompts in these topics yet. Finish a lesson first, or turn off “Only lessons I’ve done” to try them ahead of time.'),
+        el('p', {}, tr('You have not finished any lesson with explanation prompts in these topics yet. Finish a lesson first, or turn off “Only lessons I’ve done” to try them ahead of time.')),
         el('div', { class: 'row' },
-          nx ? link('#' + nx.id, 'Start: ' + nx.title, 'btn primary') : null,
-          el('button', { class: 'btn', type: 'button', onclick: () => { only.set(false); draw(); } }, 'Include unstudied lessons'))));
+          nx ? link('#' + nx.id, tr('Start: {0}', nx.title), 'btn primary') : null,
+          el('button', { class: 'btn', type: 'button', onclick: () => { only.set(false); draw(); } }, tr('Include unstudied lessons')))));
       return;
     }
     const L = laneOf(o.lesson), les = lessonById(o.lesson), n = EXPLAIN.filter(x => S.explain[x.id] != null).length;
-    const bot = el('div', { class: 'bot' }), notes = draftOf('e:' + o.id, el('textarea', { class: 'inp', 'aria-label': 'Your notes', placeholder: 'Say it aloud as if you were explaining it to a friend, or write a few lines here.' }));
+    const bot = el('div', { class: 'bot' }), notes = draftOf('e:' + o.id, el('textarea', { class: 'inp', 'aria-label': tr('Your notes'), placeholder: tr('Say it aloud as if you were explaining it to a friend, or write a few lines here.') }));
     const mid = el('div', { class: 'pad' }, notes);
-    const card = el('article', { class: 'fc', style: '--lane:' + L.color }, el('div', { class: 'top' }, el('span', {}, les.title), el('span', { style: 'margin-left:auto' }, `${n} of ${EXPLAIN.length} tried`)), el('div', { class: 'qq', style: 'flex:none', tabindex: -1, html: md(o.q) }), mid, bot);
+    const card = el('article', { class: 'fc', style: '--lane:' + L.color }, el('div', { class: 'top' }, el('span', {}, les.title), el('span', { style: 'margin-left:auto' }, tr('{0} of {1} tried', n, EXPLAIN.length))), el('div', { class: 'qq', style: 'flex:none', tabindex: -1, html: md(o.q) }), mid, bot);
     const reveal = () => {
       const iid = 'e:' + o.id, before = stateOf(iid); let counted = false;
       const sc = el('span', { role: 'status', style: 'font-weight:600' }), rub = el('ul', { class: 'rubric' }, o.points.map(p => el('li', {}, el('label', {}, el('input', { type: 'checkbox', onchange: upd }), el('span', { html: md(p) })))));
-      function upd() { const k = $$('input:checked', rub).length; const f = S.explain[o.id] = k / o.points.length; if (k || counted) { if (!counted) { counted = true; countDay(iid); } S.cards[iid] = plan(before, f > .99 ? 3 : f >= .6 ? 2 : f >= .3 ? 1 : 0); } save(); sc.textContent = `${k} of ${o.points.length} points covered` + (k ? `, comes back ${inDays(S.cards[iid].due - today())}` : ''); }
-      const h = el('h2', { tabindex: -1 }, 'Tick what your explanation covered'); mid.append(h, rub, el('p', {}, sc), el('h2', {}, 'One way to explain it'), el('p', { style: 'margin:0;max-width:68ch', html: md(o.answer) }));
-      h.focus({ preventScroll: true }); upd(); bot.replaceChildren(el('button', { class: 'btn primary', type: 'button', onclick: () => { notes.used(); if (!counted) { countDay(iid); S.cards[iid] = plan(before, 0); save(); refreshCounts(); } draw(); $('.fc', box)?.scrollIntoView({ block: 'nearest' }); $('.qq', box)?.focus({ preventScroll: true }); } }, 'Next question'), el('a', { class: 'btn quiet', href: '#' + les.id, onclick: leaveFor }, 'Open the lesson'));
+      function upd() { const k = $$('input:checked', rub).length; const f = S.explain[o.id] = k / o.points.length; if (k || counted) { if (!counted) { counted = true; countDay(iid); } S.cards[iid] = plan(before, f > .99 ? 3 : f >= .6 ? 2 : f >= .3 ? 1 : 0); } save(); sc.textContent = tr('{0} of {1} points covered', k, o.points.length) + (k ? ', ' + tr('comes back {0}', inDays(S.cards[iid].due - today())) : ''); }
+      const h = el('h2', { tabindex: -1 }, tr('Tick what your explanation covered')); mid.append(h, rub, el('p', {}, sc), el('h2', {}, tr('One way to explain it')), el('p', { style: 'margin:0;max-width:68ch', html: md(o.answer) }));
+      h.focus({ preventScroll: true }); upd(); bot.replaceChildren(el('button', { class: 'btn primary', type: 'button', onclick: () => { notes.used(); if (!counted) { countDay(iid); S.cards[iid] = plan(before, 0); save(); refreshCounts(); } draw(); $('.fc', box)?.scrollIntoView({ block: 'nearest' }); $('.qq', box)?.focus({ preventScroll: true }); } }, tr('Next question')), el('a', { class: 'btn quiet', href: '#' + les.id, onclick: leaveFor }, tr('Open the lesson')));
     };
-    bot.append(...[el('button', { class: 'btn primary', type: 'button', onclick: reveal }, 'Compare'), aiTools('notes', o, notes), el('button', { class: 'btn quiet', type: 'button', onclick: draw }, 'Another question')].filter(Boolean));
+    bot.append(...[el('button', { class: 'btn primary', type: 'button', onclick: reveal }, tr('Compare')), aiTools('notes', o, notes), el('button', { class: 'btn quiet', type: 'button', onclick: draw }, tr('Another question'))].filter(Boolean));
     box.replaceChildren(card);
   };
   const only = studiedToggle(() => { parkedExplain = { only: studiedOnly, nodes }; draw(); });
@@ -424,16 +424,16 @@ function explainIt(area) {
 /* ---------- glossary ---------- */
 const GL = new Map(); GLOSSARY.forEach(g => [g.term, ...(g.aliases ||= [])].forEach(t => GL.set(t.toLowerCase(), g)));
 function pageGlossary(term = '') {
-  const sorted = [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term, 'en', { sensitivity: 'base' }));
+  const sorted = [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term, UI_LOCALE, { sensitivity: 'base' }));
   const count = el('p', { class: 'small muted', role: 'status', style: 'margin:-.5rem 0 1rem' });
-  const dl = el('dl', { class: 'gl' }), none = el('p', { class: 'muted', hidden: true }, 'No term matches.');
+  const dl = el('dl', { class: 'gl' }), none = el('p', { class: 'muted', hidden: true }, tr('No term matches.'));
   const draw = q => {
     const r = sorted.filter(g => (g.term + ' ' + g.aliases.join(' ') + ' ' + g.def).toLowerCase().includes(q));
-    count.textContent = q ? `${r.length} of ${sorted.length} ${sorted.length === 1 ? 'term' : 'terms'}` : `${sorted.length} ${sorted.length === 1 ? 'term' : 'terms'}`;
+    count.textContent = q ? tr('{0} of {1}', r.length, plural(sorted.length, 'term')) : plural(sorted.length, 'term');
     none.hidden = r.length > 0;
     dl.replaceChildren(...r.map(g => el('div', {}, el('dt', {}, g.term), el('dd', {}, el('span', { html: md(g.def) + ' ' }), link('#' + g.lesson, lessonById(g.lesson).title)))));
   };
-  main.replaceChildren(el('div', { class: 'page' }, el('h1', { class: 'pgt' }, 'Glossary'), el('p', { class: 'pgl' }, 'Terms with a dotted underline in the lessons open the same definitions.'), el('input', { class: 'inp search', type: 'search', value: term, placeholder: 'Filter terms', 'aria-label': 'Filter terms', oninput: e => draw(e.target.value.trim().toLowerCase()) }), count, none, dl));
+  main.replaceChildren(el('div', { class: 'page' }, el('h1', { class: 'pgt' }, tr('Glossary')), el('p', { class: 'pgl' }, tr('Terms with a dotted underline in the lessons open the same definitions.')), el('input', { class: 'inp search', type: 'search', value: term, placeholder: tr('Filter terms'), 'aria-label': tr('Filter terms'), oninput: e => draw(e.target.value.trim().toLowerCase()) }), count, none, dl));
   draw(term.toLowerCase());
 }
 let popFrom = null;
@@ -444,7 +444,7 @@ document.addEventListener('click', e => {
   if (popFrom === t) return hidePop();
   hidePop();
   const g = GL.get(t.dataset.g); if (!g) return;
-  pop.replaceChildren(el('b', {}, g.term), el('span', { html: md(g.def) }), ...(g.lesson === S.last && location.hash.startsWith('#' + S.last) ? [] : [el('br'), link('#' + g.lesson, 'Lesson: ' + lessonById(g.lesson).title)]));
+  pop.replaceChildren(el('b', {}, g.term), el('span', { html: md(g.def) }), ...(g.lesson === S.last && location.hash.startsWith('#' + S.last) ? [] : [el('br'), link('#' + g.lesson, tr('Lesson: {0}', lessonById(g.lesson).title))]));
   pop.hidden = false; popFrom = t; t.setAttribute('aria-expanded', 'true'); pop.setAttribute('aria-label', g.term);
   const r = t.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
   pop.style.left = clamp(r.left, 16, document.documentElement.clientWidth - w - 16) + scrollX + 'px';
@@ -472,26 +472,26 @@ function passages(l) {
 let TEXT = null;
 function buildIndex() {
   TEXT = LESSONS.flatMap(passages);
-  INDEX = [...NAV.slice(1).map(([id, n]) => ({ t: n, s: 'Page', h: '#' + id })),
-    ...LESSONS.map(l => ({ t: l.title, s: 'Lesson. ' + l.short, h: '#' + l.id })),
-    ...LESSONS.flatMap(l => l.blocks.filter(b => b.t === 'h').map(b => ({ t: plain(b.text), s: 'In ' + l.title, h: `#${l.id}/s-${b.id}` }))),
-    ...LESSONS.flatMap(l => { let sec = ''; return l.blocks.flatMap(b => { if (b.t === 'h') sec = 's-' + b.id; return b.t === 'ex' ? [{ t: plain(b.title), s: 'Worked example in ' + plain(l.title), h: `#${l.id}/${sec}` }] : []; }); }),
-    ...programs().map(p => ({ t: p.title, s: `To do yourself, in ${p.lesson.title}`, h: p.h, k: (p.files || []).join(' ') })),
-    ...CASES.map(c => ({ t: c.title, s: 'Case. ' + plain(c.short), h: '#test/cases/' + c.id })),
-    ...EXAMS.map(e => ({ t: e.title, s: 'Practice exam', h: '#test/exam/' + e.id })),
-    ...Object.entries(LABS).map(([id, v]) => ({ t: v.title, s: 'Simulation', h: '#lab/' + id })),
+  INDEX = [...NAV.slice(1).map(([id, n]) => ({ t: n, s: tr('Page'), h: '#' + id })),
+    ...LESSONS.map(l => ({ t: l.title, s: tr('Lesson. ') + l.short, h: '#' + l.id, isLesson: true })),
+    ...LESSONS.flatMap(l => l.blocks.filter(b => b.t === 'h').map(b => ({ t: plain(b.text), s: tr('In {0}', l.title), h: `#${l.id}/s-${b.id}` }))),
+    ...LESSONS.flatMap(l => { let sec = ''; return l.blocks.flatMap(b => { if (b.t === 'h') sec = 's-' + b.id; return b.t === 'ex' ? [{ t: plain(b.title), s: tr('Worked example in {0}', plain(l.title)), h: `#${l.id}/${sec}` }] : []; }); }),
+    ...programs().map(p => ({ t: p.title, s: tr('To do yourself, in {0}', p.lesson.title), h: p.h, k: (p.files || []).join(' ') })),
+    ...CASES.map(c => ({ t: c.title, s: tr('Case. ') + plain(c.short), h: '#test/cases/' + c.id })),
+    ...EXAMS.map(e => ({ t: e.title, s: tr('Practice exam'), h: '#test/exam/' + e.id })),
+    ...Object.entries(LABS).map(([id, v]) => ({ t: v.title, s: tr('Simulation'), h: '#lab/' + id })),
     ...ROSETTA.map(r => ({ t: r.name, s: FORMS, h: '#forms/' + r.id })),
     ...GLOSSARY.map(g => ({ t: g.term, s: plain(g.def), h: '#glossary/' + encodeURIComponent(g.term), k: g.aliases.join(' ') }))];
 }
 function openPalette() {
   if (!INDEX) buildIndex(); if (pal.open) return; closeNav(); hidePop();
-  let res = [], on = 0; const ul = el('ul', { id: 'pal-list', role: 'listbox', 'aria-label': 'Results' }), none = el('div', { class: 'none', hidden: true, role: 'status' }, 'Nothing found. Try a shorter word.');
-  const inp = el('input', { type: 'text', placeholder: 'Search the lessons…', 'aria-label': 'Search', autocomplete: 'off', spellcheck: 'false', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'pal-list', 'aria-autocomplete': 'list' });
+  let res = [], on = 0; const ul = el('ul', { id: 'pal-list', role: 'listbox', 'aria-label': tr('Results') }), none = el('div', { class: 'none', hidden: true, role: 'status' }, tr('Nothing found. Try a shorter word.'));
+  const inp = el('input', { type: 'text', placeholder: tr('Search the lessons…'), 'aria-label': tr('Search'), autocomplete: 'off', spellcheck: 'false', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'pal-list', 'aria-autocomplete': 'list' });
   const go = r => { byLink = true; pal.close(); if (stayHere && r.h.slice(1).split('/')[0] !== S.last) leaveFor(); if (location.hash === r.h) route(); else location.hash = r.h; };
   const draw = () => {
     const w = inp.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const sc = r => { const t = r.t.toLowerCase(), all = t + ' ' + r.s.toLowerCase() + ' ' + (r.k || '').toLowerCase(); if (!w.every(x => all.includes(x))) return -1; return w.reduce((a, x) => a + (t.startsWith(x) ? 4 : t.includes(x) ? 3 : 1), 0) + (r.s.startsWith('Lesson') ? .5 : 0); };
-    res = w.length ? INDEX.map(r => [sc(r), r]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 12).map(x => x[1]) : INDEX.filter(r => r.s.startsWith('Lesson')); on = 0;
+    const sc = r => { const t = r.t.toLowerCase(), all = t + ' ' + r.s.toLowerCase() + ' ' + (r.k || '').toLowerCase(); if (!w.every(x => all.includes(x))) return -1; return w.reduce((a, x) => a + (t.startsWith(x) ? 4 : t.includes(x) ? 3 : 1), 0) + (r.isLesson ? .5 : 0); };
+    res = w.length ? INDEX.map(r => [sc(r), r]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 12).map(x => x[1]) : INDEX.filter(r => r.isLesson); on = 0;
     /* then the text itself, with the words around the first one that was found */
     if (w.length && w.join('').length > 2) res.push(...TEXT.filter(r => w.every(x => r.x.toLowerCase().includes(x)) && !res.some(o => o.h === r.h)).slice(0, 14 - res.length).map(r => { const at = Math.max(0, r.x.toLowerCase().indexOf(w[0]) - 36), from = at ? r.x.indexOf(' ', at) + 1 : 0; return { ...r, s: `${r.s}: ${from ? '…' : ''}${r.x.slice(from, from + 84)}…` }; }));
     none.hidden = res.length > 0; ul.replaceChildren(...res.map((r, i) => el('li', { role: 'presentation' }, el('a', { href: r.h, id: 'pal-' + i, role: 'option', tabindex: -1, 'aria-selected': String(i === 0), class: i === 0 ? 'on' : '', onclick: e => { e.preventDefault(); go(r); } }, r.t, el('span', {}, r.s.length > 140 ? r.s.slice(0, 138) + '…' : r.s))))); point();
@@ -500,7 +500,7 @@ function openPalette() {
   const mark = () => { point(); $$('a', ul).forEach((a, i) => { a.classList.toggle('on', i === on); a.setAttribute('aria-selected', String(i === on)); if (i === on) a.scrollIntoView({ block: 'nearest' }); }); };
   inp.addEventListener('input', draw);
   inp.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (res.length) { on = (on + (e.key === 'ArrowDown' ? 1 : res.length - 1)) % res.length; mark(); } } else if (e.key === 'Enter' && res[on]) { e.preventDefault(); go(res[on]); } });
-  pal.replaceChildren(inp, el('button', { class: 'x', type: 'button', 'aria-label': 'Close the search', onclick: () => pal.close() }, '×'), ul, none); draw(); pal.showModal(); inp.focus();
+  pal.replaceChildren(inp, el('button', { class: 'x', type: 'button', 'aria-label': tr('Close the search'), onclick: () => pal.close() }, '×'), ul, none); draw(); pal.showModal(); inp.focus();
 }
 pal.addEventListener('click', e => { if (e.target === pal) pal.close(); });
 document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); pal.open ? pal.close() : openPalette(); } });

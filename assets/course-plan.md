@@ -13,7 +13,7 @@
 - **Test before the path:** no, or its date. Known: … Shaky: … New: … Left out because of it: …
 - **Exam (if there is one):** date, minutes, points, kinds of task, what is allowed, what the teacher said counts or does not
 - **Real applications:** no (default), or yes, the user asked
-- **Low-token mode:** no (default), or yes, the user asked
+- **Verification level:** Thorough (default for 1–3 lessons / exams) | Balanced (default for 4+ lessons) | Fast (automated checks per lesson + 1 final subagent review)
 - **Coding exercises (if applicable):** no, or yes (<language>, desktop-only small snippets)
 - **Decided by the user:** …  **Assumed by me:** …
 - **Path approved by the user:** date, and what they changed. Nothing is built before this

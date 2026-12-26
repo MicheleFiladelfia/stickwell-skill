@@ -27,6 +27,8 @@ const lessonById = id => LESSONS.find(l => l.id === id);
    One object in localStorage, written after every answer. A second copy keeps the state
    of the previous study day, in case the first one is ever damaged. */
 const NAME = SITE.name, KEY = SITE.key, BACKUP = KEY + '-backup';
+if (typeof tr !== 'function') globalThis.tr = (s, ...a) => a.length ? s.replace(/\{(\d+)\}/g, (_, i) => a[i] ?? '') : s;
+const UI_LOCALE = typeof UI_LANG === 'string' && UI_LANG && UI_LANG !== 'en' ? UI_LANG : 'en-GB';
 const emptyState = () => ({
   theme: '', look: {}, last: '',          // look: what the learner changed in the settings (js/look.js)
   done: {}, doneAt: {}, learn: {}, seen: {}, // lessons marked as done (and ms timestamp of last mark/unmark), day they entered the review, lessons opened
@@ -110,7 +112,7 @@ function el(tag, attrs = {}, ...kids) {
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const fmt = (x, d = 2) => (Math.abs(x) < .5 * 10 ** -d ? 0 : Number(x)).toLocaleString('en-GB', { maximumFractionDigits: d });
+const fmt = (x, d = 2) => (Math.abs(x) < .5 * 10 ** -d ? 0 : Number(x)).toLocaleString(UI_LOCALE, { maximumFractionDigits: d });
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[Math.random() * a.length | 0];
 /* What a question with vary(r) gets, to draw new numbers each time it is asked */

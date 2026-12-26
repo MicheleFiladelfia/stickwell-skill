@@ -31,15 +31,15 @@ The tools cannot judge the teaching. One at a time:
 
 Without a fresh agent, a person. Without either, do passes 3 and 4 yourself after everything else is finished, sentence by sentence, and say that nobody else has tested it. The cold read nobody can do on their own work: say that it was not done.
 
-### Low-token mode
+### Verification levels (Fast / Balanced / Thorough)
 
-Off unless the user asks to save tokens (or chooses it in the brief on a 4+ lesson course). When you turn it on, tell them that it checks less closely: a mistake in the way the lessons are built can repeat before a reader sees it. The tools and the other passes stay as they are, after every lesson. Only the fresh readers (passes 2 to 4) come less often: one agent for the cold read, one for the reader and the opponent:
+The automated tools (`check.mjs`, `--vary`, `--labs`) and the author's own passes (1, 5, 6, 7) always run after **every** lesson. Only how often the fresh independent reviewers (passes 2 to 4) run changes by level:
 
-- four lessons or more: on lesson 1, then on the following lessons in groups of three or four, the last group when the course is finished;
-- two or three lessons: once, when all are written;
-- one lesson: no change.
+- **Thorough** *(default for 1–3 lessons or exams)*: all three fresh-reviewer passes (2, 3, 4) after **every** lesson.
+- **Balanced** *(default for 4+ lessons)*: fresh reviewers on lesson 1 (pilot gate), then on the following lessons in groups of three or four (one agent for the cold read, one for the reader and the opponent), with the last group when the course is finished. Do not wait for the group to be full before writing the next lesson. What a reviewer finds, look for in every lesson written so far.
+- **Fast** *(when chosen by the user to save time/tokens)*: skip per-lesson fresh reviewers while writing, and run **one single final review by one fresh subagent** once the whole course is complete (using the Final Review template in [subagent-prompts.md](subagent-prompts.md)). Tell the user in the handover that only a single final independent pass was run.
 
-Do not wait for the group to be full before you write the next lesson. What the reader finds, look for in every lesson written so far. No lesson is handed over that no reader has seen.
+No finished site is handed over without at least one independent review pass (unless no fresh agent or second reader is available here, in which case say so plainly).
 
 ## 3. Repair
 
@@ -56,7 +56,7 @@ Do not wait for the group to be full before you write the next lesson. What the 
 At most six lines, in this order:
 
 1. what the site is, for whom you made it if nobody answered your questions, and how to open it: a double click on `Open.command` (Mac) or `Open.bat` (Windows), or `index.html` without Node;
-2. what not to rely on yet: facts and rules that nobody could confirm or that only you have checked, checks that were not run or, in low-token mode, were made in groups, what the path promised and the site does not have, errors in their sources, what you could not repair;
+2. what not to rely on yet: facts and rules that nobody could confirm or that only you have checked, checks that were not run or, in Balanced/Fast mode, were made in groups or once at the end, what the path promised and the site does not have, errors in their sources, what you could not repair;
 3. one thing to do now: “Study the first lesson, then tell me which question you got wrong although you had understood the text.” Usually its basis was missing.
 
 If it fits this user, one more line: an AI can explain and ask questions inside the site, connected under Settings with their own plan or an API key, and it may cost money. It can also become an app on the phone once it is online: publish nothing without a yes.

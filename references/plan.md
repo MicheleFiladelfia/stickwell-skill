@@ -14,7 +14,10 @@ A review, a correction or an added lesson needs no questions: the request is one
 - **Private or published?** Assume private. Ask only if the request points to other people.
 - **Code to write in the site**, only if the subject is programming. Assume yes then.
 - **Site language**, only if the user writes in a language other than English and has not already said which language they want for the site: ask whether they want the site in English or in their language. Assume English. If they choose their language, both the lessons and all site pages/interface will be translated into it.
-- **Checking pace (low-token mode)**, only when the course will have **4 or more lessons**: offer the option to check lessons 2+ in groups of 3–4 instead of after every lesson to save time and tokens (in plain words, without internal jargon). Assume full per-lesson checks (no).
+- **Verification level (quality vs time/tokens)**, whenever the course has **2 or more lessons**: offer three clear levels in plain words (without internal jargon):
+  - **Fast**: automated checks on every lesson + one single final review at the end of the course (fastest, fewest tokens; mistakes can carry further before a second pair of eyes sees them).
+  - **Balanced** *(default for 4+ lessons)*: automated checks on every lesson + independent review on lesson 1, then in groups of 3–4 lessons.
+  - **Thorough** *(default for 1–3 lessons or exams)*: automated checks + full independent review after every lesson (highest quality, most time and tokens).
 - **Real applications:** should each lesson show cases in which somebody really used the idea, with sources? Always offer it. Assume no: it costs research, and a learner of a skill often gains little.
 
 **One lesson: ask once.** When the request is a single lesson, put the path (section 4) and its total time under the questions, built on the answers you assume, and say that “ok” approves both. Skim the sources far enough to do that before you write. Ask again only if an answer changes the path.
