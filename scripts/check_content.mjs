@@ -11,12 +11,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { iconsFit } from './make_icons.mjs';
-import { load, starterOnly, outdated, runCode, runLab, lines, KINDS, kindsOf, tolerance, smallLetters, source, flat, promises, uiProblems, LOCAL_FILES, localTexts, viaProxy } from './load.mjs';
-import { planOf, plannedIds } from './plan.mjs';
+import { load, starterOnly, outdated, runCode, runLab, lines, KINDS, kindsOf, tolerance, smallLetters, source, flat, promises, uiProblems, LOCAL_FILES, localTexts, viaProxy, contacted } from './load.mjs';
+import { planOf, plannedIds, authorOnly } from './plan.mjs';
 import { runExercise, normalizeLang } from '../assets/starter/local/code.mjs';
 
 const args = process.argv.slice(2), root = path.resolve(args.find(a => !a.startsWith('--')) || '.'), proxied = !args.includes('--links') || viaProxy();
+/* without --links nothing here goes to the network: not the content, not the scripts */
+if (!args.includes('--links')) globalThis.fetch = () => Promise.reject(new Error('check_content opens no address without --links'));
 const errors = new Set(), warnings = new Set();
+/* a part that takes long says so on stderr, so that a slow check is not taken for a hang */
+const slow = (what, t0, why = 'its questions made anew, its rules and sums') => { const t = (performance.now() - t0) / 1000; if (t > 3) process.stderr.write(`  ${what}: ${Math.round(t)} s here (${why})\n`); };
 const err = (w, t) => errors.add(`${w}: ${t}`), warn = (w, t) => warnings.add(`${w}: ${t}`);
 const has = f => fs.existsSync(path.join(root, f));
 
@@ -38,6 +42,10 @@ const unique = (w, list) => { const s = new Set(); for (const x of list) { if (!
 const LOST = /[\b\f\v]|\t(?:ext|heta|imes|au|an|op|ilde|o\b)|\r(?:ho|ight|angle|ceil|floor)|\n(?:eq|abla|otin|u\b|e\b|eg\b)|cdot|approx|frac|sqrt|mathbf|mathrm|infty|partial|qquad|[lgn]eq(?![a-z])|alpha|beta|gamma|delta|lambda|sigma|theta|omega|epsilon/;
 const formula = (w, src, block) => { const bare = src.replace(/\\(?:text|mathrm|operatorname|begin|end)\s*\{[^}]*\}/g, ' ').replace(/\\[a-zA-Z]+/g, ' '); if (LOST.test(bare)) return err(w, `the formula “${short(src.replace(/\s/g, ' '), 50)}” has lost its backslashes: in a JavaScript string each one is written twice, '$\\\\frac{1}{n}$'`); try { TEX(src, block); } catch (e) { err(w, `the formula “${src.slice(0, 50)}” does not work: ${e.message}`); } };
 
+/* a number that the text calls a probability or a chance, outside 0 to 1 (or 0% to 100%): “a chance of 1.4”, “P(win) = 1.2”, “a 130% chance”.
+   A count after it is not one (“the chance of 3 heads”, “1 in 256”) */
+const CHANCE = /\b(?:probability|chance|likelihood)\b(?:\s+of\s+[^.;:,]{1,40}?(?=\s+(?:is|was|equals|becomes)\b|\s*[=≈]))?(?:\s+(?:is|was|of|=|≈|equals|becomes|falls to|rises to|about|roughly|around|only|just|exactly|nearly|below|above|under|over|then|now|still)){0,3}\s*([-−]?\d[\d.,]*)(?:\s*(%|percent\b)|(?=\s*(?:[.,;:)!?]|$)|\s+(?:but|so|when|if|after|before|while)\b))|\bP\s*\([^)]{1,40}\)\s*[=≈]\s*([-−]?\d[\d.,]*)(?!\s*(?:%|percent))|([-−]?\d[\d.,]*)\s*(%|percent)\s+(?:probability|chance|likelihood)\b/gi;
+const oddChance = t => { for (const m of String(t).replace(/(\d),(?=\d{3}(?!\d))/g, '$1').matchAll(CHANCE)) { const x = +(m[1] ?? m[3] ?? m[4]).replace(/−/, '-').replace(/[.,]$/, ''), pc = m[2] || m[5]; if (Number.isFinite(x) && (x < 0 || x > (pc ? 100 : 1))) return m[0].trim(); } return ''; };
 /* every text inside a value: links, terms and formulas have to work */
 const NOT_TEXT = new Set(['code', 'html', 'cmd', 'src', 'svg', 'make', 'solution', 'tests', 'vary', 'calc', 'id', 't', 'lab', 'lesson', 'sec']);
 function texts(w, v) {
@@ -59,6 +67,7 @@ function texts(w, v) {
       else if (k[2]) hasSec(w, k[1], k[2]); else if (!secs.has(k[1])) err(w, `links to the lesson “${k[1]}”, which does not exist`);
     }
     if ((v.match(/‹/g) || []).length !== (v.match(/›/g) || []).length) err(w, `‹ and › do not match in “${short(v)}”`);
+    const odd = oddChance(plain(t)); if (odd) warn(w, `“${odd}”: a probability lies between 0 and 1, and as a percentage between 0% and 100%. Is the number or the word wrong?`);
     if ((t.match(/\*\*/g) || []).length % 2) err(w, `** is opened and not closed in “${short(v)}”`);
   } else if (Array.isArray(v)) v.forEach(x => texts(w, x));
   else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => { if (k === 'f' && typeof x === 'string') { const m = x.trim().match(/^\$([^$]+)\$$/); if (m) formula(w, m[1], true); else texts(w, x); } else if (!NOT_TEXT.has(k)) texts(w, x); });
@@ -126,14 +135,15 @@ function versions(w, q0) {
   const t = v => plain(String(v ?? '')).replace(/\s+/g, ' '); if (!headed.vary) { headed.vary = true; console.log('\n===== Questions made anew: four versions of each, to be read'); } console.log(`\n${w}`);
   for (let k = 0; k < 4; k++) { const q = { ...q0, ...q0.vary(RANDOM) }, no = (Array.isArray(q.no) ? q.no.flat() : Object.values(q.no || {})).filter(x => typeof x === 'string' && x); console.log([`  ${k + 1}. ${t(q.q)}`, q.opts && '     options: ' + q.opts.map(t).join(' | '), q.items && '     cases: ' + q.items.map(i => t(i[0])).join(' | '), q.num != null && `     answer: ${+q.num.toFixed(3)} ${q.unit || ''}`, '     why: ' + t(q.why), no.length && '     no: ' + no.map(t).join(' / ')].filter(Boolean).join('\n')); }
 }
-/* a sound is a file, or a function that plays it: called once with an audio context that accepts everything */
+/* a sound is a file, or a function that plays it: called once with an audio context that accepts everything. Or a list of them, played one after the other, as soundEl does */
 function sound(at, s, name = 'Listen') {
+  if (Array.isArray(s)) return s.length && s.every(x => typeof x === 'string' || typeof x === 'function') ? s.forEach(x => sound(at, x, name)) : err(at, `the sound “${name}” is a list, but not of files and functions (ctx, t) => …`);
   if (typeof s === 'string') { if (!has(s)) err(at, `the sound ${s} does not exist`); return; }
   if (typeof s !== 'function') return err(at, `the sound “${name}” is neither a file nor a function (ctx, t) => …`);
   const any = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : any, set: () => true, apply: () => any }); try { s(any, 0); } catch (e) { err(at, `the sound “${name}” fails: ${e.message}`); }
 }
 /* what a sound plays, to tell two versions apart: the file, or the numbers that the function gives to the audio context */
-const played = s => { if (typeof s !== 'function') return s ?? ''; const log = [], any = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : any, set: (_, k, v) => { log.push(`${String(k)}=${v}`); return true; }, apply: (_, __, a) => { log.push(a.filter(x => typeof x !== 'object' && typeof x !== 'function').join(',')); return any; } }); try { s(any, 0); } catch (e) {} return log.join(';'); };
+const played = s => { if (Array.isArray(s)) return s.map(played).join(' | '); if (typeof s !== 'function') return s ?? ''; const log = [], any = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : any, set: (_, k, v) => { log.push(`${String(k)}=${v}`); return true; }, apply: (_, __, a) => { log.push(a.filter(x => typeof x !== 'object' && typeof x !== 'function').join(',')); return any; } }); try { s(any, 0); } catch (e) {} return log.join(';'); };
 const sounds = (at, b) => !Array.isArray(b.list) || !b.list.length || b.list.some(x => !Array.isArray(x) || !x[0] || !x[1]) ? err(at, "SOUND([[name, 'audio/x.mp3' or (ctx, t) => …], …], what to listen for)") : b.list.forEach(([n, s]) => sound(at, s, n));
 /* a task that asks for a prediction: “before you” only with a word that commits, since “play it before you go on” predicts nothing. Again and again: one ASK above collects only the first */
 const PREDICTS = /\b(predict\w*|guess\w*|decide first|what do you expect)\b/i, predicts = t => PREDICTS.test(t) || /\bbefore you\b/i.test(t) && /\b(say|decide|choose|pick|commit|write down|note down)\b/i.test(t), AGAIN = /\b(each|every) (time|round|step|run|request|block|turn)\b|\bbefore (you \w+ )?each\b/i;
@@ -205,7 +215,7 @@ const valueOf = t => { const m = String(t ?? '').replace(/−/g, '-').replace(/(
 function reach(w, lab, q, a) {
   const all = (sliders.get(lab) || []).map(c => { const [lo, hi] = c.low !== c.high ? [valueOf(c.low), valueOf(c.high)] : []; return { ...c, lo: lo ? lo.x : c.min, hi: hi ? hi.x : c.max, unit: (lo || hi || { unit: '' }).unit, said: lo && hi ? `${c.low} to ${c.high}` : `${c.min} to ${c.max}`, words: [...stems(c.label)] }; }).filter(c => c.lo <= c.hi);
   if (!all.length || !english) return; all.forEach(c => { c.own = c.words.filter(x => !/^\d/.test(x) && all.filter(d => d.words.includes(x)).length === 1); });
-  const cut = t => plain(String(t || '').replace(INERT, ' ')).replace(/−/g, '-').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').match(/-?\d*\.?\d+|[\p{L}’']+|[%$€£]|[.;:!?]/gu) || [];
+  const cut = t => plain(String(t || '').replace(INERT, ' ')).replace(/−/g, '-').replace(/(\d),(?=\d{3}(?!\d))/g, '$1').match(/\d+\p{Lu}[\p{L}\d]*|\p{L}+\d[\p{L}\d]*|-?\d*\.?\d+|[\p{L}’']+|[%$€£]|[.;:!?]/gu) || [];      // 101A, B12: a name, not a number
   const stem = x => x.toLowerCase().replace(/[’']s$/, '').replace(/(ing|ed|es|s)$/, ''), num = x => /^-?\d*\.?\d+$/.test(x), word = x => /^\p{L}/u.test(x);
   const unitAt = (t, i) => t[i + 1] === '%' ? '%' : /^[$€£]$/.test(t[i - 1] || '') ? t[i - 1] : t[i + 1] && word(t[i + 1]) ? t[i + 1] : '';
   const fits = (c, u) => !c.unit ? !/^[%$€£]$/.test(u) : /^[%$€£]$/.test(c.unit) ? u === c.unit : stem(u) === stem(c.unit);
@@ -300,7 +310,9 @@ function one(w, q, varied, fresh) {
     if (!no.length) warn(w, 'no feedback for typical wrong numbers (no: [[value, how people get it]])');
     else if (!varied && no.length < 2) warn(w, 'only one wrong number in no: add at least two typical calculation mistakes so feedback diagnoses how the learner got there');
     no.forEach(([v, t]) => { if (typeof v !== 'number' || !t) err(w, 'each entry of no is [number, text]'); else if (Math.abs(v - q.num) <= tol) err(w, `the “wrong” number ${v} counts as right (tolerance ${tol})`); });
-    if (q.hint && (plain(q.hint).match(/-?\d[\d.,]*/g) || []).length < 5 && plain(q.hint).match(/-?\d[\d.,]*/g)?.some(t => +t.replace(/[.,]$/, '').replace(/,/g, '') === q.num) && !plain(q.q).includes(q.num)) warn(w, 'the hint contains the answer');
+    /* a number in a formula with a letter is part of the method, not the answer: “more than N / 2” */
+    const hinted = q.hint ? plain(q.hint).replace(/\p{L}[\p{L}\d]*\s*[/×*·+−-]\s*\d[\d.,]*|\d[\d.,]*\s*[/×*·+−-]\s*\p{L}/gu, ' ').match(/-?\d[\d.,]*/g) || [] : [];
+    if (hinted.length && hinted.length < 5 && hinted.some(t => +t.replace(/[.,]$/, '').replace(/,/g, '') === q.num) && !plain(q.q).includes(q.num)) warn(w, 'the hint contains the answer');
   }
   if (q.lines) { const n = lines(q.code).length; if (q.all && q.lines.length >= n) err(w, 'every line is right: leave some that are fine'); if (q.all && q.lines.some(i => !(q.missed || {})[i])) warn(w, 'no feedback for the right lines that people overlook (missed: { 3: \'what line 3 does\' })'); q.lines.forEach(i => { if (!(i >= 1 && i <= n)) err(w, `line ${i} is not in the code (${n} lines)`); }); const nonTarget = n - q.lines.length; if (!Object.keys(no).length) warn(w, 'no feedback for the lines that people pick by mistake (no: { 3: \'about line 3\' })'); else if (nonTarget >= 3 && Object.keys(no).length < 2) warn(w, 'only one wrong line in no: comment on at least two plausible wrong lines'); Object.keys(no).forEach(i => { if (q.lines.includes(+i)) err(w, `no has a text for line ${i}, which is right`); }); }
   if (q.fill) { const marks = new Set((q.code || '').match(/[①-⑥]/g) || []); if (marks.size !== q.fill.length) err(w, `${marks.size} gaps in the code, ${q.fill.length} lists of choices`); q.fill.forEach(o => { if (o.length < 2 || new Set(o).size !== o.length) err(w, 'each gap needs two or more different choices'); }); mute([...new Set(q.fill.flatMap(o => o.slice(1)))].filter(x => !q.fill.some(o => o[0] === x))); }
@@ -358,9 +370,12 @@ function reveals(w, q, heads) {
   for (const h of heads) { const s = stems(h); if (key.filter(x => s.has(x)).length / key.length >= .75) warn(w, `the title or goal “${short(h)}” gives the answer away`); }
 }
 
+/* the words of the subject: in 30% of the blocks of a lesson or more (string, fret and semitone on a guitar). Sharing them says nothing about a case */
+const commons = new Map(), flatText = v => typeof v === 'string' ? v.replace(/<svg[\s\S]*?<\/svg>/g, ' ') + ' ' : v && typeof v === 'object' ? Object.values(v).map(flatText).join(' ') : '';
+const commonOf = blocks => { if (!commons.has(blocks)) { const bl = blocks.filter(b => b.t !== 'h'), df = new Map(); bl.forEach(b => stems(flatText(b)).forEach(x => df.set(x, (df.get(x) || 0) + 1))); commons.set(blocks, new Set(bl.length < 6 ? [] : [...df].filter(([, n]) => n >= .3 * bl.length).map(([x]) => x))); } return commons.get(blocks); };
 /* The sentence just above a prediction must not contain its answer either */
-function toldAbove(w, q, above) {
-  if (!q.opts || q.vary) return; const asked = stems(q.q), key = [...stems(q.opts[q.a])].filter(x => !asked.has(x)); if (key.length < 2) return;
+function toldAbove(w, q, above, common = new Set()) {
+  if (!q.opts || q.vary) return; const asked = stems(q.q), key = [...stems(q.opts[q.a])].filter(x => !asked.has(x) && !common.has(x)); if (key.length < 2) return;
   const s = above.flat(9).filter(x => typeof x === 'string').flatMap(sentences).find(x => { const t = stems(x); return key.every(k => t.has(k)); }); if (s) warn(w, `the text above this prediction already says the answer: “${short(s, 70)}”`);
 }
 
@@ -369,13 +384,15 @@ GLOSSARY.forEach(g => [g.term, ...(g.aliases || [])].forEach(t => stems(t).forEa
 function twice(w, l) {
   const all = [...l.cards.map(c => [`card ${c.id}`, c.q, c.a]), ...l.quiz.filter(q => q.q && !q.vary).map(q => [`quiz ${q.id}`, q.q, q.write != null ? q.solution : '']), ...l.blocks.filter(b => b.t === 'ask' && b.q.write != null).map(b => ['a question in the text', b.q.q, b.q.solution]), ...(l.blocks.filter(b => b.t === 'say').map(b => ['SAY', b.q, b.a])), ...EXPLAIN.filter(x => x.lesson === l.id).map(x => [`explain ${x.id}`, x.q, x.answer]), ...(l.situation ? [['situation', l.situation.q, l.situation.a]] : [])].map(([n, q, a]) => [n, stems(q), stems(a || '')]);
   const part = (a, b, least) => { const [s, t] = a.size < b.size ? [a, b] : [b, a]; return s.size < least ? 0 : [...s].filter(x => t.has(x)).length / s.size; };
-  all.forEach(([n, q, a], i) => all.slice(i + 1).forEach(([m, r, b]) => { if (part(q, r, 4) >= .75 || part(a, b, 6) >= .7) warn(w, `${n} and ${m} seem to ask the same thing: keep one, or ask about something else`); }));
+  /* two answers say the same when they are of a size: a short answer inside a written argument is one step of it, not the same question */
+  const like = (a, b) => Math.max(a.size, b.size) <= 2 * Math.min(a.size, b.size) && part(a, b, 6) >= .7;
+  all.forEach(([n, q, a], i) => all.slice(i + 1).forEach(([m, r, b]) => { if (part(q, r, 4) >= .75 || like(a, b)) warn(w, `${n} and ${m} seem to ask the same thing: keep one, or ask about something else`); }));
 }
 
 /* A quiz question in the words of an example or a paragraph above it tests memory of that text */
 function repeats(w, q, blocks) {
   const all = v => typeof v === 'string' ? v.replace(/<svg[\s\S]*?<\/svg>/g, ' ') + ' ' : v && typeof v === 'object' ? Object.values(v).map(all).join(' ') : '';      // the letters inside a drawing are not the words of the lesson
-  const own = new Set([...stems([q.q, q.opts && q.opts[q.a], q.code, all((q.fill || []).map(f => f[0])), all((q.items || []).map(i => i[0])), all(q.order)].join(' '))].filter(x => !CODE_WORDS.has(x) && !TERM_WORDS.has(x))); if (own.size < 8) return;
+  const common = commonOf(blocks), own = new Set([...stems([q.q, q.opts && q.opts[q.a], q.code, all((q.fill || []).map(f => f[0])), all((q.items || []).map(i => i[0])), all(q.order)].join(' '))].filter(x => !CODE_WORDS.has(x) && !TERM_WORDS.has(x) && !common.has(x))); if (own.size < 8) return;
   for (const b of blocks) { const t = stems(all(b.t === 'ask' ? [b.q.q, b.q.why, b.q.opts] : b)), k = [...own].filter(x => t.has(x)).length / own.size; if (k >= .55) return warn(w, `${Math.round(k * 100)}% of its words are in “${short(all(b.t === 'ask' ? b.q.q : b.title || b.s || b.given || b.intro || b), 60)}”: ask it about another case`); }
 }
 
@@ -398,11 +415,16 @@ function numbersIn(s) {
   return out;
 }
 
-/* A number after “about”, “roughly”, “around”, “≈” or “~” is rounded on purpose: it may differ from what is computed or found by 5% of it,
-   or by half a unit of its last digit where that is more (“about 0.3” for 0.33, “about 40%” for 38.6%, “about 1,000” for 987) */
+/* A number after “about”, “roughly”, “around”, “≈” or “~” is rounded on purpose, and its digits say how far. It may differ from what is computed or found
+   by half a unit of a digit that is surely written on purpose, a decimal or a last digit that is not 0, as rounding gives (“about 0.3” for 0.33, “about 3” for 3.4);
+   by one unit of its last non-zero digit as long as that is within 5% (“about 28%” for 28.65%, “about 40%” for 38.6%, “about 1,000” for 987);
+   and by 0.5% in any case. Zeros at the end of a whole number may be only places, so they never allow more than 5%: “about €207,000” allows 205,965 to 208,035,
+   and €205,088 is “about €205,000”, while a copy that was not updated is not */
 const ROUGH = /(?:\b(?:about|roughly|around|approximately|nearly|almost)\s+|[≈~∼]\s*|\\approx\s*)[$€£]?\s?(\d[\d.,\u00a0\u2009\u202f]*(?:\s*(?:×|·|\\times|\\cdot)\s*10\^?\{?[-−⁻⁰¹²³⁴⁵⁶⁷⁸⁹\d]+\}?)?)/gi;
-const roughIn = s => [...String(s).matchAll(ROUGH)].map(m => ({ x: numbersIn(m[1].replace(/[.,\s]+$/, ''))[0], d: (m[1].replace(/[.,\s]+$/, '').match(/\.(\d+)$/) || [, ''])[1].length })).filter(o => Number.isFinite(o.x));
-const near = (x, v, d) => Math.abs(v - x) <= Math.max(.05 * Math.abs(x), .5 * 10 ** -d) * 1.0001;
+/* u: one unit of the last non-zero digit written, and sure: true when that digit is a decimal or the last digit. 207,000: 1000, not sure. 0.30: 0.01. 2.5 × 10^5: 10,000 */
+const unitOf = (w, x) => { const man = w.split(/\s*(?:×|·|\\times|\\cdot)/)[0].replace(/(\d)[,\u00a0\u2009\u202f ](?=\d{3}(?!\d))/g, '$1'), dec = man.match(/\.(\d+)$/), zeros = dec ? 0 : (man.match(/[1-9](0*)$/) || [, ''])[1].length, k = +man ? Math.abs(x / +man) : 1; return { u: (dec ? 10 ** -dec[1].length : 10 ** zeros) * k, sure: !!dec || !zeros }; };
+const roughIn = s => [...String(s).matchAll(ROUGH)].map(m => { const w = m[1].replace(/[.,\s]+$/, ''), x = numbersIn(w)[0]; return { x, ...unitOf(w, x) }; }).filter(o => Number.isFinite(o.x));
+const slackOf = (x, o) => Math.max(o.sure ? o.u / 2 : 0, Math.min(o.u, .05 * Math.abs(x)), .005 * Math.abs(x)), near = (x, v, o) => Math.abs(v - x) <= slackOf(x, o) * 1.0001;
 
 /* A sum is looked for in all the texts of the lesson: one copy is enough. A number in an answer, a feedback, a card, a case or an exam that stands
    nowhere in what the learner is given may be a guess, or a copy that was not updated: “1.5 points” beside a sum of 1.6. It is named when it is
@@ -415,23 +437,25 @@ const givenOf = q => [q.q, q.opts, q.code, (q.items || []).map(i => i[0]), q.ord
 /* the numbers of a calculation are its data: “9 / 59 ≈ 15%”, “€245,609 − €108,000 = €137,609” keep only 15 and 137,609 */
 const results = t => t.replace(/−/g, '-').replace(/\d[\d,.]*/g, (m, i, all) => /[/×*+÷·-]\s*[$€£(]?\s*$/.test(all.slice(Math.max(0, i - 4), i)) || /^\s*%?\)?\s*(?:[/×*+÷·=]|-\s*[$€£(]?\d)/.test(all.slice(i + m.length, i + m.length + 6)) ? ' ' : m);
 function nearSums(sums, fields, given) {
-  const said = sums.map(([name, x, l]) => [name, Math.abs(x), l]).filter(([, x]) => x > 0), known = numbersIn(shownText(given)).map(Math.abs).flatMap(y => [y, y / 100, y * 100]);      // 15% given, 0.15 in the answer
-  /* how far a written number may lie from what it rounds: half a unit of its last digit, 50 for 81,500 */
+  const said = sums.map(([name, x, l, f]) => [name, Math.abs(x), l, (() => { try { return Math.abs(f()); } catch (e) { return NaN; } })()]).filter(([, x]) => x > 0), known = numbersIn(shownText(given)).map(Math.abs).flatMap(y => [y, y / 100, y * 100]);      // 15% given, 0.15 in the answer
+  /* how far a written number may lie from what it rounds: half a unit of its last digit, 50 for 81,500. What the sum computes, rounded as written, is it too: 82.4 beside a sum of 82 that computes 82.41 */
   const half = x => { const [i, d] = String(x).split('.'); return .5 * 10 ** (d ? -d.length : i.replace(/0+$/, '').length > 1 ? i.match(/0*$/)[0].length : 0); }, same = (x, y) => Math.abs(x - y) <= half(x) * 1.0001;
   for (const [at, v] of fields) {
     const s = results(plain(shownText(v))), years = new Set(yearsIn(s).map(Number)), rough = roughIn(s);
     for (const x of new Set(numbersIn(s).map(Math.abs))) {
-      if (Number.isInteger(x) && x <= 12 || String(x).replace('.', '').replace(/^0+|0+$/g, '').length > 3 || years.has(x) || said.some(([, y]) => same(x, y)) || known.some(y => same(x, y))) continue;
-      const hit = said.find(([, y]) => Math.abs(x - y) <= NEAR * y && !(Math.abs(x - 1) < .1 && Math.abs(y - 1) < .1) && !rough.some(o => Math.abs(o.x - x) <= 1e-9 * x && near(o.x, y, o.d)));
+      if (Number.isInteger(x) && x <= 12 || String(x).replace('.', '').replace(/^0+|0+$/g, '').length > 3 || years.has(x) || said.some(([, y, , v]) => same(x, y) || same(x, v)) || known.some(y => same(x, y))) continue;
+      const hit = said.find(([, y]) => Math.abs(x - y) <= NEAR * y && !(Math.abs(x - 1) < .1 && Math.abs(y - 1) < .1) && !rough.some(o => Math.abs(o.x - x) <= 1e-9 * x && near(o.x, y, o)));
       if (hit) warn(at, `${x} is within ${NEAR * 100}% of the sum “${hit[0]}”${hit[2] ? ` of ${hit[2]}` : ''}, ${hit[1]}, and stands nowhere else ${hit[2] ? 'in the case or task' : 'in the lesson'}: if it is the same quantity, write ${hit[1]}. If it is another one, add a sum that computes it${hit[2] ? ` to ${hit[2]}` : ''}`);
     }
   }
 }
 /* a lesson: its answers, feedback, cards, challenges and explanations against its sums */
 const nearLesson = (w, l) => { const asks = l.blocks.flatMap((b, i) => b.t === 'ask' ? [[`block ${i + 1} (ask)`, b.q]] : b.t === 'ex' ? b.steps.flatMap(([, d], k) => [].concat(d).filter(x => x && x.t === 'ask').map(x => [`block ${i + 1} (ex), step ${k + 1}`, x.q])) : []), stem = b => b.t === 'ask' ? givenOf(b.q) : b.t === 'ex' ? b.steps.map(([h, d]) => [h, [].concat(d).map(x => x && x.t === 'ask' ? givenOf(x.q) : x)]) : b;
-  nearSums(l.sums.map(([n, x]) => [n, x]), [...(l.challenges || []).map(c => [`challenge ${c.lab}`, c.a]), ...l.cards.map(c => [`card ${c.id}`, c.a]), ...l.quiz.map(q => [`quiz ${q.id}`, answerOf(q)]), ...asks.map(([at, q]) => [at, answerOf(q)]), ...EXPLAIN.filter(x => x.lesson === l.id).map(x => [`explain ${x.id}`, [x.answer, x.points]])].map(([at, v]) => [`${w}, ${at}`, v]),
+  nearSums(l.sums.map(([n, x, f]) => [n, x, undefined, f]), [...(l.challenges || []).map(c => [`challenge ${c.lab}`, c.a]), ...labTexts(l).map(([id, t]) => [`simulation ${id}`, t]), ...l.cards.map(c => [`card ${c.id}`, c.a]), ...l.quiz.map(q => [`quiz ${q.id}`, answerOf(q)]), ...asks.map(([at, q]) => [at, answerOf(q)]), ...EXPLAIN.filter(x => x.lesson === l.id).map(x => [`explain ${x.id}`, [x.answer, x.points]])].map(([at, v]) => [`${w}, ${at}`, v]),
     [l.title, l.idea, l.goals, l.blocks.map(stem), l.quiz.map(givenOf), l.cards.map(c => c.q), (l.challenges || []).map(c => c.q), l.situation]); };
 const NEAR = .1;
+/* what a simulation of the lesson tells the learner in words, beside the drawing: its blurb and its model. [[id, [blurb, model]], …] */
+const labTexts = l => Object.entries(LABS).filter(([, v]) => v.lesson === l.id).map(([id, v]) => [id, [v.blurb, v.model].filter(x => typeof x === 'string')]);
 
 /* ---------- claims: what the lesson says about the world, and where that comes from ---------- */
 /* the fifth place “Via a tool: …”: the page was read only through a tool that summarises it, so it cannot be kept in a file and compared. Said to the user once, never fetched */
@@ -450,7 +474,7 @@ function claimsOf(l, w) {
   if (list.length && !/^\d{4}-\d\d-\d\d: \S/.test(l.second || '')) warn(w, 'nobody but the author has checked the facts. Let a fresh agent or a person open the sources, then write second: \'YYYY-MM-DD: who, how many sources opened, what was corrected\'. If there is nobody, tell the user. Never invent a reader');
   if (l.checked && Date.now() - Date.parse(l.checked) > 400 * 864e5) warn(w, `the claims were checked on ${l.checked}: compare again what may have changed`);
   const text = sec => { const i = l.blocks.findIndex(b => b.t === 'h' && b.id === sec); if (i < 0) return ''; const j = l.blocks.findIndex((b, k) => k > i && b.t === 'h'); return shownText(l.blocks.slice(i, j < 0 ? undefined : j)); };
-  const nums = numbersIn(shownText([l, EXPLAIN.filter(x => x.lesson === l.id), CASES, GLOSSARY.filter(g => g.lesson === l.id)]));
+  const nums = numbersIn(shownText([l, EXPLAIN.filter(x => x.lesson === l.id), CASES, GLOSSARY.filter(g => g.lesson === l.id), labTexts(l).map(x => x[1])]));
   list.forEach((c, i) => {
     const [s, sec, from, url] = c, at = `${w}, claim ${i + 1} “${short(s, 40)}”`; if (!s) return err(at, 'has no statement'); hasSec(at, w, sec); texts(at, s);
     if (!from) { if (!DOUBT.test(text(sec))) err(at, 'has no source, and its section does not tell the learner. Search again, on the web too. What stays without a source is left out, or the text says beside it that it is not confirmed'); return; }
@@ -473,7 +497,7 @@ function claimsOf(l, w) {
     const st = stems(s); if (!ys.length && known.some(k => { const n = [...k.st].filter(x => st.has(x)).length; return n >= 3 || n >= .4 * Math.min(k.st.size, st.size); })) continue; missing.push(s); } };
   l.blocks.forEach(b => { if (b.t === 'h') sec = b.id; else { look(b.t === 'real' ? [b.items.map(i => i.slice(0, 2)), b.habit] : words(b), sec); if (b.q) look([b.q.why, b.q.no], sec); } if (b.t === 'real') realOnes(b, sec); });
   if (SITE.real && !l.blocks.some(b => b.t === 'real')) err(w, 'site.js says real: true, and there is no real application (REAL): show two or three cases in which somebody really used this, with name, place or date, and a source. Section 7 of references/lesson-design.md');
-  look([l.idea, l.cards.flatMap(c => [c.q, c.a]), l.quiz.map(q => q.why)], null);
+  look([l.idea, l.cards.flatMap(c => [c.q, c.a]), l.quiz.map(q => q.why), labTexts(l).map(x => x[1])], null);
   function realOnes(b, sec) {
     const items = b.items || [], n = list.filter(c => c[1] === sec && c[2]).length; if (!items.length) err(`${w}, ${sec}`, 'REAL is empty');
     if (n < items.length) err(`${w}, ${sec}`, `${items.length} real applications, ${n} claims with a source in this section: each one needs its own. What nobody can confirm is an invented scenario, and belongs in a question or a case`);
@@ -503,7 +527,7 @@ function rulesOf(l, w) {
     const say = c => { try { return r.show ? String(r.show(c)) : JSON.stringify(c); } catch (e) { return '?'; } }; let n = 0, out = 0, bad = 0, first, left; const began = Date.now();
     try { for (const c of r.all()) { if (r.when && !r.when(c)) { out++; if (left === undefined || out % 997 === 0) left = c; continue; } n++; if (!r.then(c)) { bad++; if (first === undefined) first = c; } } } catch (e) { return err(at, `its test breaks: ${e.message}`); }
     if (Date.now() - began > 15000) console.log(`${at}: its test took ${Math.round((Date.now() - began) / 1000)} seconds. Names such as Math are slow in here: take them into constants, compute tables once.`);
-    if (r.mostly != null) { const share = n ? (n - bad) / n : 0; if (!(r.mostly > 0 && r.mostly < 1)) err(at, 'mostly: the least share of cases in which it holds, such as 0.9'); else if (!n) err(at, 'its test never meets a case of which the sentence speaks'); else if (share < r.mostly) err(at, `holds in ${Math.floor(share * 100)}% of ${n} cases, less than its mostly says`); else { if (!MOSTLY.test(plain(r.s))) err(at, `holds in ${Math.floor(share * 100)}% of the cases, and the sentence does not say that there are exceptions (“usually”, “nearly always”, “a habit”), such as ${say(first)}`); tested.push(`  ${l.id}: “${short(r.s, 90)}” holds in ${Math.floor(share * 1000) / 10}% of ${n} cases.${bad ? ` Not for ${say(first)}: does the lesson say what to do there?` : ' No exception: say it without “usually”.'}`); } return; }
+    if (r.mostly != null) { const share = n ? (n - bad) / n : 0; if (!(r.mostly > 0 && r.mostly < 1)) err(at, 'mostly: the least share of cases in which it holds, such as 0.9'); else if (!n) err(at, 'its test never meets a case of which the sentence speaks'); else if (share < r.mostly) err(at, `holds in ${Math.floor(share * 100)}% of ${n} cases, less than its mostly says`); else { if (!MOSTLY.test(plain(r.s))) err(at, `holds in ${Math.floor(share * 100)}% of the cases, and the sentence does not say that there are exceptions (“usually”, “nearly always”, “a habit”), such as ${say(first)}`); tested.push(`  ${l.id}: “${short(r.s, 90)}” holds in ${Math.floor(share * 1000) / 10}% of ${n} cases.${bad ? ` Not for ${say(first)}: does the lesson say what to do there?` : (/\b(certainly|likely|probabl[ey]|chances?|odds|random(?:ly)?|in \d[\d,]* (?:cases|tries))\b|\b1 in \d/i.test(plain(r.s)) ? ' No exception in these cases: a chance this small needs more or rarer cases to show; keep the hedge if the exception is real.' : ' No exception in these cases: test more or rarer cases, or say it without “usually” if there truly is none.')}`); } return; }
     if (bad) err(at, `is false in ${bad} of ${n} cases, for example: ${say(first)}. Look for a mistake in the test first: an edge case, a rounding. If the test is right, correct the sentence wherever it stands`);
     else if (!n) err(at, 'its test never meets a case of which the sentence speaks: it proves nothing');
     else { tested.push(`  ${l.id}: “${short(r.s, 90)}” holds in ${n === 1 ? 'its only case' : `all ${n} cases`}.${out ? ` Its condition leaves out ${out}, such as ${say(left)}: does the sentence say so?` : ''}`); if (n < 5 && out) warn(at, `tried on ${plural(n, 'case', 'cases')} only: is that every case, or the examples of the lesson?`); }
@@ -520,12 +544,14 @@ const quiet = [];
 function movesOf(l, w) {
   const still = l.still && typeof l.still === 'object' ? l.still : {}, parts = new Map([[null, { lab: 0, form: 0, said: 0 }]]); let sec = null;
   if (l.still && typeof l.still !== 'object') err(w, "still is a list: still: { lesson: 'why nothing here can be shown by a simulation' }, or { section: 'why' }");
-  for (const b of l.blocks) { if (b.t === 'h') { sec = b.id; parts.set(sec, { lab: 0, form: 0, said: 0 }); continue; } const p = parts.get(sec); if (b.t === 'lab') p.lab++; if (b.t === 'form') p.form++; p.said += (words(b).join(' ').match(MOVES) || []).length; }
+  for (const b of l.blocks) { if (b.t === 'h') { sec = b.id; parts.set(sec, { lab: 0, form: 0, said: 0 }); continue; } const p = parts.get(sec); if (b.t === 'lab') p.lab++; if (b.t === 'form') p.form++; if (b.t === 'ask' && b.q?.vary) p.vary = 1; p.said += (words(b).join(' ').match(MOVES) || []).length; }
   for (const [k, why] of Object.entries(still)) { if (k !== 'lesson') hasSec(`${w}, still`, w, k); if (count(why) < 5) err(w, `still, ${k}: too short. In five words or more: what the idea is, and why seeing it move adds nothing`); else quiet.push(`${w}${k === 'lesson' ? '' : ', ' + k}: ${why}`); }
   const labs = [...parts.values()].reduce((a, p) => a + p.lab, 0);
   if (!labs && !still.lesson) err(w, "no simulation or animation. Section 6 of references/lesson-design.md says how to find it, also for history, law or language. If really nothing changes, depends or happens in steps: still: { lesson: 'why' }");
-  const teach = [...parts.keys()].filter(k => k && k !== 'real').length, excused = Object.keys(still).filter(k => k !== 'lesson').length;
-  if (teach >= 3 && labs <= 1 && excused >= teach - 1) warn(w, `almost every section is excused with still while the lesson has only ${labs} simulation: check whether another concept changes, depends on a parameter, or runs in steps`);
+  /* a section practised with questions made anew (vary: a run, a trace, a case each time) has its own movement: a written exam or a proof is learned so */
+  (l.quiz || []).forEach(q => { if (q.vary && parts.has(q.sec)) parts.get(q.sec).vary = 1; });
+  const teach = [...parts.keys()].filter(k => k && k !== 'real').length, excused = Object.keys(still).filter(k => k !== 'lesson' && !parts.get(k)?.vary).length;
+  if (teach >= 3 && labs <= 1 && excused >= teach - 1) warn(w, `almost every section is excused with still while the lesson has only ${labs} simulation: check whether another concept changes, depends on a parameter, or runs in steps. A section practised with questions made anew (vary) does not count here`);
   const all = [...parts]; for (const [i, [k, p]] of all.entries()) { const near = p.lab || all[i - 1]?.[1].lab || all[i + 1]?.[1].lab; if (k && k !== 'real' && !near && !still[k] && !still.lesson && labs && (p.said >= 3 || p.form)) warn(`${w}, ${k}`, "describes something that changes or depends, and has no simulation or animation: add one, or say why not, still: { " + (/-/.test(k) ? `'${k}'` : k) + ": 'why' }"); }
 }
 
@@ -546,7 +572,7 @@ LESSONS.forEach(l => { if (foreign(l.title, inText(l))) warn(l.id, `no word of t
 unique('lessons', LESSONS.map(l => l.id));
 const PAGES = ['home', 'review', 'forms', 'labs', 'lab', 'test', 'progress', 'settings', 'glossary', 'main'], ACTIVE = new Set(['ask', 'say', 'lab', 'ex', 'try', 'walk']);
 const seen = new Set(), rows = [];
-for (const l of LESSONS) {
+for (const l of LESSONS) { const began = performance.now();
   const w = l.id, ids = secs.get(l.id);
   if (!/^[a-z0-9-]+$/.test(l.id) || PAGES.includes(l.id)) err(w, `the id must be small letters, digits or hyphens, and not the name of a page (${PAGES.join(', ')})`);
   if (!SITE.lanes[l.lane]) err(w, `the lane “${l.lane}” is not in site.js`);
@@ -572,7 +598,7 @@ for (const l of LESSONS) {
     if (n[b.t] != null) n[b.t]++;
     if (ACTIVE.has(b.t)) { flush(); acts.set(sec, (acts.get(sec) || 0) + 1); }
     else run += count([b.title, words(b)].flat().join(' '));
-    if (b.t === 'ask') { question(at, b.q, 'text'); kindsOf(b.q).forEach(k => kinds.add(k === 'opts' && b.q.sound != null ? 'heard' : k)); if (!b.tag) { reveals(at, b.q, heads); toldAbove(at, b.q, l.blocks.slice(Math.max(0, i - 3), i).filter(x => ['p', 'key', 'trap', 'ul', 'ol'].includes(x.t)).map(words)); } }
+    if (b.t === 'ask') { question(at, b.q, 'text'); kindsOf(b.q).forEach(k => kinds.add(k === 'opts' && b.q.sound != null ? 'heard' : k)); if (!b.tag) { reveals(at, b.q, heads); toldAbove(at, b.q, l.blocks.slice(Math.max(0, i - 3), i).filter(x => ['p', 'key', 'trap', 'ul', 'ol'].includes(x.t)).map(words), commonOf(l.blocks)); } }
     if ((b.t === 'ul' || b.t === 'ol') && /[:：]\s*$/.test(plain(b.items[0] || '')) && b.items.length > 2 && !/[:：]\s*$/.test(plain(b.items[1]))) warn(at, `“${short(b.items[0], 40)}” introduces the list, but it stands in it as the first point: put it into a P above`);
     if (b.t === 'sound') sounds(at, b);
     if (b.t === 'fig') figure(at, b); if (MADE.includes(b.t)) picture(at, b);
@@ -587,7 +613,7 @@ for (const l of LESSONS) {
       /* nothing earlier in the lesson may say the result: a sentence with two numbers of the task and one more (“a 3% fee costs 3% of the pot; charges of 1.8% cost 28%”), or, in its section, the words of the right option of the ASK that collects it */
       const given = new Set(marked(task)), told = given.size >= 2 && l.blocks.slice(0, i).filter(x => ['p', 'key', 'trap', 'ul', 'ol'].includes(x.t)).flatMap(x => words(x).flat(9)).filter(x => typeof x === 'string').flatMap(sentences).find(x => { const n = new Set(marked(x)); return [...given].filter(y => n.has(y)).length >= 2 && [...n].some(y => !given.has(y)); });
       if (told) warn(`${w}, LAB ${b.id}`, `the text above may already say what its task asks them to predict: “${short(told, 90)}”. Move it below the simulation`);
-      if (above?.t === 'ask' && !above.tag) { const h = l.blocks.slice(0, i - 1).map(x => x.t).lastIndexOf('h'); toldAbove(`${w}, LAB ${b.id}`, above.q, l.blocks.slice(h + 1, i - 1).filter(x => ['p', 'key', 'trap', 'ul', 'ol'].includes(x.t)).map(words)); } }
+      if (above?.t === 'ask' && !above.tag) { const h = l.blocks.slice(0, i - 1).map(x => x.t).lastIndexOf('h'); toldAbove(`${w}, LAB ${b.id}`, above.q, l.blocks.slice(h + 1, i - 1).filter(x => ['p', 'key', 'trap', 'ul', 'ol'].includes(x.t)).map(words), commonOf(l.blocks)); } }
     if (b.t === 'ex' && b.steps.some(([h]) => /^\s*(\d+|step \d+)\s*[.):]/i.test(h))) warn(at, 'the page numbers the steps itself: take the numbers out of their titles');
     if (b.t === 'ex' && b.steps.length < 2) warn(at, 'a worked example with a single step hides the reasoning');
     if (b.t === 'table') b.rows.forEach(r => { if (r.length !== b.head.length) err(at, `a row has ${r.length} cells, the head has ${b.head.length}`); });
@@ -627,14 +653,14 @@ for (const l of LESSONS) {
   /* numbers in the text, recomputed: sums: [['what it is', 64, () => 80 / 125 * 100]] */
   const mine = [...CASES.filter(c => (c.ideas || []).some(i => i[0] === l.id) || c.steps.some(q => (q.at || [])[0] === l.id)), ...EXAMS.flatMap(x => (x.tasks || []).filter(t => (t.at || []).some(a => a[0] === l.id)))];      // a sum may stand in a case or a task of an exam that names this lesson
   const prose = l.sums ? shownText([l, EXPLAIN.filter(x => x.lesson === l.id), mine]) : '', shown = numbersIn(prose), rough = roughIn(prose);
-  (l.sums || []).forEach(([name, said, f]) => { const a = Math.abs(said), exact = shown.some(x => Math.abs(x - a) <= 1e-9 * a), r = rough.find(o => Math.abs(o.x - a) <= 1e-9 * a) || !exact && rough.find(o => near(o.x, a, o.d)); if (!exact && !r) err(`${w}, sum “${name}”`, `${said} is nowhere in the texts of the lesson: is another number written there?`); const d = (String(said).split('.')[1] || '').length, v = f(); if (!(Math.abs(v - said) <= .5 * 10 ** -d * 1.0001) && !(r && near(Math.sign(said) * r.x, v, r.d))) err(`${w}, sum “${name}”`, `the text says ${r ? `about ${said}` : said}, the computation gives ${v}${r ? ': after “about”, “roughly”, “≈” or “~” it may differ by 5%, or by half a unit of the last digit written' : ''}`); });
+  (l.sums || []).forEach(([name, said, f]) => { const a = Math.abs(said), exact = shown.some(x => Math.abs(x - a) <= 1e-9 * a), r = rough.find(o => Math.abs(o.x - a) <= 1e-9 * a) || !exact && rough.find(o => near(o.x, a, o)); if (!exact && !r) err(`${w}, sum “${name}”`, `${said} is nowhere in the texts of the lesson: is another number written there?`); const d = (String(said).split('.')[1] || '').length, v = f(); if (!(Math.abs(v - said) <= .5 * 10 ** -d * 1.0001) && !(r && near(Math.sign(said) * r.x, v, r))) err(`${w}, sum “${name}”`, `the text says ${r ? `about ${said}` : said}, the computation gives ${v}${r ? (k => `: after “about”, “roughly”, “≈” or “~” the digits written say how far it may be, so about ${said} allows ${+(said - k).toPrecision(12)} to ${+(said + k).toPrecision(12)}. Write the number rounded from ${v}`)(slackOf(said, r)) : ''}`); });
   if (l.sums) nearLesson(w, l);
   claimsOf(l, w); rulesOf(l, w); movesOf(l, w); if (english) pointsBack(l);
   if (!(l.more || []).length) warn(w, 'no source or further reading (more)'); else l.more.forEach(m => { if (!/^https?:\/\//.test(m[1] || '') && !has(m[1] || '?')) err(w, `the source “${short(m[0])}” has no working address`); });
   const back = new Set([...l.quiz, ...l.cards].map(x => x.sec));
   l.goals.forEach(([g, ...ss]) => {
     if (!ss.some(s => back.has(s))) warn(w, `the goal “${short(g, 40)}” never comes back: no quiz question or card from “${ss.join('”, “')}”`);
-    else if (/^(write|draft|compose|formulate|word)\b/i.test(g) && !quiz.some(q => ss.includes(q.sec) && (q.write != null || q.make))) warn(w, `the goal “${short(g, 40)}” is about writing, but nothing in the quiz makes the learner write: a “your turn” is asked once, only quiz questions return. Use write with vary, or make (with vary in JavaScript only)`);
+    else if (/^(write|draft|compose|formulate|word)\b/i.test(g) && !quiz.some(q => q.write != null || q.make)) warn(w, `the goal “${short(g, 40)}” is about writing, but nothing in the quiz of this lesson makes the learner write: a “your turn” is asked once, only quiz questions return. Use write with vary, or make (with vary in JavaScript only)`);
   });
   /* a method practised once and never asked again: the calculation of a “your turn” whose section has no calculation in the quiz */
   { let sec = ''; const once = new Set(), calcSecs = new Set(); for (const b of l.blocks) { if (b.t === 'h' && b.id) sec = b.id; if (b.t === 'ask' && b.q.num != null && sec) { calcSecs.add(sec); if (b.tag && !l.quiz.some(q => q.sec === sec && (q.num != null || q.vary))) once.add(sec); } } for (const q of l.quiz) if (q.num != null && q.sec) calcSecs.add(q.sec); for (const s of once) warn(`${w}, ${s}`, 'its “your turn” is a calculation, but no quiz question of this section asks for one, so the method never returns: add one with vary'); if (n.ex < 2 && calcSecs.size >= 3) warn(w, `only ${n.ex} worked example for ${calcSecs.size} calculation sections: give each distinct method its own worked example`); }
@@ -648,6 +674,7 @@ for (const l of LESSONS) {
   took.push(guess);
   if (process.env.GUESS) console.log(w, l.mins, guess);
   rows.push([l.id, ids.length, n.ask, n.ex, l.blocks.filter(b => b.t === 'real').reduce((a, b) => a + (b.items || []).length, 0), n.lab, n.say, l.quiz.length, l.cards.length, (l.claims || []).length, long]);
+  slow(`lesson ${l.id}`, began);
 }
 
 if (LESSONS.length > 1 && !LESSONS.at(-1).blocks.some(b => b.t === 'try')) warn(LESSONS.at(-1).id, 'the course ends without a task outside the site (TRY): what does the learner now do with their own material?');
@@ -661,7 +688,7 @@ uiProblems(root).forEach(([bad, t]) => (bad ? err : warn)('js/content/ui.js', t)
 /* ---------- what is shared ---------- */
 /* a simulation can be written before its lesson: the path of the plan says that the lesson is coming */
 const planned = (() => { try { const f = planOf(root); return f ? plannedIds(fs.readFileSync(f, 'utf8')) : []; } catch (e) { return []; } })();
-for (const [id, v] of Object.entries(LABS)) { const w = `simulation ${id}`; if (!secs.has(v.lesson)) { if (planned.includes(v.lesson)) warn(w, `lesson “${v.lesson}” is not written yet: the simulation is shown with it once it is`); else err(w, `belongs to “${v.lesson}”, which does not exist. If that lesson is still to be written, give it its row in the path of course-plan.md beside the site: until it is written, this is then a warning`); } if (!v.title || !v.blurb || typeof v.mount !== 'function') err(w, 'needs title, blurb and mount'); wordy(w, v.blurb); texts(w, v.blurb); texts(w, v.model); wordy(w, v.model); if (!v.model) warn(w, "has no model: say in one or two sentences what it computes and from which source, what it leaves out, and which numbers are invented. A constant chosen to make the picture work is an invented fact"); if (typeof v.mount === 'function') { if (args.includes('--labs')) { let last = '', n = 0; if (!headed.labs) { headed.labs = true; console.log('\n===== What each simulation says: in each state, after each button, and when its timers have run'); } console.log(`\nsimulation ${id}`); runLab(site, id, (where, said) => { if (n++ < 80 && said !== last) console.log(`  ${where}: ${said || '(no words)'}`); last = said; }); } const lr = runLab(site, id); controls.set(id, lr.labels || []); sliders.set(id, lr.controls || []); lr.errors.forEach(m => err(w, m)); lr.warnings.forEach(m => warn(w, m)); } }
+for (const [id, v] of Object.entries(LABS)) { const w = `simulation ${id}`; if (!secs.has(v.lesson)) { if (planned.includes(v.lesson)) warn(w, `lesson “${v.lesson}” is not written yet: the simulation is shown with it once it is`); else err(w, `belongs to “${v.lesson}”, which does not exist. If that lesson is still to be written, give it its row in the path of course-plan.md beside the site: until it is written, this is then a warning`); } if (!v.title || !v.blurb || typeof v.mount !== 'function') err(w, 'needs title, blurb and mount'); wordy(w, v.blurb); texts(w, v.blurb); texts(w, v.model); wordy(w, v.model); if (!v.model) warn(w, "has no model: say in one or two sentences what it computes and from which source, what it leaves out, and which numbers are invented. A constant chosen to make the picture work is an invented fact"); if (typeof v.mount === 'function') { if (args.includes('--labs')) { let last = '', n = 0; if (!headed.labs) { headed.labs = true; console.log('\n===== What each simulation says: in each state, after each button, and when its timers have run'); } console.log(`\nsimulation ${id}`); let presses = 0, changed = 0; const lr = runLab(site, id, (where, said) => { const press = /^after “/.test(where); presses += press; changed += said !== last; if (n++ < 80) console.log(`  ${where}: ${said === last && n > 1 ? '(says the same as before)' : said || '(no words)'}`); last = said; }); console.log(`  ${lr.errors.length ? `stopped: ${lr.errors[0]}` : `${presses ? plural(presses, 'button', 'buttons') + ' pressed' : 'no button to press'}, no error`}; what it says changed ${plural(Math.max(0, changed - 1), 'time', 'times')}${n > 80 ? `; the first 80 of ${n} states are shown` : ''}`); } const lr = runLab(site, id); controls.set(id, lr.labels || []); sliders.set(id, lr.controls || []); lr.errors.forEach(m => err(w, m)); lr.warnings.forEach(m => warn(w, m)); } }
 alone();
 LESSONS.forEach(l => { if (!Array.isArray(l.blocks)) return; (l.challenges || []).forEach(c => reach(`${l.id}, challenge ${c.lab}`, c.lab, c.q, c.a)); l.blocks.forEach(b => { if (b.t === 'lab' && b.opts?.task) reach(`${l.id}, LAB ${b.id}`, b.id, b.opts.task, ''); }); });
 /* boxes with arrows, lit one after the other: fine for a real chain of steps, but nothing is seen of a curve, a ray or a texture */
@@ -684,7 +711,7 @@ EXPLAIN.forEach(x => { const w = `explain ${x.id}`; hasSec(w, x.lesson, x.sec); 
 unique('cases', CASES.map(c => c.id));
 CASES.forEach(c => { const w = `case ${c.id}`; if (!c.wrap) err(w, 'needs wrap: what to take from it'); c.steps.forEach((q, i) => question(`${w}, step ${i + 1}`, q)); c.ideas.forEach(([l, s]) => hasSec(w, l, s)); if (new Set(c.ideas.map(i => i[0])).size < 2 && LESSONS.length > 1) warn(w, 'uses a single lesson: a case should make the learner choose between ideas'); texts(w, [c.story, c.steps, c.wrap, c.short]); c.story.forEach(b => wordy(w, words(b))); wordy(w, [c.short, c.wrap]); });
 /* a case or a task of an exam: its answers against the sums of the lessons it names, a sum marked as from elsewhere */
-const sumsOf = ids => LESSONS.filter(l => ids.includes(l.id)).flatMap(l => (l.sums || []).map(([n, x]) => [n, x, l.id]));
+const sumsOf = ids => LESSONS.filter(l => ids.includes(l.id)).flatMap(l => (l.sums || []).map(([n, x, f]) => [n, x, l.id, f]));
 CASES.forEach(c => nearSums(sumsOf([...(c.ideas || []).map(i => i[0]), ...c.steps.map(q => (q.at || [])[0])]), c.steps.map((q, i) => [`case ${c.id}, step ${i + 1}`, answerOf(q)]), [c.story, c.short, c.steps.map(givenOf)]));
 EXAMS.forEach(x => (x.tasks || []).forEach((t, i) => nearSums(sumsOf((t.at || []).map(a => a[0])), [[`exam ${x.id}, task ${i + 1}`, [t.solution, (t.points || []).map(p => p[0])]]], [t.q, t.story, t.code])));
 unique('exams', EXAMS.map(x => x.id));
@@ -714,6 +741,7 @@ CASES.forEach(c => { if (!c.steps.some(q => q.at)) warn(`case ${c.id}`, 'no step
    and so do the years and larger numbers of the claim. A source made up afterwards, or a number remembered wrongly, seldom passes */
 let netTold = 0;
 if (args.includes('--links')) {
+  process.stderr.write('  opening the addresses of the claims and sources…\n');
   const claims = LESSONS.flatMap(l => (l.claims || []).filter(c => !VIA.test(c[4] || '')).map(c => ({ l: l.id, s: c[0], u: c[3], said: String(c[4] || '') }))), urls = [...new Set([...claims.map(c => c.u), ...LESSONS.flatMap(l => [...(l.more || []).map(m => m[1]), ...l.blocks.filter(b => b.t === 'real').flatMap(b => b.items.map(i => i[2]))])].filter(u => /^https?:/.test(u || '')))], where = u => LESSONS.filter(l => JSON.stringify([l.claims, l.more, l.blocks.filter(b => b.t === 'real')]).includes(u)).map(l => l.id).join(', '); let ok = 0, read = 0, far = 0; const unsure = [], shut = new Set(), pages = new Map(), cut = new Map();
   const letters = new Map(), bare = x => { if (!letters.has(x)) letters.set(x, x.replace(/[^\p{L}\p{N}]+/gu, '')); return letters.get(x); };      // spaces, signs and raised numbers come out differently on every page: letters and digits decide
   await Promise.all(urls.map(async u => { const r = await source(u); if (r.gone) err(where(u), `${u} does not exist (${r.status})`); else if (r.ok) { ok++; pages.set(u, flat(r.text || '')); } else if (r.net) cut.set(u, r.why); else unsure.push(`${u} (${r.status})`); }));
@@ -722,7 +750,7 @@ if (args.includes('--links')) {
     const t = pages.get(c.u), at = `${c.l}, claim “${short(c.s, 50)}”`; if (!t || t.length < (/doi\.org|pubmed/.test(c.u) ? 200 : 1500)) { shut.add(c.u); continue; } read++;      // a page of a few words builds itself in the browser, or asks for a login
     const quotes = [...c.said.matchAll(/[“"]([^“”"]{8,})[”"]/g)].map(m => m[1]), lost = quotes.filter(q => flat(q).split(/\s*(?:…|\.\.\.|\[[^\]]*\])\s*/).map(x => x.replace(/^[\s.,;:]+|[\s.,;:]+$/g, '')).some(x => bare(x) && !bare(t).includes(bare(x))));
     if (lost.length) warn(at, `the page does not contain the words “${lost[0].slice(0, 80)}”: open ${c.u} again and copy the sentence, or correct the claim`);
-    const nums = numbersIn(t), rough = roughIn(plain(c.s)), gone = lost.length || quotes.length ? [] : numbersIn(plain(c.s).replace(/\b[A-Z][A-Za-z]*-?\d+\S*/g, ' ')).filter(x => (x > 12 || x % 1) && !nums.some(y => Math.abs(x - y) <= 1e-9 * Math.abs(x)) && !rough.some(o => Math.abs(o.x - x) <= 1e-9 * Math.abs(x) && nums.some(y => near(o.x, y, o.d))));
+    const nums = numbersIn(t), rough = roughIn(plain(c.s)), gone = lost.length || quotes.length ? [] : numbersIn(plain(c.s).replace(/\b[A-Z][A-Za-z]*-?\d+\S*/g, ' ')).filter(x => (x > 12 || x % 1) && !nums.some(y => Math.abs(x - y) <= 1e-9 * Math.abs(x)) && !rough.some(o => Math.abs(o.x - x) <= 1e-9 * Math.abs(x) && nums.some(y => near(o.x, y, o))));
     if (gone.length) warn(at, `${gone.join(', ')} is not on the page ${c.u}. If you worked it out, quote what the page says, in “…”, in the fifth place. If not, the claim or its source is wrong`);
     /* whom the claim speaks of has to be on the page too: “Clark (2007) found” with a page that never names Clark */
     const names = [...new Set([...plain(c.s).matchAll(/(?<![.!?:]\s|^|[“"(])\b\p{Lu}[\p{Ll}’'-]{3,}/gu)].map(m => m[0].replace(/[’']s$/, '')))].filter(x => !/^(January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/.test(x)), absent = names.filter(x => !t.includes(flat(x)));
@@ -739,7 +767,7 @@ if (args.includes('--links')) {
   }
   if (books.length) console.log(all.length ? `Claims from books and files: ${found} of ${books.length} quotations stand in the sources beside the site.` : `${books.length} claims cite a book or a file that this check cannot read. Put it beside the site (PDF, text), or compare the words yourself and say so.`);
   const why = [...new Set([...cut.values()].map(v => v.replace(/ [\w.-]+\.[a-z]{2,}(:\d+)?$/i, '')))].join('; '), none = cut.size === urls.length;
-  console.log(`Links: ${ok} of ${urls.length} answer.${cut.size ? (none ? ` The web could not be reached from Node: ${why}.` : ` ${cut.size} could not be reached from Node (${why}): ${[...cut.keys()].join('; ')}.`) + (proxied ? '' : ` HTTPS_PROXY is set, but Node ${process.versions.node} does not use it: Node 22.21 or newer does.`) : ''}${unsure.length ? ` Open these yourself, they turn scripts away or did not answer: ${unsure.join('; ')}` : ''}\nClaims compared with the text of their page: ${read} of ${claims.length - books.length}.${shut.size ? ` These answered without text that a script can read (a scan, a login, a page built in the browser), so open them yourself: ${[...shut].join('; ')}` : ''}\nThat the words stand on the page does not mean that the lesson draws the right conclusion from them.\n`);
+  console.log(`Links: ${ok} of ${urls.length} answer. Hosts asked: ${[...contacted].sort().join(', ') || 'none'}, the hosts of the site's own addresses${[...contacted].some(h => /^(api\.openalex\.org|eutils\.ncbi\.nlm\.nih\.gov)$/.test(h)) ? ', and the open catalogues that give the abstract of a DOI or a PubMed page' : ''}.${cut.size ? (none ? ` The web could not be reached from Node: ${why}.` : ` ${cut.size} could not be reached from Node (${why}): ${[...cut.keys()].join('; ')}.`) + (proxied ? '' : ` HTTPS_PROXY is set, but Node ${process.versions.node} does not use it: Node 22.21 or newer does.`) : ''}${unsure.length ? ` Open these yourself, they turn scripts away or did not answer: ${unsure.join('; ')}` : ''}\nClaims compared with the text of their page: ${read} of ${claims.length - books.length}.${shut.size ? ` These answered without text that a script can read (a scan, a login, a page built in the browser), so open them yourself: ${[...shut].join('; ')}` : ''}\nThat the words stand on the page does not mean that the lesson draws the right conclusion from them.\n`);
   /* a computer without the web is no fault of the site, but nobody compared these quotations: it is said every time, and the user hears it */
   if (far) warn('sources', `${none ? 'the web could not be reached from Node' : `${cut.size} of ${urls.length} addresses could not be reached from Node`} (${why}), so the quoted words of ${plural(far, 'claim were', 'claims were')} not compared with their pages. Run this check where Node reaches the web, or open each page with a tool that can, keep the page itself in a file and compare with source.mjs --file. If neither can be done, tell the user`);
   netTold = far;
@@ -780,6 +808,9 @@ const accepted = [root, path.dirname(root)].map(d => path.join(d, 'accepted-warn
 const READER = /nobody but the author has checked the facts|nobody has opened its source|nobody has tried to break it|could not be reached from Node/, LATER = /the course ends without a task|the course has no end/;
 const stays = [...warnings].filter(w => !READER.test(w) && !w.startsWith('accepted-warnings.txt:') && accepted.some(fits => fits(w)));      // a missing reader is no matter of taste: it stays visible, and does not make --strict fail
 stays.forEach(w => warnings.delete(w));
+/* course-plan.md says that only the author checks: the missing reader of each lesson is one line for the user, not a warning on every run */
+const authorAlone = (() => { try { const f = planOf(root); return !!f && authorOnly(fs.readFileSync(f, 'utf8')); } catch (e) { return false; } })(), unread = authorAlone ? [...warnings].filter(w => /nobody but the author has checked the facts/.test(w)) : [];
+unread.forEach(w => warnings.delete(w));
 errors.forEach(e => console.log('ERROR    ' + e));
 warnings.forEach(e => console.log('WARNING  ' + e));
 stays.forEach(e => console.log('ACCEPTED ' + e));
@@ -790,6 +821,7 @@ const unverified = [...warnings].filter(w => /nobody but the author has checked 
 if (errors.size || warnings.size) console.log('\nRepair the errors, and every warning that is serious or can be repaired, then run this again. One that stays needs a reason: a line in accepted-warnings.txt.');
 console.log(`${errors.size} errors, ${warnings.size} warnings${unverified || shut || later || net ? ` (${unverified} missing second reader, ${shut ? `${shut} not opened or not tried, ` : ''}${net ? 'sources not reached from here, ' : ''}${later ? `${later} for the end of the course, ` : ''}${otherWarns} content/lab)` : ''}.`);
 if (unverified) console.log(`Tell the user: nobody but you has checked the facts${unverified > 1 ? ` of ${unverified} lessons` : ''}. Better: find a second reader (references/check.md).`);
+if (unread.length) console.log(`Tell the user: nobody but you has checked the facts of ${unread.length === LESSONS.length && unread.length > 1 ? `the ${unread.length} lessons` : unread.map(w => w.split(':')[0]).join(', ')}, as course-plan.md says (author only).`);
 if (netTold) console.log(`Tell the user: the sources of ${plural(netTold, 'claim', 'claims')} could not be opened from here, so nobody compared ${netTold === 1 ? 'its quotation' : 'their quotations'} with the page.`);
 if (viaTool) console.log(`Tell the user: ${plural(viaTool, 'claim was', 'claims were')} read only through a tool that summarises pages: ${viaTool === 1 ? 'its' : 'their'} exact words were not compared.`);
 { const k = [...warnings].filter(w => /nobody has opened its source/.test(w)).length; if (k) console.log(`Tell the user: nobody opened the sources of ${plural(k, 'claim', 'claims')}; the page says so beside ${k === 1 ? 'it' : 'them'}.`); }

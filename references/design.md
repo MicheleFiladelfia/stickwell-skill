@@ -52,13 +52,11 @@ Installed fonts load at once, work offline and tell nobody who is reading. Good 
 
 Serifs want less weight (600) and less negative tracking (-.01em). Leave `--text` alone unless you have looked at a whole lesson in it, symbols included (π, ∂, ≤).
 
-**A font of your own.** Only with a licence that allows it, stored in the site, never linked from another server:
+**A font of your own:** one file below about 60 KB, for the headlines only, with a licence that allows it, stored in the site and never linked from another server:
 
 ```css
 @font-face{font-family:"Name";src:url(../fonts/name.woff2) format("woff2");font-weight:400 800;font-display:swap}
 ```
-
-One file, used for the headlines only, below about 60 KB.
 
 ## 3. The home page
 

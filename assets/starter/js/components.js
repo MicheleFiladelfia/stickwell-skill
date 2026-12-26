@@ -297,6 +297,12 @@ const pitch = n => { if (typeof n === 'number') return n; const m = /^([A-G])([#
 function tones(ctx, t, notes, { gap = .03, length = 2, type = 'triangle', loud = .5 } = {}) {
   notes.forEach((n, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), at = t + i * gap; o.type = type; o.frequency.value = pitch(n); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(loud / Math.sqrt(notes.length), at + .012); g.gain.exponentialRampToValueAtTime(.001, at + length); o.connect(g); g.connect(ctx.destination); o.start(at); o.stop(at + length + .05); });
 }
+/* A plucked string, as a guitar: pluck(ctx, t, ['E2', 'B2'], { gap: .03, length: 2, bright: .6 }). Each note is a stack of harmonics that fade, the high ones first.
+   bright from 0 (soft, a thumb) to 1 (hard, a pick): changing it, or tones, varies the timbre while the notes stay the same */
+function pluck(ctx, t, notes, { gap = .03, length = 2, bright = .6, loud = .5 } = {}) {
+  notes.forEach((n, i) => { const f = pitch(n), at = t + i * gap, out = ctx.createGain(); out.gain.value = loud / Math.sqrt(notes.length) / (1 + bright); out.connect(ctx.destination);
+    for (let k = 1; k <= 8 && f * k < 10000 && (k === 1 || bright ** (k - 1) / k > .002); k++) { const o = ctx.createOscillator(), g = ctx.createGain(), end = at + length / k ** .6; o.frequency.value = f * k * (1 + .0003 * k * k); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(bright ** (k - 1) / k, at + .003); g.gain.exponentialRampToValueAtTime(.0005, end); o.connect(g); g.connect(out); o.start(at); o.stop(end + .02); } });
+}
 /* How long a sound made by a function lasts: the latest time that it gives to the audio, read from a context that only listens */
 const lasts = f => { let end = 0; const rec = new Proxy(function () {}, { get: (_, k) => k === 'currentTime' ? 0 : k === Symbol.toPrimitive ? () => 0 : rec, set: () => true, apply: (_, __, a) => { a.forEach(x => { if (typeof x === 'number' && x > end && x < 60) end = x; }); return rec; } }); try { f(rec, 0); } catch (e) {} return end || 2; };
 /* s: a file, a function (ctx, t) => …, or a list of them, played one after the other */

@@ -12,7 +12,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import { load, starterOnly } from './load.mjs';
-import { planOf, planProblems, planGaps, groupGaps, planCounts } from './plan.mjs';
+import { planOf, planProblems, planGaps, groupGaps, planCounts, authorOnly } from './plan.mjs';
 
 const root = path.resolve(process.argv.slice(2).find(a => !a.startsWith('--')) || '.'), final = process.argv.includes('--final'); starterOnly(root);
 const run = (name, file, ...more) => new Promise(done => { let out = ''; const p = spawn(process.execPath, [fileURLToPath(new URL(file, import.meta.url)), root, ...more]); p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; }); p.on('close', code => done({ name, code, out: out.trim() })); });
@@ -33,7 +33,7 @@ if (final) {
 const work = all.filter(r => r.code !== 0 && !(r === pages && blind)), list = x => x.map(t => '  - ' + t).join('\n');
 console.log('\n===== ' + all.map(r => `${r.name.toLowerCase()}: ${r.code === 0 ? 'passed' : r.code === 2 ? 'not run' : 'not passed'}`).join(', ') + '.');
 /* where the plan says that no fresh agent can be started here, nobody can be given the lesson: the author's own passes stand in */
-const alone = (() => { try { const f = planOf(root); return !!f && /\bno (?:fresh|second|other) (?:agent|reviewer)|\bauthor only\b|\bonly I will check\b/i.test(fs.readFileSync(f, 'utf8')); } catch (e) { return false; } })();
+const alone = (() => { try { const f = planOf(root); return !!f && authorOnly(fs.readFileSync(f, 'utf8')); } catch (e) { return false; } })();
 console.log(`${blind ? 'There are no pictures of the pages: a reader still has to look at them.' : `Now look at the pictures in ${root}-pictures.`} ${alone ? 'No fresh agent here: do the passes of references/check.md, section 2, “Without a fresh agent”.' : 'Give the lesson to a reader: blind_test.mjs, then the facts.'}`);
 if (final) console.log(work.length
   ? `NOT READY: work left in ${work.map(r => r.name.toLowerCase()).join(', ')}. Do what is open, or write the reason (accepted-warnings.txt, or the cell of the plan). What stays open the user hears from you, in plain words.${tell.length ? `\nWhat could not be checked here, which the user hears from you whatever happens:\n${list(tell)}` : ''}`

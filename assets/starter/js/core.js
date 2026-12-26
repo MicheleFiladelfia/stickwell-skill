@@ -112,7 +112,8 @@ function el(tag, attrs = {}, ...kids) {
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const fmt = (x, d = 2) => (Math.abs(x) < .5 * 10 ** -d ? 0 : Number(x)).toLocaleString(UI_LOCALE, { maximumFractionDigits: d });
+/* one formatter for each locale and number of decimals: making one for each number is slow in a simulation that redraws often */
+const fmt = (x, d = 2) => ((fmt.of ??= {})[d] ??= new Intl.NumberFormat(UI_LOCALE, { maximumFractionDigits: d })).format(Math.abs(x) < .5 * 10 ** -d ? 0 : Number(x));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[Math.random() * a.length | 0];
 /* What a question with vary(r) gets, to draw new numbers each time it is asked */

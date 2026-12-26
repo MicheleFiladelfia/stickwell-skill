@@ -10,9 +10,13 @@ const cells = row => row.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c
 const tables = text => { const out = []; let at = null; for (const l of text.split('\n')) { if (!/^\s*\|/.test(l)) { at = null; continue; } if (!at) { at = { head: cells(l), rows: [] }; out.push(at); } else if (!/^[\s|:-]+$/.test(l)) at.rows.push(cells(l)); } return out; };
 const col = (tb, re) => tb.head.findIndex(h => re.test(h)), parse = text => { const t = text.replace(/<!--[^]*?-->/g, ''), ts = tables(t); return { t, way: ts.find(tb => col(tb, /^state$/i) >= 0), done: ts.find(tb => col(tb, /blind.?test/i) >= 0) }; };
 const quote = c => `“${c.length > 70 ? c.slice(0, 68) + '…' : c || 'empty'}”`;
-/* how many simulations a cell promises. Several are numbered, “1) a cannon 2) a table that fills”, or counted, “two simulations”; anything else is one, also “open string + fretted note; plays both” */
-const promised = says => { const n = [...says.matchAll(/(?:^|[\s(])([1-9])[.)]\s/g)].map(m => +m[1]), w = (says.match(/\b(two|three|four|2|3|4) (?:simulations|animations|labs)\b/i) || [])[1]; return Math.max(n.length > 1 && n[0] === 1 ? n.at(-1) : 1, w ? { two: 2, three: 3, four: 4 }[w.toLowerCase()] || +w : 1, says.split(/<br\s*\/?>/i).filter(x => x.trim()).length); };
+/* how many simulations a cell promises. Several are numbered, “1) a cannon 2) a table that fills”, or counted, “two simulations”; anything else is one, also “open string + fretted note; plays both”.
+   Only a numbering that starts at 1 and goes on 2, 3 counts, and an item that says it is no simulation (“2) the log: a worked example instead of an animation”) does not */
+const NOT_SIM = /\b(?:no|not an?|without|instead of an?)\s+(?:simulation|animation|lab)|^\W*none\b|\bworked example\b/i;
+const promised = says => { const at = []; for (const m of says.matchAll(/(?:^|[\s(;,])([1-9])[.)]\s/g)) if (+m[1] === at.length + 1) at.push(m.index + m[0].length); const items = at.map((a, i) => says.slice(a, at[i + 1])), n = at.length > 1 ? [1, Math.max(1, items.filter(x => !NOT_SIM.test(x)).length)] : [], w = (says.match(/\b(two|three|four|2|3|4) (?:simulations|animations|labs)\b/i) || [])[1]; return Math.max(n.length ? n[1] : 1, w ? { two: 2, three: 3, four: 4 }[w.toLowerCase()] || +w : 1, says.split(/<br\s*\/?>/i).filter(x => x.trim()).length); };
 
+/* the plan says that nobody but the author checks: no fresh agent can be started here. Then a missing second reader is said to the user once, and is no work left */
+export const authorOnly = text => /\bno (?:fresh|second|other) (?:agent|reviewer)|\bauthor only\b|\bonly I (?:will )?check\b/i.test(String(text || '').replace(/<!--[^]*?-->/g, ''));
 /* course-plan.md beside the site, or the only file there whose name ends in plan.md */
 export const planOf = root => { const up = path.dirname(root), f = [path.join(up, 'course-plan.md'), path.join(root, 'course-plan.md')].find(f => fs.existsSync(f)); if (f) return f; const other = fs.readdirSync(up).filter(x => /plan\.md$/i.test(x)); return other.length === 1 ? path.join(up, other[0]) : undefined; };
 /* the ids in the column “id” of the path: the lessons that are coming */
@@ -73,14 +77,14 @@ export function groupGaps(gaps, all, tell = []) {
    missing count when the cell says so, “0 / 1 (missing second reader)”, and may be left out otherwise: “0 open warnings” fits one such warning. Accepted ones never count */
 const READER = /nobody but the author has checked the facts|nobody has opened its source|nobody has tried to break it|could not be reached from Node/;
 export function planCounts(text, LESSONS, LABS, out) {
-  const { done } = parse(text), k = done ? col(done, /check.?content/i) : -1; if (k < 0) return [];
+  const { done } = parse(text), k = done ? col(done, /check.?content/i) : -1, alone = authorOnly(text); if (k < 0) return [];
   const lessonOf = label => { const id = label.split(/[,:]/)[0].trim(), sim = id.match(/^simulation (\S+)$/); return sim ? LABS[sim[1]]?.lesson : id; };
   const tally = new Map(LESSONS.map(l => [l.id, { e: 0, w: 0, r: 0 }]));
   for (const m of out.matchAll(/^(ERROR|WARNING) +(.*)$/gm)) { const t = tally.get(lessonOf(m[2])); if (!t) continue; if (m[1] === 'ERROR') t.e++; else if (READER.test(m[2])) t.r++; else t.w++; }
   return LESSONS.flatMap(l => {
     const r = row(done, l, LESSONS), cell = r?.[k] || '', bare = cell.replace(/\([^)]*\)/g, ' ').toLowerCase(), t = tally.get(l.id), n = s => s === 'no' ? 0 : +s;
     const pair = bare.match(/^\s*(\d+)\s*\/\s*(\d+)\b/), e = pair ? n(pair[1]) : (bare.match(/\b(\d+|no) (?:open )?err(?:or)?s?\b/) || [])[1], w = pair ? n(pair[2]) : (bare.match(/\b(\d+|no) (?:open |content )?warn(?:ing)?s?\b/) || [])[1];
-    const said = [e == null ? null : n(e) === t.e, w == null ? null : n(w) === t.w + t.r || !/\b(reader|reviewer|second|fact)/i.test(cell) && n(w) === t.w]; if (!said.includes(false)) return [];
+    const said = [e == null ? null : n(e) === t.e, w == null ? null : n(w) === t.w + t.r || !/\b(reader|reviewer|second|fact)/i.test(cell) && n(w) === t.w || alone && (n(w) === t.w || n(w) === t.w + 1)]; if (!said.includes(false)) return [];
     return [`${name(l, LESSONS)}: the plan says ${quote(cell)} for check_content, and this run reports ${t.e} ${t.e === 1 ? 'error' : 'errors'} and ${t.w + t.r} ${t.w + t.r === 1 ? 'warning' : 'warnings'}${t.r ? ` (${t.r} for a missing reader or source)` : ''}. Copy the counts of the last run into the plan`];
   });
 }

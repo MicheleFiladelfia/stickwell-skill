@@ -13,7 +13,7 @@
 - **Test before the path:** no, or its date. Known: … Shaky: … New: … Left out because of it: …
 - **Exam (if there is one):** date, minutes, points, kinds of task, what is allowed, what the teacher said counts or does not
 - **Real applications:** no (default), or yes, the user asked
-- **Verification level:** Thorough (default for 1 to 3 lessons, or an exam) | Balanced (default for 4 or more) | Fast (one fresh review at the end) | Author only (no fresh agent here: check.md, section 2)
+- **Verification level:** <!-- keep one, outside this comment: Thorough (default for 1 to 3 lessons, or an exam), Balanced (default for 4 or more), Fast (one fresh review at the end), Author only (when nobody else can check: check.md, section 2). The checks read “Author only” anywhere outside a comment as no second reader -->
 - **Coding exercises (if applicable):** no, or yes (<language>, desktop-only small snippets)
 - **Decided by the user:** …  **Assumed by me:** …
 - **Path approved by the user:** date, and what they changed. Nothing is built before this
@@ -39,7 +39,7 @@ Collect them here while you read. Once a lesson exists, they move into its `clai
 
 ## 3. Path
 
-| # | id | Lesson | Goals (can-do) | Needs | Simulation or animation, or why none (several: 1) … 2) …) | Real applications, if wanted (who, where, source) | State |
+| # | id | Lesson | Goals (can-do) | Needs | Simulation or animation, or why none (several: numbered from 1, 1) … 2) …; a worked example instead of an animation is not counted) | Real applications, if wanted (who, where, source) | State |
 |---|---|---|---|---|---|---|---|
 | 1 | | | | | | | planned / written / checked / tested by a reader |
 

@@ -61,12 +61,23 @@ export function load(root, err = () => {}) {
    With null in the place of the id it runs the preview of the home page, whose only control is the moment.
    The page is imitated. What it does not know answers with something harmless, so that only errors of the simulation remain. */
 let timers = 0;      // the ids of timers, one count for every simulation: a cleanup of an earlier one stops nothing of this one
+/* how long one simulation may take here, in seconds of the computer's own clock, and how much memory it may add (MB): then it is stopped and said */
+export const LAB_LIMIT = { s: +process.env.STICKWELL_LAB_SECONDS || 20, mb: +process.env.STICKWELL_LAB_MB || 1500 };
 export function runLab({ ctx }, id, tell) {
+  const t0 = performance.now(), mb0 = process.memoryUsage.rss() / 1e6, labName = id === null ? 'the preview' : `simulation ${id}`; let over = '', told = false, beats = 0;
+  /* the budget: true once it is spent. A line on stderr after 5 s, so that a slow check is not taken for a hang */
+  const spent = () => { if (over) return true; const s = (performance.now() - t0) / 1000, mb = process.memoryUsage.rss() / 1e6 - mb0;
+    if (s > 5 && !told) { told = true; process.stderr.write(`  ${labName}: still running after 5 s here…\n`); }
+    if (s > LAB_LIMIT.s || mb > LAB_LIMIT.mb) over = `still running after ${Math.round(s)} s here${mb > LAB_LIMIT.mb ? `, with ${Math.round(mb)} MB more memory` : ''}, and the check stopped it: build the drawing once and change attributes in the frame. A drawing made anew in every frame, or nodes added and never removed, make it slow here and on a phone`;
+    return !!over; };
   const any = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'length' ? 0 : any, set: () => true, apply: () => any, construct: () => any });
   const made = [], bad = new Set(), warns = new Set(), strip = s => String(s).replace(/<[^>]*>/g, ' '); let left = false, slow = '';
   /* the selectors that simulations use: tag, .class, #id, [attribute], with spaces and >. Text set with innerHTML has no nodes here */
   const fits = (n, c) => { const m = c.match(/^([\w-]+|\*)?((?:[.#][\w-]+|\[[^\]]+\])*)$/); if (!m || m[1] && m[1] !== '*' && n.tagName !== m[1].toUpperCase()) return false; return (m[2].match(/[.#][\w-]+|\[[^\]]+\]/g) || []).every(p => p[0] === '.' ? classesOf(n).split(/\s+/).includes(p.slice(1)) : p[0] === '#' ? n.at.id === p.slice(1) : (([, k, v]) => k in n.at && (v == null || n.at[k] === v))(p.match(/^\[([\w-]+)(?:=["']?([^"'\]]*)["']?)?\]$/) || [0, '', ''])); };
   const real = n => (n.kids || []).filter(k => k && k.kids), below = n => real(n).flatMap(k => [k, ...below(k)]);
+  /* what is on the page now, and the nodes that were thrown away forgotten, controls excepted: a drawing made anew in every frame would fill the memory */
+  const tree = () => { const s = new Set([host]), walk = n => { for (const k of n.kids) if (k && k.kids && !s.has(k)) { s.add(k); walk(k); } }; walk(host); return s; };
+  const KEEP = new Set(['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'LABEL']), forget = () => { if (!host) return; const s = tree(), keep = made.filter(e => s.has(e) || KEEP.has(e.tagName) || /\bseg\b/.test(classesOf(e))); made.length = 0; made.push(...(keep.length > 4000 ? keep.filter(e => s.has(e)) : keep)); };
   const find = (root, s) => { const hits = String(s).split(',').flatMap(one => { const t = one.trim().replace(/\s*>\s*/g, ' > ').split(/\s+/); let at = [root], child = false; if (t[0] === ':scope') t.shift(); for (const x of t) { if (x === '>') { child = true; continue; } at = [...new Set(at.flatMap(n => child ? real(n) : below(n)))].filter(n => fits(n, x)); child = false; } return at; }); return below(root).filter(n => hits.includes(n)); };
   const node = tag => {
     const at = {}, on = {}, kids = [], cls = new Set(), canvasLog = [];
@@ -89,7 +100,7 @@ export function runLab({ ctx }, id, tell) {
       });
       base.getContext = () => ctx2d;
     }
-    const p = new Proxy(base, { get: (o, k, r) => k in o ? Reflect.get(o, k, r) : any, has: () => true }); made.push(p); return p;
+    const p = new Proxy(base, { get: (o, k, r) => k in o ? Reflect.get(o, k, r) : any, has: () => true }); made.push(p); if (made.length > 4000) forget(); return p;
   };
   /* What a control changes: the whole simulation, and the drawing alone, without the sentences and numbers that comment on it */
   const classesOf = n => [n.at.class, typeof n.className === 'string' ? n.className : '', ...n.classList.toString().split(' ')].filter(Boolean).join(' ');
@@ -131,17 +142,18 @@ export function runLab({ ctx }, id, tell) {
   try { ctx.runCleanups?.(); } catch (e) {}      // what earlier simulations left to stop
   const Dt = vm.runInContext('Date', ctx), start = Dt.now(); put(ctx, 'performance', { now: () => clock.t }); put(Dt, 'now', () => start + clock.t); put(ctx, 'getComputedStyle', () => any); put(ctx, 'innerWidth', 1280); put(ctx, 'innerHeight', 800); put(ctx, 'devicePixelRatio', 1); put(ctx, 'Event', class { constructor(type) { this.type = type; } });
   /* what: “after “Fire””, said of a state. ms: how long the clock runs after it, a frame by default. A fault that comes later says when: “4 s after “Fire”” */
-  const host = node('div'), lost = () => host.textContent.match(/.{0,20}\b(NaN|undefined|Infinity)\b.{0,20}/), run = (what, f, ms = 16) => { sound.length = 0; const from = clock.t, when = () => clock.t - from >= 50 ? `${+((clock.t - from) / 1000).toFixed(1)} s ${what.replace(/^when it opens$/, 'after it opens')}` : what; let sec = from;
-    ctx.__act = () => { f(); tick(ms, () => { if (clock.t - sec < 1000) return; sec = clock.t; const m = lost(); if (m) throw Object.assign(new Error(), { shown: m }); }); };
-    try { vm.runInContext('__act()', ctx, { timeout: 1e4 }); const m = lost(); if (m) bad.add(`shows “${m[0].trim()}” ${when()}`); } catch (e) { if (e.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT') { slow = when(); clock.q = []; } else bad.add(e.shown ? `shows “${e.shown[0].trim()}” ${when()}` : `breaks ${when()}: ${e.name}: ${e.message}`); } finally { delete ctx.__act; } };
+  let host = null; host = node('div'); const lost = () => host.textContent.match(/.{0,20}\b(NaN|undefined|Infinity)\b.{0,20}/), run = (what, f, ms = 16) => { sound.length = 0; const from = clock.t, when = () => clock.t - from >= 50 ? `${+((clock.t - from) / 1000).toFixed(1)} s ${what.replace(/^when it opens$/, 'after it opens')}` : what; let sec = from;
+    if (spent()) return;
+    ctx.__act = () => { f(); tick(ms, () => { if (++beats % 50 === 0 && spent()) throw Object.assign(new Error(), { over: true }); if (clock.t - sec < 1000) return; sec = clock.t; const m = lost(); if (m) throw Object.assign(new Error(), { shown: m }); }); };
+    try { vm.runInContext('__act()', ctx, { timeout: 1e4 }); const m = lost(); if (m) bad.add(`shows “${m[0].trim()}” ${when()}`); } catch (e) { if (e.over) clock.q = []; else if (e.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT') { slow = when(); clock.q = []; } else bad.add(e.shown ? `shows “${e.shown[0].trim()}” ${when()}` : `breaks ${when()}: ${e.name}: ${e.message}`); } finally { delete ctx.__act; } };
   /* the name of a button, as the learner reads it, and how often it has been pressed */
-  const name = e => String(e.textContent || e.at['aria-label'] || 'a button').replace(/\s+/g, ' ').trim().slice(0, 30), live = () => made.filter(e => onPage(host, e)), btn = e => e.tagName === 'BUTTON' && !!e.on.click && e.disabled !== true && !('disabled' in e.at), times = {};
+  const name = e => String(e.textContent || e.at['aria-label'] || 'a button').replace(/\s+/g, ' ').trim().slice(0, 30), live = () => { const s = tree(); return made.filter(e => s.has(e)); }, btn = e => e.tagName === 'BUTTON' && !!e.on.click && e.disabled !== true && !('disabled' in e.at), times = {};
   const send = (e, type) => e.dispatchEvent({ type, target: e, currentTarget: e, preventDefault() {}, stopPropagation() {} });
   run('when it opens', () => ctx.LAB_TO_RUN(id, host), id === null ? 16 : 1e4);
   /* a control that another one has replaced is no longer on the page */
-  const onPage = (n, e) => n === e || !!n?.kids?.some(k => onPage(k, e));
+  const onPage = (n, e) => tree().has(e);
   if (!bad.size) for (const e of [...made]) {
-    if (!onPage(host, e)) continue;
+    if (over) break; if (!onPage(host, e)) continue;
     const label = e.at['aria-label'] || 'a control';
     if (e.at.type === 'range') {
       const old = e.value, states = [];
@@ -167,26 +179,32 @@ export function runLab({ ctx }, id, tell) {
       run(`after “${e.at['aria-label'] || 'a slider'}” moved to ${v}`, () => { e.value = String(v); send(e, 'input'); send(e, 'change'); }, 1e4);
     };
     const names = [...new Set(live().filter(btn).map(name))];
-    for (const k of names) for (let i = 0; i < 3 && !bad.size && !slow; i++) { const e = live().find(x => btn(x) && name(x) === k); if (e) act(e); }
-    for (let i = 0; i < Math.max(20, 60 - 3 * names.length) && !bad.size && !slow; i++) { const all = live().filter(e => btn(e) || e.at.type === 'range' || e.tagName === 'SELECT' && real(e).length > 1); if (!all.length) break; act(all[Math.floor(rnd() * all.length)]); }
-    if (!bad.size && !slow) { left = true; try { ctx.runCleanups?.(); } catch (e) {} try { tick(1e4); } catch (e) {} if (clock.q.length) warns.add('keeps running after the page is left: a timer or an animation goes on for nobody. Stop it with onLeave(() => clearInterval(timer)), or cancelAnimationFrame there'); left = false; }
+    for (const k of names) for (let i = 0; i < 3 && !bad.size && !slow && !over; i++) { const e = live().find(x => btn(x) && name(x) === k); if (e) act(e); }
+    for (let i = 0; i < Math.max(20, 60 - 3 * names.length) && !bad.size && !slow && !over; i++) { const all = live().filter(e => btn(e) || e.at.type === 'range' || e.tagName === 'SELECT' && real(e).length > 1); if (!all.length) break; act(all[Math.floor(rnd() * all.length)]); }
+    if (!bad.size && !slow && !over) { left = true; try { ctx.runCleanups?.(); } catch (e) {} try { tick(1e4); } catch (e) {} if (clock.q.length) warns.add('keeps running after the page is left: a timer or an animation goes on for nobody. Stop it with onLeave(() => clearInterval(timer)), or cancelAnimationFrame there'); left = false; }
   }
+  if (over) warns.add(over);
   if (slow) warns.add(`does not finish ${slow} within 10 seconds here: a loop that never ends, or a part of the page that this check imitates badly. Try it in a browser`);
   /* a control that changes nothing that can be seen, and plays nothing when it moves: it may still change what a button plays later, which cannot be seen here */
-  const sounds = id !== null && /\b(tones|soundEl|AudioContext|Audio|speechSynthesis)\b/.test(String(ctx.LAB_TO_RUN(id)));
+  const sounds = id !== null && /\b(tones|pluck|soundEl|AudioContext|Audio|speechSynthesis)\b/.test(String(ctx.LAB_TO_RUN(id)));
   mute.forEach(m => warns.add(sounds ? `${m}. If this control only changes the sound that the simulation plays, accept this warning` : m));
   /* a simulation in which there is nothing to see: its controls exchange words, numbers and colours, or make a bar longer, as a table or BARS would. Sounds are something to hear */
-  if (id !== null && !bad.size && controls && !pictures && !/\b(tones|soundEl|AudioContext|Audio)\(/.test(String(ctx.LAB_TO_RUN(id)))) warns.add('shows no thing: its controls only exchange words, numbers and colours, or change the length of a bar. If a table or BARS says the same, use that. Otherwise draw what the idea is about, and let the control move it. For a protocol, draw the parts and the messages between them (motion.md, section 5)');
+  if (id !== null && !bad.size && !over && controls && !pictures && !/\b(tones|pluck|soundEl|AudioContext|Audio)\(/.test(String(ctx.LAB_TO_RUN(id)))) warns.add('shows no thing: its controls only exchange words, numbers and colours, or change the length of a bar. If a table or BARS says the same, use that. Otherwise draw what the idea is about, and let the control move it. For a protocol, draw the parts and the messages between them (motion.md, section 5)');
   /* tell(where, words): what the simulation says in each state, for somebody who reads it: a message chosen by position is often wrong in one of them */
   if (tell && !bad.size) {
     const bare = s => s.replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(), spoken = n => typeof n === 'string' ? bare(n.slice(Math.max(0, n.search(/<[^>]*class="[^"]*\b(verdict|kpis|caption)\b/)), n.search(/\b(verdict|kpis|caption)\b/) < 0 ? 0 : undefined)) : !n || !n.kids ? '' : n.tagName !== 'LABEL' && (words(n) || n.at.role === 'status') ? texts(n) : n.kids.map(spoken).filter(Boolean).join(' · '), texts = n => bare(typeof n === 'string' ? n : (n?.kids || []).map(texts).join(' '));
-    const shown = () => [...made].filter(e => onPage(host, e)), ranges = () => shown().filter(e => e.at.type === 'range'), segs = shown().filter(e => /\bseg\b/.test(classesOf(e)) && real(e).every(k => k.tagName === 'BUTTON'));
+    const shown = () => { const t = tree(); return made.filter(e => t.has(e)); }, ranges = () => shown().filter(e => e.at.type === 'range'), segs = shown().filter(e => /\bseg\b/.test(classesOf(e)) && real(e).every(k => k.tagName === 'BUTTON'));
     const sweep = where => { const r = ranges(); if (!r.length) tell(where || 'as it opens', spoken(host)); for (const e of r) { const old = e.value, lo = +(e.at.min ?? 0), hi = +(e.at.max ?? 100), step = +e.at.step || 1, k = Math.floor((hi - lo) / step + 1e-9), n = k <= 24 ? k : 10, at = [...new Set(Array.from({ length: n + 1 }, (_, i) => +(lo + Math.round(i * (hi - lo) / n / step) * step).toFixed(8)))]; for (const v of [...at, old]) { run('', () => { e.value = String(v); send(e, 'input'); send(e, 'change'); }); if (v !== old) tell(`${where}${where && ', '}${e.at['aria-label'] || 'control'} ${e.at['aria-valuetext'] || v}`, spoken(host)); } } };
     sweep(''); for (const g of segs) { const first = real(g).find(k => k.at['aria-pressed'] === 'true'); for (const b of real(g)) if (b !== first) { run('', () => b.click()); sweep(texts(b)); } if (first) run('', () => first.click()); }
     for (const e of shown().filter(e => e.tagName === 'SELECT')) { const old = e.value; for (const o of real(e)) { const v = o.at.value ?? o.textContent; if (v !== old) { run('', () => { e.value = v; send(e, 'change'); }); sweep(texts(o)); } } if (old != null) run('', () => { e.value = old; send(e, 'change'); }); }
-    /* each button once, and what the simulation says when its timers have run: the end of a run, the verdict after an animation */
-    for (const k of [...new Set(shown().filter(e => btn(e) && !/\bseg\b/.test(classesOf(e.parentNode || { at: {}, classList: '' }))).map(name))]) { const e = shown().find(x => btn(x) && name(x) === k); if (e) { run('', () => e.click(), 1e4); tell(`after “${k}”`, spoken(host)); } }
+    /* the buttons, and what the simulation says when its timers have run: the end of a run, the verdict after an animation. Buttons that appear on the way
+       (“Deliver” once a message is sent) are pressed too. Numbers in a name aside: “P1: prepare(3)” is “P1: prepare(1)” again */
+    const pushable = e => btn(e) && !/\bseg\b/.test(classesOf(e.parentNode || { at: {}, classList: '' })), kind = k => k.replace(/(?<![A-Za-z])\d+/g, '#'), pressed = new Map(), reset = /^(start again|reset|restart|clear|new\b|again)/i; const rnd = seeded('tell ' + id), first = new Set(shown().filter(pushable).map(x => kind(name(x))));
+    /* each kind once in the order of the page; where pressing made new buttons appear, a walk that a learner could take (no losing, crashing or undoing there:
+       those come once); then a reset */
+    for (let i = 0; i < 40 && !bad.size && !over; i++) { const all = shown().filter(x => pushable(x) && !reset.test(name(x))); let e = all.find(x => !pressed.has(kind(name(x)))); const on = all.filter(x => !/^(lose|drop|crash|kill|fail|break|delete|remove|undo|back)\b/i.test(name(x))); if (!e && i < 36 && on.length && [...pressed.keys()].some(k => !first.has(k))) e = on[Math.floor(rnd() * on.length)]; if (!e) e = shown().find(x => pushable(x) && !pressed.has(kind(name(x)))); if (!e) break; const k = name(e); pressed.set(kind(k), (pressed.get(kind(k)) || 0) + 1); run('', () => e.click(), 1e4); tell(`after “${k}”`, spoken(host)); }
   }
+  if (tell && over) tell('stopped', over);
   /* letters on a phone: the drawing shrinks to about 310 pixels, and its letters with it */
   const tiny = new Set(), letters = (n, w) => { if (!n || !n.kids) return; const box = n.tagName === 'SVG' && +String(n.at.viewBox || '').trim().split(/[\s,]+/)[2]; if (box) w = box; if (w && n.tagName === 'TEXT') { const said = v => typeof v === 'string' || typeof v === 'number' ? String(v) : '', f = pixels(said(n.at['font-size']) || said(n.style.fontSize) || (`${said(n.at.style)};${said(n.style.cssText)}`.match(/font-size:\s*([\d.]+\w*)/) || [])[1]); if (f) tiny.add(f * Math.min(1, 310 / w)); } n.kids.forEach(k => typeof k === 'string' ? smallLetters(k, w).forEach(x => tiny.add(x)) : letters(k, w)); };
   letters(host, 0); const least = Math.min(Infinity, ...tiny); if (least < 10) warns.add(`letters of about ${least.toFixed(1)} pixels on a phone: make the drawing narrower (viewBox about 360 wide, parts under each other) or the letters larger. 11 pixels or more: font-size = viewBox width / 28`);
@@ -240,8 +258,10 @@ export const byHand = 'Open it with a tool that can (your own web tool, a browse
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '-', mdash: '-', minus: '-', rsquo: "'", lsquo: "'", ldquo: '"', rdquo: '"', hellip: '…' };
 export const htmlText = h => h.replace(/<(script|style|noscript)\b[^]*?<\/\1>/gi, ' ').replace(/<\/?(?:a|b|i|em|strong|span|sup|sub|abbr|mark|u|small|font|cite|q)\b[^>]*>/gi, '').replace(/<[^>]+>/g, ' ').replace(/&#(x?)([\da-f]+);/gi, (_, x, n) => { try { return String.fromCodePoint(parseInt(n, x ? 16 : 10)); } catch (e) { return ' '; } }).replace(/&([a-z]+);/gi, (m, n) => ENT[n.toLowerCase()] ?? ' ');
 const nap = ms => new Promise(r => setTimeout(r, ms)), turn = new Map();
+/* the hosts that this process has asked for a page: check_content says them, so that nobody wonders whom it contacted */
+export const contacted = new Set();
 /* one request at a time for each server, a short pause between them, and a second try when it says “too many” */
-const polite = (url, more = {}) => { const h = new URL(url).host, mine = (turn.get(h) || Promise.resolve()).then(async () => { for (let k = 0; ; k++) { const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(25000), headers: { 'user-agent': 'Mozilla/5.0 (link check)', ...more } }); await nap(350); if (r.status !== 429 || k > 1) return r; await nap(1500 * (k + 1)); } }); turn.set(h, mine.catch(() => {})); return mine; };
+const polite = (url, more = {}) => { const h = new URL(url).host; contacted.add(h); const mine = (turn.get(h) || Promise.resolve()).then(async () => { for (let k = 0; ; k++) { const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(25000), headers: { 'user-agent': 'Mozilla/5.0 (link check)', ...more } }); await nap(350); if (r.status !== 429 || k > 1) return r; await nap(1500 * (k + 1)); } }); turn.set(h, mine.catch(() => {})); return mine; };
 export async function source(url) {
   const pm = /^https?:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/(\d+)/.exec(url), doi = /^https?:\/\/(?:dx\.)?doi\.org\/(10\..+)$/.exec(url); let out;
   try {

@@ -8,8 +8,8 @@ import path from 'node:path';
 import { spawnSync, spawn } from 'node:child_process';
 import http from 'node:http';
 import assert from 'node:assert/strict';
-import { load, runLab, smallLetters, tolerance, uiProblems, browsers, promises } from '../scripts/load.mjs';
-import { planProblems, planNotes, plannedIds, planGaps, groupGaps, planCounts } from '../scripts/plan.mjs';
+import { load, runLab, smallLetters, tolerance, uiProblems, browsers, promises, LAB_LIMIT } from '../scripts/load.mjs';
+import { planProblems, planNotes, plannedIds, planGaps, groupGaps, planCounts, authorOnly } from '../scripts/plan.mjs';
 import { iconsFit } from '../scripts/make_icons.mjs';
 
 const root = new URL('../assets/starter/', import.meta.url), read = f => fs.readFileSync(new URL(f, root), 'utf8');
@@ -18,7 +18,7 @@ class Clock extends Date { constructor(...a) { a.length ? super(...a) : super(no
 const noop = () => {}, fresh = () => {
   const ctx = vm.createContext({ console: { ...console, error: noop }, Date: Clock, localStorage: { getItem: () => null, setItem: noop }, addEventListener: noop, matchMedia: () => ({ matches: false, addEventListener: noop }), location: { hash: '' }, setTimeout, document: { documentElement: { dataset: {} }, addEventListener: noop, querySelector: () => null, querySelectorAll: () => [] } });
   for (const f of ['js/content/site.js', 'js/core.js', 'js/components.js', 'js/labs.js', 'js/content/01-base-rates.js', 'js/content/shared.js']) vm.runInContext(read(f), ctx);
-  vm.runInContext('LESSONS[0].challenges.push({ lab: "screening", sec: "count", q: "second", a: "x" }); const refreshCounts = () => {}, cleanLook = () => ({}), applyLook = () => {}, plural = (n, w) => n + " " + w;' + read('js/memory.js') + ';globalThis.X = { pitch, S, ITEMS, ITEM, LESSONS, learn, grade, gradeQuiz, plan, today, plain, md, readNumber, looksLikeCode, siteReport, itemsOf, dueOf, mergeProgress, dropWrongPast, fillState, repair, hashParts }', ctx); return ctx.X;
+  vm.runInContext('LESSONS[0].challenges.push({ lab: "screening", sec: "count", q: "second", a: "x" }); const refreshCounts = () => {}, cleanLook = () => ({}), applyLook = () => {}, plural = (n, w) => n + " " + w;' + read('js/memory.js') + ';globalThis.X = { pitch, pluck, lasts, S, ITEMS, ITEM, LESSONS, learn, grade, gradeQuiz, plan, today, plain, md, readNumber, looksLikeCode, siteReport, itemsOf, dueOf, mergeProgress, dropWrongPast, fillState, repair, hashParts }', ctx); return ctx.X;
 };
 const day = () => { now += 864e5; };
 const X = fresh(), eq = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
@@ -211,7 +211,10 @@ await test('Open.sh starts the site, or says where it is when nothing can open i
 /* six things that a finished-looking site can hide */
 const copyOf = () => { const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'six-')), 'site'); fs.cpSync(new URL('.', root).pathname, dir, { recursive: true }); return dir; };
 const change = (dir, f, ...pairs) => { const p = path.join(dir, f); let t = fs.readFileSync(p, 'utf8'); for (const [a, b] of pairs) { assert(t.includes(a), `${f}: ${a.slice(0, 50)}`); t = t.replace(a, () => b); } fs.writeFileSync(p, t); };
-const checked = (dir, ...more) => spawnSync(process.execPath, [new URL('../scripts/check_content.mjs', import.meta.url).pathname, dir, ...more], { encoding: 'utf8' }).stdout, LESSON1 = 'js/content/01-base-rates.js';
+/* the tests run offline: no proxy, and an address with --links goes to this computer, where nothing answers */
+const OFFLINE = { HTTPS_PROXY: '', https_proxy: '', HTTP_PROXY: '', http_proxy: '', NODE_USE_ENV_PROXY: '' };
+const checked = (dir, ...more) => spawnSync(process.execPath, [new URL('../scripts/check_content.mjs', import.meta.url).pathname, dir, ...more], { encoding: 'utf8', env: { ...process.env, ...OFFLINE } }).stdout, LESSON1 = 'js/content/01-base-rates.js';
+const offline = dir => { const p = path.join(dir, LESSON1); fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/'https?:\/\/[^/']+/g, "'http://127.0.0.1:9")); return dir; };
 await test('the plan: what is open in it, and what it says against the site', () => {
   const L = [{ id: 'a', title: 'First', second: '2026-12-26: somebody', blocks: [{ t: 'lab', id: 'x' }] }, { id: 'b', title: 'Second', blocks: [] }];
   const plan = (yes, states, sims, checks) => `- **Path approved by the user:** ${yes}\n\n| # | id | Lesson | Simulation or animation | State |\n|---|---|---|---|---|\n| 1 | \`a\` | First | ${sims[0]} | ${states[0]} |\n| 2 | \`b\` | Second | ${sims[1]} | ${states[1]} |\n\n| Lesson | check_content | blind_test | second fact-check |\n|---|---|---|---|\n| 1. First | ${checks[0]} |\n| 2. Second | ${checks[1]} |\n`;
@@ -226,7 +229,7 @@ await test('the plan: what is open in it, and what it says against the site', ()
   assert.match(planProblems(plan('x', ['checked', 'checked'], ['a', 'none'], ['0/0 | done | not run: no second agent here', '0/0 | done | done']), L).join('\n'), /second reader checked the facts, and the plan says “not run: no second agent here”/);
   assert.deepEqual(plannedIds(plan('x', ['checked', 'planned'], ['a', 'none'], ['', ''])), ['a', 'b']); });
 await test('quotations: said when nobody compared them, and looked for in a file beside the site', () => {
-  const dir = copyOf(); assert.match(checked(dir), /Not checked in this run: whether the sources of 2 claims/);
+  const dir = offline(copyOf()); assert.match(checked(dir), /Not checked in this run: whether the sources of 2 claims/);
   change(dir, LESSON1, ["  claims: [", "  claims: [\n    ['Warm dough rises faster.', 'real', 'A book on bread, p. 12', '', '“Dough that stands in a warm place rises much faster than dough in the cold”'],\n    ['Salt slows the yeast.', 'real', 'A book on bread, p. 13', '', '“Salt always kills every yeast cell at once”'],\n    ['Rye has less gluten.', 'real', 'A book on bread, p. 14', '', 'says that rye has less'],"]);
   const none = checked(dir, '--links'); assert.match(none, /3 claims cite a book or a file that this check cannot read/); assert.doesNotMatch(none, /stand in none of the sources/);
   fs.writeFileSync(path.join(dir, '../bread.txt'), 'Chapter 1. ' + 'Flour and water make dough. '.repeat(20) + 'Dough that stands in a warm place rises\n\n12   A BOOK ON BREAD\n\nmuch faster than dough in the cold. Salt slows the yeast.'); const out = checked(dir, '--links');
@@ -280,6 +283,7 @@ await test('a web that cannot be reached is named and said, and does not fail; a
   const far = await node('check_content.mjs', [dir, '--strict', '--links'], NO_PROXY); assert.equal(far.code, 0, far.out); assert.match(far.out, /The web could not be reached from Node: getaddrinfo ENOTFOUND/); assert.match(far.out, /WARNING {2}sources: the web could not be reached from Node .*quoted words of 2 claims were not compared/); assert.match(far.out, /Tell the user: the sources of 2 claims could not be opened from here/); assert.doesNotMatch(far.out, /scan, a login/);
   change(dir, LESSON1, ['  claims: [', `  claims: [\n    ['About 15% of positives are sick.', 'count', 'A page', '${at}/ok', '“about 15% of positives are sick”'], ['Refused.', 'count', 'A page', '${at}/refuse', '“something said here”'], ['Empty.', 'count', 'A page', '${at}/empty', '“something said here”'],`]);
   const some = await node('check_content.mjs', [dir, '--links'], NO_PROXY);
+  assert.match(some.out, /Hosts asked: (?:127\.0\.0\.1:\d+|nothing\.invalid)(?:, (?:127\.0\.0\.1:\d+|nothing\.invalid))*, the hosts of the site's own addresses\./);
   assert.match(some.out, /2 of 3 addresses could not be reached|could not be reached from Node \(getaddrinfo ENOTFOUND\)/); assert.match(some.out, /they turn scripts away or did not answer: [^\n]*\/refuse \(403\)/); assert.match(some.out, /without text that a script can read \(a scan, a login, a page built in the browser\), so open them yourself: [^\n;]*\/empty\n/); assert.match(some.out, /Claims compared with the text of their page: 1 of 5/); } finally { server.close(); } });
 await test('a page kept in a file is read where the web is not', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'src-')), f = path.join(dir, 'page.html'); fs.writeFileSync(f, `<html><script>var x</script><p>${'Some words. '.repeat(30)}The <b>base rate</b> decides.</p></html>`);
@@ -408,4 +412,53 @@ await test('calc computes with the site, and a test file runs in it', async () =
   const bad = await calc('1 +'); assert.equal(bad.code, 1); assert.match(bad.out, /SyntaxError/);
   fs.writeFileSync(f, 'const n = LESSONS.length;\nassert.equal(n, 2);\n'); const no = await calc('--file', f); assert.equal(no.code, 1); assert.match(no.out, /FAILED at line 2: Expected values to be strictly equal: 1 !== 2/);
   fs.writeFileSync(f, 'assert.equal(LESSONS.length, 1);\n'); const yes = await calc('--file', f); assert.equal(yes.code, 0); assert.equal(yes.out.trim(), 'passed'); assert.equal(fs.readdirSync(site).join(), before); });
+/* round 3 of real runs */
+await test('a simulation that makes its drawing anew in every frame is stopped and said, and the check goes on', () => {
+  const s = load(new URL('.', root).pathname), was = LAB_LIMIT.s; LAB_LIMIT.s = 2;
+  vm.runInContext(`LABS.grow = { title: 'g', lesson: 'base-rates', blurb: 'b', model: 'm', mount(h) { const svg = el('svg', { viewBox: '0 0 360 200' }); let t = 0, f = 0; const draw = () => svg.replaceChildren(...Array.from({ length: 300 }, (_, i) => el('rect', { x: i, height: (t + i) % 100 }))); h.append(svg, el('button', { onclick: () => { const go = () => { t++; draw(); f = requestAnimationFrame(go); }; f = requestAnimationFrame(go); } }, 'Run')); draw(); onLeave(() => cancelAnimationFrame(f)); } };`, s.ctx);
+  const t0 = performance.now(); let r; try { r = runLab(s, 'grow'); } finally { LAB_LIMIT.s = was; }
+  assert(performance.now() - t0 < 8000, `took ${performance.now() - t0} ms`); assert.match(r.warnings.join(), /still running after \d+ s here, and the check stopped it: build the drawing once and change attributes in the frame/);
+  eq(runLab(s, 'screening').warnings, []); });
+await test('check_content opens no address without --links, and the tests here run offline', async () => {
+  const seen = [], proxy = http.createServer((q, r) => { seen.push(q.url); r.writeHead(403); r.end(); }); proxy.on('connect', (q, sock) => { seen.push(q.url); sock.end('HTTP/1.1 403 Forbidden\r\n\r\n'); });
+  await new Promise(r => proxy.listen(0, '127.0.0.1', r)); const at = `http://127.0.0.1:${proxy.address().port}`;
+  try { const r = await node('check_content.mjs', [new URL('.', root).pathname], { HTTPS_PROXY: at, https_proxy: at, HTTP_PROXY: at, http_proxy: at, NO_PROXY: '', no_proxy: '', NODE_USE_ENV_PROXY: '1' }); assert.match(r.out, /Not checked in this run: whether the sources of 2 claims/); eq(seen, []); }
+  finally { proxy.close(); } });
+await test('after “about” the digits written say how far a number may lie', () => {
+  const dir = copyOf(); change(dir, LESSON1, ["    H('Low prevalence'", "    P('After 30 years the pot holds about €207,000, then about €205,000, then ≈ 28%, about 3 and about 200,000.'),\n    H('Low prevalence'"], ['  sums: [', "  sums: [ ['copy', 207000, () => 205088], ['rounded', 205000, () => 205088], ['cut', 28, () => 28.65], ['three', 3, () => 3.4], ['coarse', 200000, () => 245000],"]);
+  const out = checked(dir); assert.match(out, /sum “copy”: the text says about 207000, the computation gives 205088: [^\n]*allows 205965 to 208035/); assert.match(out, /sum “coarse”: the text says about 200000/); assert.doesNotMatch(out, /sum “(rounded|cut|three)”/); });
+await test('a list of sounds is a sound, a plucked string is measured like tones', () => {
+  const dir = copyOf(), lab = "    LAB('screening'"; change(dir, LESSON1, [lab, "    SOUND([['Both, one after the other', [(ctx, t) => pluck(ctx, t, ['E2', 'B2']), (ctx, t) => tones(ctx, t, ['A2'])]], ['Not a sound', [3]]], 'Listen'),\n" + lab]);
+  const out = checked(dir); assert.doesNotMatch(out, /“Both, one after the other” is neither/); assert.match(out, /the sound “Not a sound” is a list, but not of files and functions/);
+  assert(Math.abs(X.lasts((c, t) => X.pluck(c, t, ['E2', 'B2'], { length: 2, gap: .5 })) - 2.52) < .01); X.lasts((c, t) => X.pluck(c, t, ['A4'], { bright: 0 }));
+  const notes = []; const log = new Proxy(function () {}, { get: (_, k) => k === 'currentTime' ? 0 : log, set: () => true, apply: (_, __, a) => { notes.push(a); return log; } }); X.pluck(log, 0, ['A4'], { bright: 1 }); assert(notes.length > 10); });
+await test('names with digits, a hint with a formula, a card inside a written argument, a goal and a still on an exam course are not flagged', () => {
+  const dir = copyOf(); change(dir, LESSON1, ["task: 'Set the prevalence to 1%.", "task: 'Watch block 101A. Set the prevalence to 1%."], ["  cards: [", "  cards: [\n    { id: 'arg', sec: 'again', q: 'What makes two tests independent?', a: 'Their errors are conditionally independent, given the condition.' },"],
+    ["      solution: 'No. Few people", "      solution: 'No. Their errors are conditionally independent, given the condition, and this alone does not decide it. Few people"],
+    ["['update the probability after a second test, and say when that is not allowed', 'again']", "['update the probability after a second test, and say when that is not allowed', 'again'],\n    ['write why a low prevalence gives false positives', 'rare']"]);
+  const out = checked(dir); assert.doesNotMatch(out, /task 101 lies outside/); assert.doesNotMatch(out, /card arg and quiz \S+ seem to ask the same thing/); assert.doesNotMatch(out, /is about writing, but nothing in the quiz/);
+  const hint = copyOf(); change(hint, LESSON1, ["  quiz: [", "  quiz: [\n    { id: 'half', sec: 'count', tol: 0, hint: 'More than N / 2 of them.', vary: r => { const n = r.pick([4, 6, 8]); return { q: `${n} acceptors: how many more than half?`, num: 1, calc: () => 1 }; } },\n    { id: 'told', sec: 'count', hint: 'It is 64.', q: 'What is the PPV of the worked example, in percent?', num: 64, unit: '%', calc: () => 80 / (80 + 45) * 100 },"]);
+  const h = checked(hint); assert.doesNotMatch(h, /quiz half: the hint contains the answer/); assert.match(h, /quiz told: the hint contains the answer/); });
+await test('a hedge on a chance is kept, a promised simulation is counted from 1, and the words of the subject are no copy', () => {
+  for (const [c, n] of [['1) a cannon 2) a table that fills', 2], ['1) `faults`: crashes. 2) the log: a worked example instead of an animation', 1], ['see 2) below', 1], ['1) a 3) b', 1], ['1) a; 2) b; 3) c', 3]]) {
+    const L = [{ id: 'a', title: 'First', blocks: [{ t: 'lab', id: 'x' }, { t: 'lab', id: 'y' }] }], out = planProblems(`| # | id | Lesson | Simulation or animation | State |\n|---|---|---|---|---|\n| 1 | \`a\` | First | ${c} | checked |\n`, L).join('\n');
+    if (n > 2) assert.match(out, /promises 3 simulations/, c); else assert.doesNotMatch(out, /promises/, c); }
+  const dir = copyOf(); change(dir, LESSON1, ['  sums: [', "  rules: [{ s: 'A second test almost certainly changes the odds.', sec: 'again', mostly: .9, all: () => [1, 2, 3, 4, 5, 6, 7, 8], then: c => (c * 7) % 7 === 0 }],\n  sums: ["], ["    H('A second test'", "    P('A second test almost certainly changes the odds.'),\n    H('A second test'"]);
+  assert.match(checked(dir), /No exception in these cases: a chance this small needs more or rarer cases to show; keep the hedge/); });
+await test('numbers and chances in what a simulation says beside its drawing are checked', () => {
+  const dir = copyOf(); change(dir, 'js/labs.js', ["model: '", "model: 'The chance of a false alarm is 1.3. Its PPV comes to about 70%. Screening was introduced in 1968. "]);
+  const out = checked(dir); assert.match(out, /simulation screening: “chance of a false alarm is 1\.3”: a probability lies between 0 and 1/); assert.match(out, /base-rates, simulation screening: 70 is within 10% of the sum “PPV of the worked example”/); assert.match(out, /like facts, and no claim covers them[^\n]*introduced in 1968/); });
+await test('--labs presses the buttons that appear on the way, and says what it pressed', () => {
+  const s = load(new URL('.', root).pathname); vm.runInContext(`LABS.post = { title: 'p', lesson: 'base-rates', blurb: 'b', model: 'm', mount(h) { const out = el('div', { class: 'verdict' }, 'Nothing sent'), box = el('div'), c = el('circle', { r: 5 }); h.append(el('svg', { viewBox: '0 0 360 100' }, c), out, box, el('button', { onclick: () => { box.replaceChildren(el('button', { onclick: () => { out.textContent = 'Delivered'; c.setAttribute('cx', 9); box.replaceChildren(); } }, 'Deliver')); } }, 'Send')); } };`, s.ctx);
+  const said = []; runLab(s, 'post', (w, t) => said.push(`${w}: ${t}`)); assert(said.includes('after “Deliver”: Delivered'), said.join('\n'));
+  const dir = copyOf(); fs.appendFileSync(path.join(dir, 'js/labs.js'), `\nLABS.post = { title: 'p', lesson: 'base-rates', blurb: 'b', model: 'm', mount(h) { const out = el('div', { class: 'verdict' }, 'Nothing sent'), c = el('circle', { r: 5 }); h.append(el('svg', { viewBox: '0 0 360 100' }, c), out, el('button', { onclick: () => { c.setAttribute('cx', 3); } }, 'Send')); } };`);
+  assert.match(checked(dir, '--labs'), /simulation post\n {2}as it opens: Nothing sent\n {2}after “Send”: \(says the same as before\)\n {2}1 button pressed, no error; what it says changed 0 times/); });
+await test('where the plan says author only, the missing reader is one line for the user', () => {
+  assert(authorOnly('- **Verification level:** Author only (no Agent tool).')); assert(authorOnly('Only I will check the lessons.')); assert(!authorOnly('- **Verification level:** a fresh agent per lesson'));
+  const dir = copyOf(); change(dir, LESSON1, ["  second: '2026-12-25: two fresh agents opened the sources and recomputed the numbers; two false rules and several sentences corrected',", '']);
+  assert.match(checked(dir), /WARNING {2}base-rates: nobody but the author has checked the facts/);
+  fs.writeFileSync(path.join(dir, '../course-plan.md'), '- **Verification level:** Author only: no tool here starts a fresh agent.\n');
+  const out = checked(dir); assert.doesNotMatch(out, /WARNING {2}base-rates: nobody but the author/); assert.match(out, /Tell the user: nobody but you has checked the facts of base-rates, as course-plan\.md says \(author only\)\./);
+  const L = [{ id: 'a', title: 'First', blocks: [] }], plan = '- **Verification level:** author only\n\n| Lesson | check_content | blind_test | second fact-check |\n|---|---|---|---|\n| 1. First | 0 err / 1 warn (missing second reader) | done | not run: no second agent here |\n';
+  eq(planCounts(plan, L, {}, 'Tell the user: nobody but you has checked the facts of a: course-plan.md says author only.'), []); });
 console.log(process.exitCode ? 'Some tests failed.' : `${n} tests passed.`);
