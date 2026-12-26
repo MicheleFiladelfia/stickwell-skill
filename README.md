@@ -60,7 +60,7 @@ Before building a new site, Stickwell asks a few brief questions and proposes th
 3. **Verify** — runs content, contrast, and browser checks (desktop + mobile, light + dark), plus a blind test by a fresh agent where supported.
 4. **Repeat & hand over** — builds remaining lessons one at a time and tells you clearly what was verified and what still needs review.
 
-Research and citations behind the design live in [learning-science.md](references/learning-science.md).
+Research and citations behind the design live in [learning-science.md](docs/learning-science.md).
 
 ## What you get
 

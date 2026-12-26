@@ -1,6 +1,6 @@
 # Animations and simulations
 
-How to make one that teaches. [lesson-design.md](lesson-design.md), section 6, says when a lesson needs one; [starter.md](starter.md), section 6, has the code. Numbers in brackets are sources in [learning-science.md](learning-science.md), whose section 8 says how strong they are. What has no number is a decision taken here.
+How to make one that teaches. [lesson-design.md](lesson-design.md), section 6, says when a lesson needs one; [starter.md](starter.md), section 6, has the code. Numbers in brackets are sources in [docs/learning-science.md](../docs/learning-science.md), whose section 8 says how strong they are. What has no number is a decision taken here.
 
 Contents: 1. Choose the form · 2. Plan it in seven lines · 3. Its place in the lesson · 4. An animation · 5. A simulation · 6. Worth watching · 7. For everybody · 8. Before you go on
 

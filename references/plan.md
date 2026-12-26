@@ -80,6 +80,8 @@ Without web access use the sources and what you can compute, and tell the user w
 
 **Titles are plain.** The site is called what it teaches (“Tides”, “Contract law”), never an invented name. A lesson title says its topic.
 
+**What not to build.** If asked for learning-style toggles (“visual vs auditory”), points/badges/punitive streaks, long prose with one quiz at the end, or decorative animations without a task, advise against them and offer what works instead: multiple representations for everyone, visible mastery and non-punitive reminders, questions interspersed through the text, and simulations paired with a prediction.
+
 ## 4. Approval
 
 Show the path in the chat as a numbered list, one line for each lesson: its title and what they can do afterwards. Below it, one line each: the total time, what you left out, the result of the test if there was one. Simulations, cases and real applications stay in the plan. Ask what to change, and stop: no site and no lesson until they say yes. A single lesson whose path already stood under the questions (section 1) is approved by the answer to them: do not ask twice. If they told you to go ahead, or nobody can answer, show it and go on.

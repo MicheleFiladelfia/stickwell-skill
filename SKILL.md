@@ -35,7 +35,6 @@ Never write a whole course first and check it afterwards. A check that cannot be
 | a lesson gets an animation or a simulation, as most do | [motion.md](references/motion.md), in phase 2, after the lists of lesson-design.md, section 1, and before the text; for later lessons its sections 2, 6 and 8 again |
 | you change the interface or the review, or have no browser for the checks | [engine.md](references/engine.md) |
 | you want discipline-specific learning patterns (read **only** the one file matching the subject, in phase 1–2) | `references/domains/<subject>.md` (`programming-cs.md`, `math-science.md`, `languages.md`, `humanities-law-history.md`, `music-visual-practical.md`, or `general.md`) |
-| you want to add or drop a feature “because it helps learning” | [learning-science.md](references/learning-science.md) |
 
 ## What holds in every phase
 

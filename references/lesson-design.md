@@ -26,7 +26,7 @@ Typical size: 4 to 8 sections, 20 to 45 minutes, 6 to 11 quiz questions. A short
 4. **The rule** (FORM, KEYP), and for a method its **steps in general words** (OL): complete, in order, with the case in which a shortcut does not work.
 5. **Your turn** (YOU): the same kind of problem, other numbers, another surface.
 6. **A simulation or animation** (LAB), if something changes, depends on something or happens in steps. Before the rule, if the learner is to find it there.
-7. **The trap** (TRAP): the mistake that people really make here.
+7. **The trap** (TRAP): the mistake that people really make here. Write every `TRAP` and wrong-answer explanation as a mini refutation: name the common belief, show where it fails on a concrete case, and state the rule that holds instead.
 
 Not every section needs all seven. After 200 words at most, the learner does something.
 
@@ -101,7 +101,7 @@ One or two sentences, no blame, no cheering. A hint asks the question that leads
 | something to hear or see | change one element and compare |
 | a game, a negotiation, a skill with an opponent | play it against one that answers correctly |
 
-**How.** Read [motion.md](motion.md) before you write the text around the first one: which form, the plan in seven lines, the prediction, the steps, the controls. Three things matter most: the learner predicts before they see it, the drawing itself shows the change, and what it computes is a claim with a source (`model`).
+**How.** Read [motion.md](motion.md) before you write the text around the first one: which form, the plan in seven lines, the prediction, the steps, the controls. Clicking a slider without predicting or explaining is only *Active*, not *Constructive* (ICAP): three things matter most — the learner predicts before they see it, the drawing itself shows the change, and what it computes is a claim with a source (`model`).
 
 ## 7. Outside the page
 
