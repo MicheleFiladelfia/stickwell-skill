@@ -57,29 +57,29 @@ const SYNC = (() => {
       let all = {}, merged = 0, created = false;
       if (gistId) {
         const g = await req(`${API}/${encodeURIComponent(gistId)}`, { headers: headers(token), cache: 'no-store', signal: ctl.signal });
-        if (epoch !== myEpoch) return { ok: false, error: 'Disconnected.' };
+        if (epoch !== myEpoch) return { ok: false, error: tr('Disconnected.') };
         const f = g.files && g.files[FILE];
         let rawText = f && f.content ? f.content : '';
         if (f && f.truncated && f.raw_url) {
           let rRaw;
           try { rRaw = await fetch(f.raw_url, { cache: 'no-store', signal: ctl.signal }); }
-          catch (err) { if (err.name === 'AbortError') throw err; throw new Error('Could not reach GitHub. Check your connection.'); }
-          if (epoch !== myEpoch) return { ok: false, error: 'Disconnected.' };
-          if (!rRaw.ok) throw new Error(`Could not load full ${FILE} from Gist (${rRaw.status}).`);
+          catch (err) { if (err.name === 'AbortError') throw err; throw new Error(tr('Could not reach GitHub. Check your connection.')); }
+          if (epoch !== myEpoch) return { ok: false, error: tr('Disconnected.') };
+          if (!rRaw.ok) throw new Error(tr('Could not load all of {0} from the Gist ({1}).', FILE, rRaw.status));
           rawText = await rRaw.text();
         }
         if (rawText) {
           let parsed;
           try { parsed = JSON.parse(rawText); }
-          catch { throw new Error(`The file ${FILE} in that Gist is not valid JSON.`); }
-          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error(`The file ${FILE} in that Gist must be a JSON object.`);
+          catch { throw new Error(tr('The file {0} in that Gist is not valid JSON.', FILE)); }
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error(tr('The file {0} in that Gist must be a JSON object.', FILE));
           all = parsed;
         }
         const prevRemote = all[KEY];
         if (prevRemote) {
           syncingSave = true;
           try {
-            const r = mergeProgress(prevRemote, (here, there) => !silent && confirm(`Keep the synced exam date (${there}) instead of ${here}?`));
+            const r = mergeProgress(prevRemote, (here, there) => !silent && confirm(tr('Keep the synced exam date ({0}) instead of {1}?', there, here)));
             merged = r.n;
           } finally { syncingSave = false; }
           if (typeof refreshCounts === 'function') refreshCounts();
@@ -89,7 +89,7 @@ const SYNC = (() => {
           method: 'PATCH', headers: headers(token), signal: ctl.signal,
           body: JSON.stringify({ files: { [FILE]: { content: JSON.stringify(all, null, 1) } } })
         });
-        if (epoch !== myEpoch) return { ok: false, error: 'Disconnected.' };
+        if (epoch !== myEpoch) return { ok: false, error: tr('Disconnected.') };
         cfg.gistId = gistId;
       } else {
         all[KEY] = { app: KEY, ...S };
@@ -97,7 +97,7 @@ const SYNC = (() => {
           method: 'POST', headers: headers(token), signal: ctl.signal,
           body: JSON.stringify({ description: 'Stickwell learning progress (secret Gist sync)', public: false, files: { [FILE]: { content: JSON.stringify(all, null, 1) } } })
         });
-        if (epoch !== myEpoch) return { ok: false, error: 'Disconnected.' };
+        if (epoch !== myEpoch) return { ok: false, error: tr('Disconnected.') };
         cfg.gistId = g.id;
         created = true;
       }

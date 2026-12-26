@@ -182,3 +182,21 @@ export const kindsOf = q => KINDS.filter(k => q[k] != null);
 /* as in js/components.js */
 const slack = (x, share = .02) => { const a = Math.abs(x); return Math.max(a * share, a && a < .1 ? .5 * 10 ** (Math.floor(Math.log10(a)) - 1) : .01); };
 export const tolerance = q => q.tol ?? (Number.isInteger(q.num) && !q.unit && !q.calc && !q.vary ? 0 : slack(q.num));
+
+/* js/content/ui.js of a site against that of the starter: [[serious, what is wrong], …]. The key stands on the left and never changes, the text on the right.
+   A placeholder that is lost takes a number or a name off the page. An English site may lack keys: the engine then shows the key, which is the English text */
+export function uiProblems(root) {
+  const read = r => { const f = path.join(r, 'js/content/ui.js'); if (!fs.existsSync(f)) return null; const c = vm.createContext({}); vm.runInContext(fs.readFileSync(f, 'utf8') + '\n;globalThis.out = { lang: typeof UI_LANG === "string" ? UI_LANG : "", texts: typeof UI_STRINGS === "object" && UI_STRINGS || {} };', c); return c.out; };
+  const list = (a, n = 6) => a.slice(0, n).map(x => `“${x.length > 60 ? x.slice(0, 58) + '…' : x}”`).join(', ') + (a.length > n ? ` and ${a.length - n} more` : ''), holes = s => [...new Set(String(s).match(/\{\d+\}/g) || [])].sort().join(' ');
+  let ui; try { ui = read(root); } catch (e) { return [[true, `cannot be read, so the whole interface stays in English: ${e.message}`]]; } if (!ui) return [];
+  const ours = read(fileURLToPath(new URL('../assets/starter/', import.meta.url))).texts, own = ui.texts, keys = Object.keys(own), out = [], other = !!ui.lang && !/^en\b/i.test(ui.lang), translated = other || keys.some(k => own[k] !== k);
+  for (const k of keys) if (own[k] && holes(own[k]) !== holes(k)) out.push([true, `“${k.slice(0, 60)}” has ${holes(k) || 'no placeholder'}, its translation has ${holes(own[k]) || 'none'}: the page would lose a number or a name, or show the bare sign`]);
+  if (!translated) return out;
+  const gone = Object.keys(ours).filter(k => !own[k]), odd = keys.filter(k => !Object.hasOwn(ours, k)), same = other ? Object.keys(ours).filter(k => own[k] === k && (k.match(/\p{L}{2,}/gu) || []).length > 2) : [];
+  if (gone.length) out.push([false, `${gone.length} texts are missing or empty and appear in English: ${list(gone)}. Copy their lines from js/content/ui.js of the starter and translate the right side`]);
+  if (odd.length) out.push([false, `${odd.length} keys are not known to the engine: ${list(odd)}. Only the right side is translated; a key of an older version can go`]);
+  if (same.length) out.push([false, `${same.length} texts are still in English: ${list(same)}`]);
+  if (!other) out.push([false, 'the texts are translated, but UI_LANG still says English: dates and numbers follow it']);
+  const html = path.join(root, 'index.html'), lang = fs.existsSync(html) && (fs.readFileSync(html, 'utf8').match(/<html[^>]*\blang="?([\w-]+)/i) || [])[1]; if (other && lang && lang.split('-')[0].toLowerCase() !== ui.lang.split('-')[0].toLowerCase()) out.push([false, `UI_LANG is “${ui.lang}”, but index.html says lang="${lang}"`]);
+  return out;
+}

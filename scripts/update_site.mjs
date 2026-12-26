@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { outdated } from './load.mjs';
+import { outdated, uiProblems } from './load.mjs';
 import { makeIcons, iconsFit } from './make_icons.mjs';
 
 const args = process.argv.slice(2), dry = args.includes('--check'), withLocal = args.includes('--with-local'), given = args.find(a => !a.startsWith('--')), root = path.resolve(given || '.');
@@ -27,7 +27,8 @@ for (const f of ['look', 'sync', 'ai-prompt', 'ai', 'settings']) if (!html.inclu
 const themeFile = path.join(root, 'css/theme.css'), themeWas = fs.readFileSync(themeFile, 'utf8'), theme = themeWas.replace(/light-dark\(((?:[^(),]|\([^()]*\))+),((?:[^(),]|\([^()]*\))+)\)/g, (_, a, b) => `var(--L,${a.trim()}) var(--D,${b.trim()})`);
 const change = outdated(root, { includeLocal: withLocal || fs.existsSync(path.join(root, 'local')) }); if (!fs.existsSync(path.join(root, 'js/content/ui.js'))) change.unshift('js/content/ui.js'); if (theme !== themeWas) change.unshift('css/theme.css'); if (html !== was) change.unshift('index.html');
 const icons = fs.existsSync(path.join(root, 'icon.svg')) && fs.existsSync(path.join(root, 'manifest.webmanifest')) && !iconsFit(root); if (icons) change.push('manifest.webmanifest and the icons');
-if (!change.length) { console.log('Nothing to do: the engine is the one of this skill.'); process.exit(0); }
+const texts = () => uiProblems(root).forEach(([, t]) => console.log('js/content/ui.js: ' + t));
+if (!change.length) { texts(); console.log('Nothing to do: the engine is the one of this skill.'); process.exit(0); }
 if (dry) { console.log('Would change: ' + change.join(', ')); process.exit(0); }
 let keep = root + '-before-update'; for (let k = 2; fs.existsSync(keep); k++) keep = `${root}-before-update-${k}`;
 if (icons) { change.pop(); fs.mkdirSync(keep, { recursive: true }); fs.copyFileSync(path.join(root, 'manifest.webmanifest'), path.join(keep, 'manifest.webmanifest')); const bad = makeIcons(root); console.log(bad ? 'The pictures for the phone were not made: ' + bad : 'Made the pictures for the phone.'); }
@@ -37,3 +38,4 @@ for (const f of change) {
   fs.mkdirSync(path.dirname(to), { recursive: true }); if (f === 'index.html') fs.writeFileSync(to, html); else if (f === 'css/theme.css') fs.writeFileSync(to, theme); else fs.copyFileSync(path.join(starter, f), to);
 }
 console.log(`Changed: ${change.join(', ')}.\nThe old files are in ${keep}. If somebody had changed the engine of this site, compare them, and move what is still needed.\nNow run check_content.mjs, check_theme.mjs and browser_check.mjs.`);
+texts();

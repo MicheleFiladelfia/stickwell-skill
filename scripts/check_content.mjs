@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { iconsFit } from './make_icons.mjs';
-import { load, starterOnly, outdated, runCode, runLab, lines, KINDS, kindsOf, tolerance, smallLetters, source, flat, RULE } from './load.mjs';
+import { load, starterOnly, outdated, runCode, runLab, lines, KINDS, kindsOf, tolerance, smallLetters, source, flat, RULE, uiProblems } from './load.mjs';
 import { runExercise, normalizeLang } from '../assets/starter/local/code.mjs';
 
 const args = process.argv.slice(2), root = path.resolve(args.find(a => !a.startsWith('--')) || '.');
@@ -471,6 +471,9 @@ for (const l of LESSONS) {
 if (LESSONS.length > 1 && !LESSONS.at(-1).blocks.some(b => b.t === 'try')) warn(LESSONS.at(-1).id, 'the course ends without a task outside the site (TRY): what does the learner now do with their own material?');
 
 /* the time the user agreed to, against what the lessons take */
+/* a translated interface: what is missing or damaged in js/content/ui.js shows in English, or loses a number, and nobody who made the site sees it */
+uiProblems(root).forEach(([bad, t]) => (bad ? err : warn)('js/content/ui.js', t));
+
 { const total = Math.round(took.reduce((a, b) => a + b, 0) / 5) * 5; if (SITE.agreed > 0 && total > SITE.agreed * 1.2) warn('time', `the user agreed to ${SITE.agreed} minutes, and the lessons take about ${total}: cut, or tell them before you hand over`); }
 
 /* ---------- what is shared ---------- */

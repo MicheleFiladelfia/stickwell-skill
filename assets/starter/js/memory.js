@@ -34,7 +34,7 @@ LESSONS.forEach(l => {
   let k = 0;
   ROSETTA.forEach(r => r.forms.forEach((f, i) => {
     if (f.lesson !== l.id) return;
-    add(`r:${r.id}:${i}`, 'code', f.sec, 3 + k++ % 4, { q: `**${r.name}**: what does it look like in the form “${f.name}”?`, a: f.note, code: f.code, ros: r.id });
+    add(`r:${r.id}:${i}`, 'code', f.sec, 3 + k++ % 4, { q: tr('**{0}**: what does it look like in the form “{1}”?', r.name, f.name), a: f.note, code: f.code, ros: r.id });
   }));
   EXPLAIN.filter(x => x.lesson === l.id).forEach((x, i) => add('e:' + x.id, 'explain', x.sec, 5 + i, { q: x.q, ex: x }));
 });
@@ -344,8 +344,8 @@ function exportProgress() { S.saved = today(); save(); download(`${KEY}-progress
 /* Loading a copy joins it with what is here: for each item the most recent answer wins. An exam comes along with its plan; if there is another one here,
    which(here, there) decides. Returns how many items changed, and the date of the exam if it came from the copy */
 function mergeProgress(o, which = () => false) {
-  if (o && o.app && o.app !== KEY) throw new Error('another site');
-  if (!o || !['cards', 'learn', 'days', 'done'].every(k => o[k] && typeof o[k] === 'object')) throw new Error('not a progress file');
+  if (o && o.app && o.app !== KEY) throw Object.assign(new Error(tr('This progress belongs to another site.')), { other: true });
+  if (!o || !['cards', 'learn', 'days', 'done'].every(k => o[k] && typeof o[k] === 'object')) throw new Error(tr('This is not a file with progress.'));
   const num = v => typeof v === 'number' && isFinite(v), fresh = !Object.values(S.cards).some(c => c.n);   // nothing answered here yet: take the settings too
   let n = 0;
   for (const [id, c] of Object.entries(o.cards || {})) {
@@ -410,5 +410,5 @@ function calendarFile(time, days) {
   const day = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${NAME}//EN`, 'BEGIN:VEVENT', `UID:review-${Date.now()}@${KEY}`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`,
     `DTSTART:${day}T${h}${m}00`, 'DURATION:PT10M', 'RRULE:FREQ=' + (days === 'week' ? 'WEEKLY;BYDAY=MO,TU,WE,TH,FR' : 'DAILY'),
-    `SUMMARY:${NAME}: ten minutes of review`, `DESCRIPTION:Open ${NAME} and do the review of the day.`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${NAME}: ten minutes of review`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+    'SUMMARY:' + tr('{0}: ten minutes of review', NAME), 'DESCRIPTION:' + tr('Open {0} and do the review of the day.', NAME), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + tr('{0}: ten minutes of review', NAME), 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
 }

@@ -41,7 +41,7 @@ function renderBlock(b) {
     case 'ul': case 'ol': return el(b.t, {}, b.items.map(i => el('li', { html: md(i) })));
     case 'key':  return el('div', { class: 'key', html: '<p>' + md(b.s) + '</p>' });
     case 'trap': return el('div', { class: 'trap', html: `<h3>${ICON_WARN}<span>${md(b.title)}</span></h3><p>${md(b.s)}</p>` });
-    case 'form': return sideways(el('div', { class: 'formula', html: (/^\s*\$[^$]+\$\s*$/.test(b.f) ? math(b.f.trim().slice(1, -1), true) : md(b.f)) + (b.note ? `<small>${md(b.note)}</small>` : '') }), 'Formula');
+    case 'form': return sideways(el('div', { class: 'formula', html: (/^\s*\$[^$]+\$\s*$/.test(b.f) ? math(b.f.trim().slice(1, -1), true) : md(b.f)) + (b.note ? `<small>${md(b.note)}</small>` : '') }), tr('Formula'));
     case 'fig':  return figEl(b);
     case 'table': return tableEl(b.head, b.rows);
     case 'time': case 'flow': case 'tree': case 'bars': case 'lines': return madeEl(b);
@@ -66,9 +66,9 @@ const figEl = b => el('figure', { class: 'fig' }, picture(b), b.cap || b.credit 
 /* What is wider than the screen says so, with a shadow at the edge, and can be reached with the keyboard. A formula first gets a little smaller */
 const sideways = (box, name) => {
   let seen = 0; const fit = () => {
-    const m = name === 'Formula' && $('math', box); if (m) { m.style.fontSize = ''; const r = box.clientWidth / box.scrollWidth; if (r < 1 && r > .74) m.style.fontSize = r * 1.06 + 'em'; }
+    const m = box.matches('.formula') && $('math', box); if (m) { m.style.fontSize = ''; const r = box.clientWidth / box.scrollWidth; if (r < 1 && r > .74) m.style.fontSize = r * 1.06 + 'em'; }
     const wide = box.scrollWidth > box.clientWidth + 1; box.classList.toggle('wide', wide);
-    for (const [k, v] of [['tabindex', '0'], ['role', 'group'], ['aria-label', name + ', scrolls sideways']]) wide ? box.setAttribute(k, v) : box.removeAttribute(k);
+    for (const [k, v] of [['tabindex', '0'], ['role', 'group'], ['aria-label', tr('{0}, scrolls sideways', name)]]) wide ? box.setAttribute(k, v) : box.removeAttribute(k);
   };
   new ResizeObserver(() => { if (box.clientWidth !== seen) { seen = box.clientWidth; requestAnimationFrame(fit); } }).observe(box);
   return box;
@@ -80,7 +80,7 @@ const tableEl = (head, rows) => {
   const cells = i => rows.map(r => plain(r[i]).trim()), kind = head.map((_, i) => { const c = cells(i); return c.some(x => /\d/.test(x)) && c.every(x => !x || /^[–—-]$/.test(x) || NUMBER.test(x)) ? 'tn' : c.some(x => x.length > 24) ? 'tl' : ''; });
   const cls = i => kind[i] ? ` class="${kind[i]}"` : '';
   const box = el('div', { class: 'tbl' + (rows.length > 14 ? ' long' : ''), html: `<table aria-label="${esc(head.map(plain).filter(Boolean).join(', '))}"><thead><tr>${head.map((h, i) => `<th scope="col"${cls(i)}>${md(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => i ? `<td${cls(i)}>${md(c)}</td>` : `<th scope="row"${cls(i)}>${md(c)}</th>`).join('')}</tr>`).join('')}</tbody></table>` });
-  return sideways(box, 'Table');
+  return sideways(box, tr('Table'));
 };
 
 /* ---------- ready-made pictures: time, flow, tree, bars, lines ----------
@@ -90,7 +90,7 @@ const madeEl = b => el('figure', { class: 'fig made' }, b.t === 'time' ? timeEl(
 /* What stands in them, as text: for the search, the AI and the checks */
 const branch = (n, d = 0) => { const [name, note, kids = []] = [n].flat(1); return ['  '.repeat(d) + '- ' + name + (note ? ': ' + note : ''), ...kids.flatMap(k => branch(k, d + 1))]; };
 const pointsOf = (p, b) => typeof p === 'function' ? Array.from({ length: 121 }, (_, i) => b.from + (b.to - b.from) * i / 120).map(x => [x, p(x)]) : p;
-const madeText = b => [...(b.t === 'time' ? b.items.map(([w, h, s]) => `${w}: ${h}.${s ? ' ' + s : ''}`) : b.t === 'flow' ? [...b.steps.map((x, i) => { const [h, s, to] = [x].flat(); return `${i + 1}. ${h}.${s ? ' ' + s : ''}${to ? ` (${to})` : ''}`; }), b.loop ? 'Then it begins again: ' + b.loop : ''] : b.t === 'tree' ? branch(b.root)
+const madeText = b => [...(b.t === 'time' ? b.items.map(([w, h, s]) => `${w}: ${h}.${s ? ' ' + s : ''}`) : b.t === 'flow' ? [...b.steps.map((x, i) => { const [h, s, to] = [x].flat(); return `${i + 1}. ${h}.${s ? ' ' + s : ''}${to ? ` (${to})` : ''}`; }), b.loop ? tr('Then it begins again.') + (b.loop === true ? '' : ' ' + b.loop) : ''] : b.t === 'tree' ? branch(b.root)
   : b.t === 'bars' ? b.rows.map(([n, v]) => `${n}: ${amount(v, b.unit)}`) : b.t === 'lines' ? b.series.map(([n, p]) => { const q = pointsOf(p, b), a = q[0], z = q.at(-1); return `${n}: ${b.y} ${fmt(a[1])} at ${b.x} ${fmt(a[0])}, ${fmt(z[1])} at ${fmt(z[0])}`; }) : []), b.cap || ''].filter(Boolean);
 
 /* The moments under each other. When all the dates can be read, a line true to scale above them shows the distances */
@@ -107,7 +107,7 @@ function timeEl({ items }) {
 }
 function flowEl({ steps, loop }) {
   const all = steps.map(s => [s].flat()), row = all.length < 5 && all.every(([h, s, to]) => !s && !to && plain(h).length < 19);
-  return el('div', { class: 'flow' + (row ? ' row-w' : '') + (loop ? ' loop-w' : '') }, el('ol', {}, all.map(([h, s, to], i) => el('li', {}, el('div', { class: 'step' }, el('b', { html: md(h) }), s ? el('p', { html: md(s) }) : null), i < all.length - 1 ? el('div', { class: 'to' }, to ? el('span', { html: md(to) }) : null) : null))), loop ? el('p', { class: 'again', html: '<b>Then it begins again.</b> ' + (loop === true ? '' : md(loop)) }) : null);
+  return el('div', { class: 'flow' + (row ? ' row-w' : '') + (loop ? ' loop-w' : '') }, el('ol', {}, all.map(([h, s, to], i) => el('li', {}, el('div', { class: 'step' }, el('b', { html: md(h) }), s ? el('p', { html: md(s) }) : null), i < all.length - 1 ? el('div', { class: 'to' }, to ? el('span', { html: md(to) }) : null) : null))), loop ? el('p', { class: 'again', html: `<b>${esc(tr('Then it begins again.'))}</b> ` + (loop === true ? '' : md(loop)) }) : null);
 }
 function treeEl({ root }) {
   const node = n => { const [name, note, kids] = [n].flat(1); return [el('div', { class: 'node' }, el('b', { html: md(name) }), note ? el('span', { html: md(note) }) : null), kids && kids.length ? el('ul', {}, kids.map(k => el('li', {}, node(k)))) : null]; };
@@ -143,10 +143,10 @@ function walkEl({ title, intro, code, steps, prose }) {
     lines.forEach((l, k) => l.classList.toggle('hl', inStep(steps[i], k + 1)));
     items.forEach((li, k) => {
       const hidden = test && !shown.has(k);
-      $('button', li).innerHTML = hidden ? `${/^\d+$/.test(where(steps[k])) ? 'Line' : 'Lines'} ${where(steps[k])}: what is this part for?` : md(steps[k].h);
+      $('button', li).innerHTML = hidden ? esc(/^\d+$/.test(where(steps[k])) ? tr('Line {0}: what is this part for?', where(steps[k])) : tr('Lines {0}: what is this part for?', where(steps[k]))) : md(steps[k].h);
       li.classList.toggle('on', k === i && !hidden);
       $('button', li).setAttribute('aria-expanded', k === i && !hidden);
-      if (!hidden) $('button', li).append(el('span', { class: 'sr' }, `, ${/^\d+$/.test(where(steps[k])) ? 'line' : 'lines'} ${where(steps[k])}`));
+      if (!hidden) $('button', li).append(el('span', { class: 'sr' }, ', ' + (/^\d+$/.test(where(steps[k])) ? tr('line {0}', where(steps[k])) : tr('lines {0}', where(steps[k])))));
     });
     const first = lines.find(l => l.classList.contains('hl'));
     if (scroll && first && pre.scrollHeight > pre.clientHeight + 4) pre.scrollTop = first.offsetTop - 40;
@@ -297,7 +297,7 @@ const pitch = n => { if (typeof n === 'number') return n; const m = /^([A-G])([#
 function tones(ctx, t, notes, { gap = .03, length = 2, type = 'triangle', loud = .5 } = {}) {
   notes.forEach((n, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), at = t + i * gap; o.type = type; o.frequency.value = pitch(n); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(loud / Math.sqrt(notes.length), at + .012); g.gain.exponentialRampToValueAtTime(.001, at + length); o.connect(g); g.connect(ctx.destination); o.start(at); o.stop(at + length + .05); });
 }
-function soundEl(s, name = 'Listen') {
+function soundEl(s, name = tr('Listen')) {
   return el('button', { class: 'btn sm listen', type: 'button', onclick: () => {
     quiet(); onLeave(quiet);
     if (typeof s === 'string') { const a = new Audio(s); sounding = () => a.pause(); return a.play().catch(() => {}); }
@@ -379,23 +379,23 @@ function questionEl(q0, done, { sure = false } = {}) {
   };
   if (q.lines) {
     /* one line, or with all: true every line that the question asks for */
-    const pre = codeEl(q.code, q.all ? 'Mark every line that the question asks for' : 'Click the line that answers the question', q.prose), ls = $$('.ln', pre), on = new Set(); pre.classList.add('pick');
+    const pre = codeEl(q.code, q.all ? tr('Mark every line that the question asks for') : tr('Click the line that answers the question'), q.prose), ls = $$('.ln', pre), on = new Set(); pre.classList.add('pick');
     const row = sure || q.all ? commit(c => settle(c), false) : null;
     const settle = conf => {
       if (answered) return; if (row) row.remove();
       const right = i => q.lines.includes(i + 1), wrong = [...on].filter(i => !right(i)).sort((a, b) => a - b), left = q.all ? q.lines.filter(n => !on.has(n - 1)) : [], ok = !wrong.length && !left.length;
       const tell = (l, cls, t) => { l.classList.add(cls); l.append(el('span', { class: 'mk' }, t)); };       // never the colour alone
-      wrong.forEach(i => tell(ls[i], 'no', '× your choice')); q.lines.forEach(n => tell(ls[n - 1], 'ok', on.has(n - 1) ? '✓ right' : q.all ? '✓ this one too' : '✓ this one'));
+      wrong.forEach(i => tell(ls[i], 'no', '× ' + tr('your choice'))); q.lines.forEach(n => tell(ls[n - 1], 'ok', on.has(n - 1) ? '✓ ' + tr('right') : '✓ ' + (q.all ? tr('this one too') : tr('this one'))));
       pre.classList.remove('pick');
       ls.forEach(l => { l.removeAttribute('tabindex'); l.removeAttribute('role'); l.removeAttribute('aria-label'); l.removeAttribute('aria-pressed'); l.classList.remove('sel'); });
-      finish(ok, [...(q.all ? [`You found ${q.lines.length - left.length} of ${q.lines.length}${wrong.length ? ` and marked ${wrong.length} too many` : ''}.`] : []), ...wrong.map(i => (q.no || {})[i + 1]), ...left.map(n => (q.missed || {})[n])].filter(Boolean).join(' '), conf);
+      finish(ok, [...(q.all ? [wrong.length ? tr('You found {0} of {1} and marked {2} too many.', q.lines.length - left.length, q.lines.length, wrong.length) : tr('You found {0} of {1}.', q.lines.length - left.length, q.lines.length)] : []), ...wrong.map(i => (q.no || {})[i + 1]), ...left.map(n => (q.missed || {})[n])].filter(Boolean).join(' '), conf);
     };
     const choose = i => {
       if (answered) return; if (q.all) on.has(i) ? on.delete(i) : on.add(i); else { on.clear(); on.add(i); } if (!row) return settle();
       ls.forEach((l, j) => { l.classList.toggle('sel', on.has(j)); l.setAttribute('aria-pressed', String(on.has(j))); }); row.ready(on.size > 0); if (!q.all) toCommit(row);
     };
     ls.forEach((l, i) => {
-      l.tabIndex = i ? -1 : 0; l.setAttribute('role', 'button'); l.setAttribute('aria-label', `Line ${i + 1}: ${l.textContent}`); if (q.all) l.setAttribute('aria-pressed', 'false');
+      l.tabIndex = i ? -1 : 0; l.setAttribute('role', 'button'); l.setAttribute('aria-label', tr('Line {0}: {1}', i + 1, l.textContent)); if (q.all) l.setAttribute('aria-pressed', 'false');
       l.addEventListener('click', () => choose(i));
       l.addEventListener('keydown', e => {                  // one stop for Tab, arrows between the lines
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(i); }
@@ -434,10 +434,10 @@ function questionEl(q0, done, { sure = false } = {}) {
     const row = commit(settle);
     box.append(el('form', { class: 'nline', onsubmit: e => { e.preventDefault(); if (sure && readNumber(inp.value).length) $('button', row)?.focus(); else settle(); } }, el('label', { class: 'unit' }, inp, q.unit ? el('span', {}, q.unit) : null), row, msg));
   } else {
-    const mark = (b, cls, sign) => { b.classList.add(cls); $('.m', b).textContent = sign; b.append(el('span', { class: 'sr' }, cls === 'ok' ? ' (the right answer)' : ' (your answer, not right)')); };
+    const mark = (b, cls, sign) => { b.classList.add(cls); $('.m', b).textContent = sign; b.append(el('span', { class: 'sr' }, ' ' + (cls === 'ok' ? tr('(the right answer)') : tr('(your answer, not right)')))); };
     if (q.spots) {
-      const names = el('ul', { class: 'spot-key' }), btns = q.spots.map(([x, y, , where], i) => el('button', { type: 'button', class: 'spot', style: `left:${x}%;top:${y}%`, 'aria-label': `Place ${i + 1}${where ? ': ' + where : ''}` }, el('span', { class: 'm' }, String(i + 1))));
-      const row = choose(btns, btns.map((_, i) => i), (b, cls, sign) => { const name = q.spots[btns.indexOf(b)][2]; mark(b, cls, sign); b.setAttribute('aria-label', name + (cls === 'ok' ? ', the right place' : ', your answer, not right')); names[cls === 'ok' ? 'prepend' : 'append'](el('li', { class: cls }, el('span', { class: 'm', 'aria-hidden': 'true' }, sign), name)); });
+      const names = el('ul', { class: 'spot-key' }), btns = q.spots.map(([x, y, , where], i) => el('button', { type: 'button', class: 'spot', style: `left:${x}%;top:${y}%`, 'aria-label': tr('Place {0}', i + 1) + (where ? ': ' + where : '') }, el('span', { class: 'm' }, String(i + 1))));
+      const row = choose(btns, btns.map((_, i) => i), (b, cls, sign) => { const name = q.spots[btns.indexOf(b)][2]; mark(b, cls, sign); b.setAttribute('aria-label', name + (', ' + (cls === 'ok' ? tr('the right place') : tr('your answer, not right')))); names[cls === 'ok' ? 'prepend' : 'append'](el('li', { class: cls }, el('span', { class: 'm', 'aria-hidden': 'true' }, sign), name)); });
       box.append(el('div', { class: 'spots', style: q.fig.svg && natural(q.fig.svg) ? `max-width:${q.fig.w || natural(q.fig.svg)}px` : null }, picture(q.fig), btns), names); if (row) box.append(row);
     } else {
       if (q.code) box.append(codeEl(q.code, '', q.prose));
@@ -507,8 +507,8 @@ function orderEl(q, box, finish, commit) {
 }
 /* Choose what goes in the gaps of the code */
 function fillEl(q, box, finish, commit) {
-  const MARKS = '①②③④⑤⑥', pre = codeEl(q.code, q.prose ? 'Text with gaps' : 'Code with gaps', q.prose);
-  const sel = q.fill.map((o, k) => el('select', { class: 'gap', 'aria-label': 'Gap ' + (k + 1) }, el('option', { value: '' }, '?'), shuffle(o).map(t => el('option', { value: t }, t))));
+  const MARKS = '①②③④⑤⑥', pre = codeEl(q.code, q.prose ? tr('Text with gaps') : tr('Code with gaps'), q.prose);
+  const sel = q.fill.map((o, k) => el('select', { class: 'gap', 'aria-label': tr('Gap {0}', k + 1) }, el('option', { value: '' }, '?'), shuffle(o).map(t => el('option', { value: t }, t))));
   pre.innerHTML = pre.innerHTML.replace(/[①-⑥]/g, c => `<span class="slot" data-k="${MARKS.indexOf(c)}"></span>`);
   const again = sel.map(() => []);                        // the same gap in a second place repeats the choice
   $$('.slot', pre).forEach(s => { const k = +s.dataset.k; if (!pre.contains(sel[k])) return s.replaceWith(sel[k]); const b = el('b', { class: 'gap same' }, '?'); again[k].push(b); s.replaceWith(b); });
@@ -565,8 +565,8 @@ function runTests(code, tests, setup, then) {
   let w, url, t; const end = r => { clearTimeout(t); if (w) w.terminate(); URL.revokeObjectURL(url); then(r); };
   try {
     url = URL.createObjectURL(new Blob([RUNNER + ';onmessage = e => postMessage(run(e.data))'], { type: 'text/javascript' })); w = new Worker(url);
-    w.onmessage = e => end(e.data); w.onerror = e => end({ error: e.message || 'This browser does not run the tests here.' });
-    t = setTimeout(() => end({ error: 'It ran for 3 seconds without an end. Look for a loop that never stops.' }), 3000); w.postMessage({ code, tests, setup });
+    w.onmessage = e => end(e.data); w.onerror = e => end({ error: e.message || tr('This browser does not run the tests here.') });
+    t = setTimeout(() => end({ error: tr('It ran for 3 seconds without an end. Look for a loop that never stops.') }), 3000); w.postMessage({ code, tests, setup });
   } catch (e) { end({ error: String(e) }); }
 }
 const LANG_NAME = { js: 'JavaScript', javascript: 'JavaScript', ts: 'TypeScript', typescript: 'TypeScript', py: 'Python', python: 'Python', python3: 'Python', sql: 'SQL', sqlite: 'SQL', sqlite3: 'SQL', cpp: 'C++', 'c++': 'C++', cc: 'C++', c: 'C', java: 'Java', go: 'Go', rust: 'Rust', rs: 'Rust', bash: 'Bash', sh: 'Shell', ruby: 'Ruby', rb: 'Ruby' };
@@ -610,7 +610,7 @@ function makeEl(q, box, finish) {
     run.disabled = true; msg.textContent = tr('Running…');
     if (isJS) return runTests(ed.value, q.tests, q.setup, handleResult);
     fetch('/code/run', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ai': '1' }, body: JSON.stringify({ id: exId, code: ed.value }) })
-      .then(async res => { const d = await res.json().catch(() => null); if (!res.ok) throw new Error(d?.error || `Runner returned ${res.status}.`); return d; })
+      .then(async res => { const d = await res.json().catch(() => null); if (!res.ok) throw new Error(d?.error || tr('The local runner returned {0}.', res.status)); return d; })
       .then(handleResult)
       .catch(e => handleResult({ error: e.message || tr('Could not reach the local runner.') }));
   };
@@ -753,7 +753,7 @@ function playEl(n, draw, { label = tr('Step'), show = i => tr('{0} of {1}', i + 
 /* ---------- simulations that only need to be filled in, in js/labs.js ----------
    LABS.predators = STEPS({ title, lesson, blurb, label: 'Year', unit, bars: ['Hares', 'Foxes'], frames: [['1900', [30, 4], 'what happens now'], …] })       values that change
    LABS.water = STEPS({ title, lesson, blurb, flow: ['Sea', 'Cloud', 'Rain'], loop: true, frames: [['1', 0, 'what happens here'], …] })                     a place that moves on: the number of the step, or several */
-const STEPS = ({ title, lesson, blurb, model, label = 'Step', unit, bars, flow, loop, frames, ms = 1600 }) => ({ title, lesson, blurb, model, mount(host) {
+const STEPS = ({ title, lesson, blurb, model, label = tr('Step'), unit, bars, flow, loop, frames, ms = 1600 }) => ({ title, lesson, blurb, model, mount(host) {
   const top = bars && Math.max(...frames.flatMap(f => f[1])), made = bars ? barsEl({ rows: bars.map((n, i) => [n, frames[0][1][i]]), unit, colors: bars.length > 1, top }) : flowEl({ steps: flow, loop }), li = $$(':scope > li, :scope > ol > li', made);
   host.append(made, playEl(frames.length, i => {
     const [, now, say] = frames[i];
@@ -769,7 +769,7 @@ const SLIDERS = ({ title, lesson, blurb, model, inputs, results, plot, limit, sa
   const paint = plot && lineChart(pic, () => {
     const now = curve(v), base = moved() ? curve(first) : null, old = base && now.some((p, i) => Math.abs(p[1] - base[i][1]) > 1e-9) ? base : null;
     const lim = limit ? (typeof limit[0] === 'function' ? limit[0](v) : limit[0]) : null;
-    return { xl: of(P[0], P[5]), yl: of(name, unit), ymax: Math.max(0, ...now.concat(old || []).map(p => p[1]), lim ?? 0) * 1.1, series: [{ name: old ? 'now' : limit ? name : '', color: TC(0), pts: now }, ...(old ? [{ name: 'at the start', color: 'var(--ink3)', pts: old, ref: true }] : []), ...(limit ? [{ name: limit[1], color: 'var(--t1)', pts: [[P[1], lim], [P[2], lim]], ref: true }] : [])], mark: [v[plot], f(v), TC(0)] };
+    return { xl: of(P[0], P[5]), yl: of(name, unit), ymax: Math.max(0, ...now.concat(old || []).map(p => p[1]), lim ?? 0) * 1.1, series: [{ name: old ? tr('now') : limit ? name : '', color: TC(0), pts: now }, ...(old ? [{ name: tr('at the start'), color: 'var(--ink3)', pts: old, ref: true }] : []), ...(limit ? [{ name: limit[1], color: 'var(--t1)', pts: [[P[1], lim], [P[2], lim]], ref: true }] : [])], mark: [v[plot], f(v), TC(0)] };
   });
   const draw = () => { if (paint) paint(); out.replaceChildren(kpis(results.map(([n, g, u, d = 2]) => [amount(+g(v).toFixed(d), u), n])), say ? el('div', { class: 'verdict', html: md(say(v)) }) : ''); };
   host.append(el('div', { class: 'ctl' }, Object.entries(inputs).map(([k, [n, min, max, value, step = 1, u]]) => sliderEl(n, { min, max, step, value, show: x => amount(x, u), set: x => { v[k] = x; draw(); } }))), pic, out); draw();
@@ -805,7 +805,7 @@ const line = c => `color-mix(in oklab,${c} 76%,var(--ink))`;          // thin li
 /* a line in words: where it begins, turns and ends. Without a turn, a few points on the way */
 const turns = p => { const t = p.filter((x, i) => !i || i === p.length - 1 || (x[1] - p[i - 1][1]) * (p[i + 1][1] - x[1]) < 0); return t.length > 2 && t.length < 14 ? t : p.length < 9 ? p : [0, .25, .5, .75, 1].map(f => p[Math.round(f * (p.length - 1))]); };
 function lineChart(host, get) {
-  const wrap = el('div', { class: 'rel', tabindex: 0, role: 'group', 'aria-label': 'Chart: the arrow keys read its values' }), leg = el('div', { class: 'legend' }), tip = el('div', { class: 'tip', role: 'status', hidden: true });
+  const wrap = el('div', { class: 'rel', tabindex: 0, role: 'group', 'aria-label': tr('Chart: the arrow keys read its values') }), leg = el('div', { class: 'legend' }), tip = el('div', { class: 'tip', role: 'status', hidden: true });
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'chart'); svg.setAttribute('role', 'img');
   wrap.append(svg, tip); host.append(leg, wrap);
@@ -828,7 +828,7 @@ function lineChart(host, get) {
     h += '</g>';
     if (mark && mark[1] <= top) h += `<circle cx="${X(mark[0])}" cy="${Y(mark[1])}" r="6" fill="${mark[2]}" stroke="var(--panel)" stroke-width="2"/>`;
     h += `<line class="axis cross" y1="${m.t}" y2="${Hh - m.b}" visibility="hidden"/>`;
-    svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`); svg.setAttribute('aria-label', [label || yl, ...series.map(s => `${s.name || yl}: ${turns(s.pts).map(p => `${fmt(p[1])} at ${fx(p[0])}`).join(', ')}`)].join('. ')); svg.innerHTML = h;
+    svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`); svg.setAttribute('aria-label', [label || yl, ...series.map(s => `${s.name || yl}: ${turns(s.pts).map(p => tr('{0} at {1}', fmt(p[1]), fx(p[0]))).join(', ')}`)].join('. ')); svg.innerHTML = h;
     leg.innerHTML = `<span style="color:var(--ink);font-weight:600">${esc(yl || label || '')}</span>` + (series.length < 2 ? [] : series).map(s => `<span><i style="background:${line(s.color)}"></i>${esc(s.name)}</span>`).join('');
     G = { series, x0, x1, m, W, X, fx };
   }
@@ -860,7 +860,7 @@ function ganttEl(rows, T, colorOf = TC, names) {
     const bar = el('div', { class: 'bar' });
     for (const x of segs) {
       const w = (x.e - x.s) / T * 100;
-      const n = el('i', { class: x.ov ? 'ov' : '', title: x.tip || '', role: 'img', 'aria-label': [x.label, x.tip || `${fmt(x.s)} to ${fmt(x.e)}`].filter(Boolean).join(', '), style: `left:${x.s / T * 100}%;width:${w}%;background:${x.color || colorOf(i)}` });
+      const n = el('i', { class: x.ov ? 'ov' : '', title: x.tip || '', role: 'img', 'aria-label': [x.label, x.tip || tr('{0} to {1}', fmt(x.s), fmt(x.e))].filter(Boolean).join(', '), style: `left:${x.s / T * 100}%;width:${w}%;background:${x.color || colorOf(i)}` });
       if (x.label && w > 5) n.append(el('span', {}, x.label));
       bar.append(n);
     }

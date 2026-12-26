@@ -248,7 +248,7 @@ function codeHTML(src, doc) {
     .map((l, i) => `<span class="ln" data-n="${i + 1}" style="--i:${l.match(/^ */)[0].length}ch">${(doc ? esc(l) : hlLine(l)) || ' '}</span>`).join('');
 }
 /* doc: a text with numbered lines, such as a contract or a poem. It looks like a page, not like a program */
-const codeEl = (src, label, doc) => el('pre', { class: 'code' + (doc ? ' doc' : ''), tabindex: 0, 'aria-label': label || (doc ? 'Text' : 'Code'), html: `<span class="in">${codeHTML(src, doc)}</span>` });
+const codeEl = (src, label, doc) => el('pre', { class: 'code' + (doc ? ' doc' : ''), tabindex: 0, 'aria-label': label || (doc ? tr('Text') : tr('Code')), html: `<span class="in">${codeHTML(src, doc)}</span>` });
 
 /* ---------- theme ---------- */
 /* The bar of a phone browser takes the colour of the page */

@@ -24,41 +24,43 @@ const AI = (() => {
   const post = async (url, headers, body, signal) => { const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal, referrerPolicy: 'no-referrer' }); if (!r.ok) await refuse(r); return r; };
   const refuse = async r => {
     let said = ''; try { const t = await r.text(); try { const o = JSON.parse(t); said = (Array.isArray(o) ? o[0] : o).error?.message || ''; } catch (e) { said = r.headers.get('content-type')?.startsWith('text/plain') ? t : ''; } } catch (e) {}
-    const what = r.status === 401 || r.status === 403 ? 'The key or the sign-in was not accepted.' : r.status === 404 ? 'This model is not available to you. Choose another one in Settings.' : r.status === 429 ? 'The limit of your plan or credit is reached for now.' : r.status >= 500 ? 'The service is busy. Try again in a minute.' : 'The service refused the request.';
-    throw Object.assign(new Error(said ? `${what} It says: “${said.slice(0, 240)}”` : what), { status: r.status });
+    const what = r.status === 401 || r.status === 403 ? tr('The key or the sign-in was not accepted.') : r.status === 404 ? tr('This model is not available to you. Choose another one in Settings.') : r.status === 429 ? tr('The limit of your plan or credit is reached for now.') : r.status >= 500 ? tr('The service is busy. Try again in a minute.') : tr('The service refused the request.');
+    throw Object.assign(new Error(said ? tr('{0} It says: “{1}”', what, said.slice(0, 240)) : what), { status: r.status });
   };
   const claude = key => ({ 'x-api-key': key, 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true' });
   /* models: [[id, name], …], and a check of the key at the same time. first: the model used until another one is chosen */
   const WAYS = {
-    claude: { name: 'Claude, with an API key', by: 'Claude', keysAt: 'https://platform.claude.com/settings/keys', first: ['claude-opus-5-6'],
+    claude: { name: tr('Claude, with an API key'), by: 'Claude', keysAt: 'https://platform.claude.com/settings/keys', first: ['claude-opus-5-6'],
       models: async key => (await get('https://api.anthropic.com/v1/models?limit=100', claude(key))).data.map(m => [m.id, m.display_name || m.id]),
       async *say(p, model, key, signal) {
         const back = !/haiku/.test(model), old = /haiku-4|-3-|sonnet-4-5|opus-4-[015]/.test(model);      // Haiku has no substitute model for refused requests, older models have no effort setting
         const r = await post('https://api.anthropic.com/v1/messages', { ...claude(key), ...(back && !old ? { 'anthropic-beta': 'server-side-fallback-2026-07-01' } : {}) }, { model, max_tokens: 8000, stream: true, system: p.system, messages: p.turns.map(t => ({ role: t.role, content: t.text })), ...(old ? {} : { output_config: { effort: 'low' } }), ...(back && !old ? { fallbacks: 'default' } : {}) }, signal);
-        for await (const o of events(r)) { if (o.delta?.type === 'text_delta') yield o.delta.text; stopIf(o.type === 'error', o.error?.message || 'The answer broke off.'); stopIf(o.delta?.stop_reason === 'refusal', 'The model declined to answer this.'); }
+        for await (const o of events(r)) { if (o.delta?.type === 'text_delta') yield o.delta.text; stopIf(o.type === 'error', o.error?.message || tr('The answer broke off.')); stopIf(o.delta?.stop_reason === 'refusal', tr('The model declined to answer this.')); }
       } },
-    gemini: { name: 'Gemini, with an API key', by: 'Gemini', keysAt: 'https://aistudio.google.com/apikey', first: ['gemini-flash-latest', 'gemini-3.8-flash'],
+    gemini: { name: tr('Gemini, with an API key'), by: 'Gemini', keysAt: 'https://aistudio.google.com/apikey', first: ['gemini-flash-latest', 'gemini-3.8-flash'],
       models: async key => (await get('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { 'x-goog-api-key': key })).models.filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /^models\/gemini/.test(m.name) && !/image|tts|audio|live|embed|robot|computer/.test(m.name)).map(m => [m.name.slice(7), m.displayName || m.name.slice(7)]),
       async *say(p, model, key, signal) {
         const r = await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, { 'x-goog-api-key': key }, { systemInstruction: { parts: [{ text: p.system }] }, contents: p.turns.map(t => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] })) }, signal);
-        for await (const o of events(r)) { stopIf(o.error, o.error?.message); stopIf(o.promptFeedback?.blockReason, 'The model declined to answer this.'); for (const x of o.candidates?.[0]?.content?.parts || []) if (x.text && !x.thought) yield x.text; }
+        for await (const o of events(r)) { stopIf(o.error, o.error?.message); stopIf(o.promptFeedback?.blockReason, tr('The model declined to answer this.')); for (const x of o.candidates?.[0]?.content?.parts || []) if (x.text && !x.thought) yield x.text; }
       } },
-    openai: { name: 'ChatGPT, with an API key', by: 'OpenAI', keysAt: 'https://platform.openai.com/api-keys', first: ['gpt-6.2-sol'],
+    openai: { name: tr('ChatGPT, with an API key'), by: 'OpenAI', keysAt: 'https://platform.openai.com/api-keys', first: ['gpt-6.2-sol'],
       models: async key => (await get('https://api.openai.com/v1/models', { authorization: 'Bearer ' + key })).data.filter(m => /^(gpt-[5-9]|gpt-4\.1|o\d)/.test(m.id) && !/audio|image|realtime|tts|transcri|search|embed|codex|instruct|live/.test(m.id)).sort((a, b) => b.created - a.created).map(m => [m.id, m.id]),
       async *say(p, model, key, signal) {
         const r = await post('https://api.openai.com/v1/responses', { authorization: 'Bearer ' + key }, { model, store: false, stream: true, instructions: p.system, input: p.turns.map(t => ({ role: t.role, content: t.text })), ...(/^(gpt-[5-9]|o\d)/.test(model) ? { reasoning: { effort: 'low' } } : {}) }, signal);
-        for await (const o of events(r)) { if (o.type === 'response.output_text.delta') yield o.delta; stopIf(o.type === 'error' || o.type === 'response.failed', o.message || o.response?.error?.message || 'The answer broke off.'); stopIf(o.type === 'response.refusal.done', 'The model declined to answer this.'); }
+        for await (const o of events(r)) { if (o.type === 'response.output_text.delta') yield o.delta; stopIf(o.type === 'error' || o.type === 'response.failed', o.message || o.response?.error?.message || tr('The answer broke off.')); stopIf(o.type === 'response.refusal.done', tr('The model declined to answer this.')); }
       } }
   };
   /* The programs: only there when local/ai.mjs has opened the site */
   const program = (id, name, by) => ({ name, by, local: id, first: [''],
     async *say(p, model, key, signal, req) { const r = await post('/ai/ask', { 'x-ai': '1' }, { way: id, model, req }, signal); for await (const l of lines(r)) { if (!l) continue; const o = JSON.parse(l); stopIf(o.error, o.error); if (o.text) yield o.text; } } });
-  if (LOCAL) Object.assign(WAYS, { 'local-claude': program('claude', 'Claude Code, with your Claude plan', 'Claude Code'), 'local-agy': program('agy', 'Antigravity, with your Google plan', 'Antigravity'), 'local-codex': program('codex', 'Codex, with your ChatGPT plan', 'Codex') });
+  if (LOCAL) Object.assign(WAYS, { 'local-claude': program('claude', tr('Claude Code, with your Claude plan'), 'Claude Code'), 'local-agy': program('agy', tr('Antigravity, with your Google plan'), 'Antigravity'), 'local-codex': program('codex', tr('Codex, with your ChatGPT plan'), 'Codex') });
   let redraw = null, state = {};                                             // what local/ai.mjs says about each program
   const askState = async () => { if (!LOCAL) return; const was = ready(); try { state = Object.fromEntries((await get('/ai/status', { 'x-ai': '1' })).map(s => [s.id, s])); } catch (e) { state = { error: e.message }; } paintOn(); if (redraw && ready() !== was) redraw(); };
+  /* why a program cannot be used, in the words of local/ai.mjs */
+  const why = s => { const m = /^not signed in: run “(.+)” in a terminal$/.exec(s.why || ''); return m ? tr('not signed in: run “{0}” in a terminal', m[1]) : s.why === 'not installed' ? tr('not installed') : s.why; };
   const way = () => Object.hasOwn(WAYS, T.who) ? WAYS[T.who] : null;
   const ready = () => { const w = way(); return !OFF && !!w && (w.local ? !!state[w.local]?.ready : !!keys[T.who]); };
-  const listOf = async id => { const w = WAYS[id]; if (w.local) { await askState(); const s = state[w.local]; stopIf(!s?.ready, s ? `${w.by}: ${s.why}.` : state.error || 'The program does not answer.'); return s.models; } return lists[id] ||= await w.models(keys[id]); };
+  const listOf = async id => { const w = WAYS[id]; if (w.local) { await askState(); const s = state[w.local]; stopIf(!s?.ready, s ? `${w.by}: ${why(s)}.` : state.error || tr('The program does not answer.')); return s.models; } return lists[id] ||= await w.models(keys[id]); };
   const modelOf = id => { const m = T.model[id]; return typeof m === 'string' ? m : WAYS[id].first[0]; };
   const paintOn = () => { document.body.classList.toggle('ai-on', !OFF && !!way()); paintFab(); dispatchEvent(new Event('ai-change')); };
 
@@ -66,8 +68,8 @@ const AI = (() => {
   async function run(req, { auto = false, signal, onText = () => {} } = {}) {
     const u = used(); u.all++; if (auto) u.auto++; keep(); const id = T.who, w = WAYS[id], full = { ...req, lang: T.lang, long: T.long, about: T.about }; let t = '';
     try { for await (const x of w.say(aiPrompt(full), modelOf(id), keys[id], signal, full)) { t += x; onText(t); } }
-    catch (e) { if (e.name === 'AbortError' || !(e instanceof TypeError)) throw e; throw new Error(w.local ? 'The program in the terminal does not answer. Is it still running?' : `No connection to ${w.by}.`); }
-    if (!t.trim()) throw new Error('The answer came back empty.'); return t.trim();
+    catch (e) { if (e.name === 'AbortError' || !(e instanceof TypeError)) throw e; throw new Error(w.local ? tr('The program in the terminal does not answer. Is it still running?') : tr('No connection to {0}.', w.by)); }
+    if (!t.trim()) throw new Error(tr('The answer came back empty.')); return t.trim();
   }
 
   /* ---------- what the AI gets to see ---------- */
@@ -131,7 +133,7 @@ const AI = (() => {
      It is text from outside: everything is escaped first, then a few signs get a meaning. No links, no pictures */
   function show(text) {
     const kept = [], put = h => '\u0001' + (kept.push(h) - 1) + '\u0002', tex = (s, b) => { try { return put(TEX(s.trim(), b)); } catch (e) { return put(`<code>${esc(s)}</code>`); } };
-    const t = text.replace(/[\u0001\u0002]/g, '').replace(/```[\w+-]*\n?([^]*?)(?:```|$)/g, (_, c) => `\n\n${put(`<pre class="code" tabindex="0" aria-label="Code"><span class="in">${codeHTML(c)}</span></pre>`)}\n\n`)
+    const t = text.replace(/[\u0001\u0002]/g, '').replace(/```[\w+-]*\n?([^]*?)(?:```|$)/g, (_, c) => `\n\n${put(`<pre class="code" tabindex="0" aria-label="${esc(tr('Code'))}"><span class="in">${codeHTML(c)}</span></pre>`)}\n\n`)
       .replace(/\$\$([^]+?)\$\$|\\\[([^]+?)\\\]/g, (_, a, b) => tex(a || b, true)).replace(/`([^`\n]+)`/g, (_, c) => put(`<code>${esc(c)}</code>`)).replace(/\\\((.+?)\\\)/g, (_, a) => tex(a))
       .replace(/\$(?=[^\s$])((?:\\\$|[^$\n])*?[^\s$\\]|\\.)\$(?!\d)/g, (_, a) => tex(a));
     const line = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*\*/g, '');
@@ -202,8 +204,8 @@ const AI = (() => {
       if (v === 'off') { if (undo) undo(); undo = null; $$('.ai-mark', log).forEach(x => x.remove()); return; }
       if (v === 'good') { if (start && S.weak[k] < today()) { delete S.weak[k]; save(); } return; }
       if (undo) return; undo = flag(l, sec);
-      const mark = el('div', { class: 'ai-mark small' }, el('p', {}, el('a', { class: 'to', href: `#${l.id}/s-${sec}`, onclick: () => { if (innerWidth <= 640) hide(); } }, `Reread “${plain(secName(l, sec))}”`), S.learn[l.id] ? '. Its questions come back tomorrow.' : '. Its questions come first when this lesson enters the review.'),
-        el('button', { class: 'link-btn', type: 'button', onclick: () => { if (undo) undo(); undo = null; mark.replaceChildren(el('p', { class: 'muted', role: 'status' }, 'Taken back: this judgement changes nothing.')); } }, 'This judgement is wrong'));
+      const mark = el('div', { class: 'ai-mark small' }, el('p', {}, el('a', { class: 'to', href: `#${l.id}/s-${sec}`, onclick: () => { if (innerWidth <= 640) hide(); } }, tr('Reread “{0}”', plain(secName(l, sec)))), S.learn[l.id] ? tr('. Its questions come back tomorrow.') : tr('. Its questions come first when this lesson enters the review.')),
+        el('button', { class: 'link-btn', type: 'button', onclick: () => { if (undo) undo(); undo = null; mark.replaceChildren(el('p', { class: 'muted', role: 'status' }, tr('Taken back: this judgement changes nothing.'))); } }, tr('This judgement is wrong')));
       out.append(mark);
     };
     reply(); return log;
@@ -216,43 +218,43 @@ const AI = (() => {
 
   /* ---------- no AI connected yet ---------- */
   function setup(title, req, go) {
-    frame(title, [el('div', { class: 'ai-log' }, el('p', {}, way() && !way().local ? `The key for ${way().by} was not remembered, so it is gone since the page was closed. Paste it again, and tick “Remember” if you want to keep it.` : 'Connect an AI once, and it explains, asks and answers here. Or copy the text with its context, and paste it into the chat you already use.'), copyBtn(req), el('h3', {}, 'Connect an AI'), connect(go))]);
+    frame(title, [el('div', { class: 'ai-log' }, el('p', {}, way() && !way().local ? tr('The key for {0} was not remembered, so it is gone since the page was closed. Paste it again, and tick “Remember” if you want to keep it.', way().by) : tr('Connect an AI once, and it explains, asks and answers here. Or copy the text with its context, and paste it into the chat you already use.')), copyBtn(req), el('h3', {}, tr('Connect an AI')), connect(go))]);
   }
   /* Choosing who answers. Used in the panel and in the settings. done runs when it works */
   function connect(done) {
     const box = el('div', { class: 'ai-set' }), msg = el('p', { class: 'small msg', role: 'status' }), ids = [...(LOCAL ? [] : [PLAN]), ...Object.keys(WAYS).sort((a, b) => !!WAYS[b].local - !!WAYS[a].local)];
     let id = way() ? T.who : ids.find(i => WAYS[i]?.local && state[WAYS[i].local]?.ready) || (LOCAL || HOME ? ids[0] : ids[1]);
-    const who = () => selectEl('Who answers', ids.map(i => [i, i === PLAN ? 'My Claude, Google or ChatGPT plan' : WAYS[i].name]), id, v => { id = v; msg.textContent = ''; draw(); $('select', box).focus(); });
+    const who = () => selectEl(tr('Who answers'), ids.map(i => [i, i === PLAN ? tr('My Claude, Google or ChatGPT plan') : WAYS[i].name]), id, v => { id = v; msg.textContent = ''; draw(); $('select', box).focus(); });
     const draw = () => {
       if (id === PLAN) return box.replaceChildren(who(), ...planHelp());
-      const w = WAYS[id], key = el('input', { class: 'inp', type: 'password', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'API key', placeholder: keys[id] ? 'A key is in use' : 'Paste your API key' }), stay = el('input', { type: 'checkbox', checked: !!load(KEYS)[id] }), s = w.local && state[w.local];
+      const w = WAYS[id], key = el('input', { class: 'inp', type: 'password', autocomplete: 'off', spellcheck: 'false', 'aria-label': tr('API key'), placeholder: keys[id] ? tr('A key is in use') : tr('Paste your API key') }), stay = el('input', { type: 'checkbox', checked: !!load(KEYS)[id] }), s = w.local && state[w.local];
       const go = async e => {
-        e.preventDefault(); const v = key.value.trim(); msg.textContent = ''; if (!w.local && !v && !keys[id]) { msg.textContent = 'Paste a key first.'; return key.focus(); }
-        const was = keys[id]; if (v) { keys[id] = v; delete lists[id]; } b.disabled = true; b.textContent = 'Checking…';
+        e.preventDefault(); const v = key.value.trim(); msg.textContent = ''; if (!w.local && !v && !keys[id]) { msg.textContent = tr('Paste a key first.'); return key.focus(); }
+        const was = keys[id]; if (v) { keys[id] = v; delete lists[id]; } b.disabled = true; b.textContent = tr('Checking…');
         try { const list = await listOf(id); T.who = id; if (!list.some(m => m[0] === modelOf(id))) T.model[id] = (list.find(m => w.first.includes(m[0])) || list[0] || [''])[0]; else T.model[id] = modelOf(id); if (!w.local) keepKey(id, stay.checked); keep(); paintOn(); done(); }
-        catch (x) { if (v) { if (was) keys[id] = was; else delete keys[id]; } b.disabled = false; b.textContent = 'Connect'; msg.textContent = x instanceof TypeError ? `No connection to ${w.by}.` : x.message; }
+        catch (x) { if (v) { if (was) keys[id] = was; else delete keys[id]; } b.disabled = false; b.textContent = tr('Connect'); msg.textContent = x instanceof TypeError ? tr('No connection to {0}.', w.by) : x.message; }
       };
-      const b = el('button', { class: 'btn sm primary', type: 'submit' }, 'Connect');
+      const b = el('button', { class: 'btn sm primary', type: 'submit' }, tr('Connect'));
       box.replaceChildren(who(),
-        el('div', {}, el('p', { class: 'small', style: 'font-weight:600' }, 'It may ask me questions while I read'), segEl([['off', 'Never'], ['some', 'Now and then'], ['every', 'After each section']], T.ask, often, 'How often the AI asks by itself'), el('p', { class: 'small muted' }, 'Using the AI may involve costs.')),
-        el('form', { onsubmit: go }, ...(w.local ? [el('p', { class: 'small muted' }, state.error ? state.error : !s ? 'Looking for the program…' : s.ready ? `It uses the ${w.by} on this computer, where you are signed in. This site never sees the sign-in.` : `${w.by} is ${s.why}.`)]
-          : [key, el('label', { class: 'chk' }, stay, 'Remember the key in this browser'), el('p', { class: 'small muted' }, `If not, the key is gone when you close or reload the page. If so, every page under ${location.host || 'your local files'} can read it: use a key with a spending limit. It goes only to ${w.by}. `, el('a', { href: w.keysAt, target: '_blank', rel: 'noopener noreferrer' }, 'Get a key'))]), b), msg);
+        el('div', {}, el('p', { class: 'small', style: 'font-weight:600' }, tr('It may ask me questions while I read')), segEl([['off', tr('Never')], ['some', tr('Now and then')], ['every', tr('After each section')]], T.ask, often, tr('How often the AI asks by itself')), el('p', { class: 'small muted' }, tr('Using the AI may involve costs.'))),
+        el('form', { onsubmit: go }, ...(w.local ? [el('p', { class: 'small muted' }, state.error ? state.error : !s ? tr('Looking for the program…') : s.ready ? tr('It uses the {0} on this computer, where you are signed in. This site never sees the sign-in.', w.by) : tr('{0} is {1}.', w.by, why(s)))]
+          : [key, el('label', { class: 'chk' }, stay, tr('Remember the key in this browser')), el('p', { class: 'small muted' }, tr('If not, the key is gone when you close or reload the page. If so, every page under {0} can read it: use a key with a spending limit. It goes only to {1}. ', location.host || tr('your local files'), w.by), el('a', { href: w.keysAt, target: '_blank', rel: 'noopener noreferrer' }, tr('Get a key')))]), b), msg);
     };
     draw(); if (LOCAL && !Object.keys(state).length) askState().then(() => { if (box.isConnected) draw(); }); return box;
   }
   /* A plan needs a program on this computer. A page opened from the disk, or from the web, cannot reach it: say how, instead of offering only keys */
   const HOME = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname), PLAN = 'plan';
-  const planHelp = () => HOME ? [el('p', {}, 'Your plan works when the site is opened in another way:'), el('ol', {}, el('li', {}, 'Close this page and open the folder of the site.'), el('li', {}, 'Double-click ', el('b', {}, 'Open.command'), ' (on Windows ', el('b', {}, 'Open.bat'), '). A small window appears: leave it open.'), el('li', {}, 'In the page that opens, come back here and choose your plan.')),
-      el('p', { class: 'small muted' }, 'You need Node, and Claude Code, Antigravity or Codex, where you are signed in. That page keeps its own progress: move yours with ', link('#progress/data', 'a copy'), '.')]
-    : [el('p', {}, 'A plan does not work in a page on the web, only on the computer that has the folder of this site. Here you can use an API key. Or select a text, choose “Copy it for an AI chat”, and paste it into the app of your plan.')];
+  const planHelp = () => HOME ? [el('p', {}, tr('Your plan works when the site is opened in another way:')), el('ol', {}, el('li', {}, tr('Close this page and open the folder of the site.')), el('li', {}, tr('Double-click '), el('b', {}, 'Open.command'), tr(' (on Windows '), el('b', {}, 'Open.bat'), tr('). A small window appears: leave it open.')), el('li', {}, tr('In the page that opens, come back here and choose your plan.'))),
+      el('p', { class: 'small muted' }, tr('You need Node, and Claude Code, Antigravity or Codex, where you are signed in. That page keeps its own progress: move yours with '), link('#progress/data', tr('a copy')), '.')]
+    : [el('p', {}, tr('A plan does not work in a page on the web, only on the computer that has the folder of this site. Here you can use an API key. Or select a text, choose “Copy it for an AI chat”, and paste it into the app of your plan.'))];
   const keepKey = (id, stay) => { const o = load(KEYS); if (stay) o[id] = keys[id]; else delete o[id]; try { if (Object.keys(o).length) localStorage.setItem(KEYS, JSON.stringify(o)); else localStorage.removeItem(KEYS); } catch (e) {} };
 
   /* ---------- opened from the button ---------- */
   function home() {
     const l = lessonHere(); if (!l) return; const h = secHere() || $('.lesson > h2', main), quiz = h && h.id === 's-check-yourself', id = h && !quiz ? h.id.slice(2) : '', a = about(l, id), name = a.section || a.lesson, w = { l, sec: id };
-    if (!ready()) return setup('Ask AI', { ...a, kind: 'explain', selection: name }, home);
-    const f = field('Your question', 'Your question…', v => talk('Ask AI', { ...a, kind: 'ask', question: v }, w), 'Ask');
-    frame('Ask AI', [el('div', { class: 'ai-log' }, el('p', { class: 'small muted' }, `About “${name}”`), id ? el('div', { class: 'ai-pick' }, el('button', { class: 'btn', type: 'button', onclick: () => probe(l, id) }, 'Ask me a question'), el('button', { class: 'btn', type: 'button', onclick: () => talk('Explain', { ...a, kind: 'explain', selection: `The whole section “${name}”` }, w) }, 'Explain it another way')) : null), f]);
+    if (!ready()) return setup(tr('Ask AI'), { ...a, kind: 'explain', selection: name }, home);
+    const f = field(tr('Your question'), tr('Your question…'), v => talk(tr('Ask AI'), { ...a, kind: 'ask', question: v }, w), tr('Ask'));
+    frame(tr('Ask AI'), [el('div', { class: 'ai-log' }, el('p', { class: 'small muted' }, tr('About “{0}”', name)), id ? el('div', { class: 'ai-pick' }, el('button', { class: 'btn', type: 'button', onclick: () => probe(l, id) }, tr('Ask me a question')), el('button', { class: 'btn', type: 'button', onclick: () => talk(tr('Explain'), { ...a, kind: 'explain', selection: `The whole section “${name}”` }, w) }, tr('Explain it another way'))) : null), f]);
     if (!matchMedia('(pointer:coarse)').matches) f.field.focus({ preventScroll: true });           // on a phone the keyboard would cover half of it
   }
 
@@ -263,16 +265,16 @@ const AI = (() => {
   /* p: { l, sec, q, auto, draft }. Closing it keeps the question, and what was typed, behind the button. Only “Not now” and “Not useful” send it away */
   function showProbe(p, itself = false) {
     const { l, sec, q, auto } = p, gone = () => { held = null; close(); };
-    const skip = () => { gone(); if (!auto) return; if (++T.skips >= 3) { T.skips = 0; T.pause = today(); Remind.message('The AI asks nothing more today', 'You sent three questions away in a row. How often it asks is up to you in ', link('#settings/ai', 'Settings'), '.'); } keep(); };
-    const vote = (k, text) => { const b = el('button', { class: 'link-btn small', type: 'button', onclick: () => { T[k] = [...T[k], q].slice(-4); keep(); if (k === 'bad') { T.skips = 0; gone(); } else b.replaceWith(el('span', { class: 'small muted' }, 'Noted.')); } }, text); return b; };
-    const f = field('Your answer', 'In your own words, from memory…', v => { p.draft = v; held = null; T.skips = 0; keep(); const a = about(l, sec); setTimeout(() => { sent = p; }); talk('Your answer', { ...a, open: openOnes(l, q), kind: 'grade', question: q, answer: v }, { l, sec }); }, 'Check my answer');
+    const skip = () => { gone(); if (!auto) return; if (++T.skips >= 3) { T.skips = 0; T.pause = today(); Remind.message(tr('The AI asks nothing more today'), tr('You sent three questions away in a row. How often it asks is up to you in '), link('#settings/ai', tr('Settings')), '.'); } keep(); };
+    const vote = (k, text) => { const b = el('button', { class: 'link-btn small', type: 'button', onclick: () => { T[k] = [...T[k], q].slice(-4); keep(); if (k === 'bad') { T.skips = 0; gone(); } else b.replaceWith(el('span', { class: 'small muted' }, tr('Noted.'))); } }, text); return b; };
+    const f = field(tr('Your answer'), tr('In your own words, from memory…'), v => { p.draft = v; held = null; T.skips = 0; keep(); const a = about(l, sec); setTimeout(() => { sent = p; }); talk(tr('Your answer'), { ...a, open: openOnes(l, q), kind: 'grade', question: q, answer: v }, { l, sec }); }, tr('Check my answer'));
     p.at ||= location.hash; held = p; f.field.value = p.draft || ''; f.field.addEventListener('input', () => { p.draft = f.field.value; });
-    frame('A question for you', [el('div', { class: 'ai-log', role: 'status' }, el('p', { class: 'small muted' }, `About “${plain(secName(l, sec))}”${l === lessonHere() ? '' : `, in ${plain(l.title)}`}`), el('div', { class: 'ai-ask', html: show(q) })), f, el('div', { class: 'row ai-votes' }, vote('liked', 'More like this'), vote('bad', 'Not useful'), el('button', { class: 'link-btn small', type: 'button', onclick: skip }, 'Not now'))], { quiet: itself });
+    frame(tr('A question for you'), [el('div', { class: 'ai-log', role: 'status' }, el('p', { class: 'small muted' }, l === lessonHere() ? tr('About “{0}”', plain(secName(l, sec))) : tr('About “{0}”, in {1}', plain(secName(l, sec)), plain(l.title))), el('div', { class: 'ai-ask', html: show(q) })), f, el('div', { class: 'row ai-votes' }, vote('liked', tr('More like this')), vote('bad', tr('Not useful')), el('button', { class: 'link-btn small', type: 'button', onclick: skip }, tr('Not now')))], { quiet: itself });
     live = { probe: true, turns: [] }; if (!itself) f.field.focus({ preventScroll: true });
   }
   async function probe(l, sec) {
-    const ctl = new AbortController(); frame('A question for you', [el('div', { class: 'ai-log' }, el('span', { class: 'ai-wait', role: 'status' }, 'Thinking of a question…'))]); const me = live = { ctl, turns: [] };
-    try { const q = await makeProbe(l, sec, { signal: ctl.signal }); if (live === me) { me.ctl = null; showProbe({ l, sec, q, auto: false }); } } catch (e) { if (live === me && e.name !== 'AbortError') $('.ai-log', panel).replaceChildren(el('p', { class: 'ai-err' }, e.message), el('button', { class: 'btn sm', type: 'button', onclick: () => probe(l, sec) }, 'Try again')); }
+    const ctl = new AbortController(); frame(tr('A question for you'), [el('div', { class: 'ai-log' }, el('span', { class: 'ai-wait', role: 'status' }, tr('Thinking of a question…')))]); const me = live = { ctl, turns: [] };
+    try { const q = await makeProbe(l, sec, { signal: ctl.signal }); if (live === me) { me.ctl = null; showProbe({ l, sec, q, auto: false }); } } catch (e) { if (live === me && e.name !== 'AbortError') $('.ai-log', panel).replaceChildren(el('p', { class: 'ai-err' }, e.message), el('button', { class: 'btn sm', type: 'button', onclick: () => probe(l, sec) }, tr('Try again'))); }
   }
   /* Called when a section has been read. True: the AI takes this pause, so no other reminder comes. Both share one clock, S.rem.at.
      It asks about the section just read or, every other time, about one of an earlier lesson that was not understood.
@@ -290,7 +292,7 @@ const AI = (() => {
     makeProbe(l, sec, { auto: true, signal: me.ctl.signal }).then(q => {
       if (probing !== me) return; end(); held = { l, sec, q, auto: true }; Remind.close(); paintFab(); const mine = held, until = Date.now() + 6e4;
       const wait = () => { if (held !== mine || lessonHere() !== here || !wide.matches || Date.now() > until) return; if (busy() || answering()) return setTimeout(wait, 3000); showProbe(mine, true); }; setTimeout(wait, 800);
-    }).catch(e => { end(); if ([401, 403, 429].includes(e.status)) { T.pause = today(); keep(); Remind.message('The AI cannot ask today', e.message + ' ', link('#settings/ai', 'Settings')); } });      // any other failure stays silent: nobody asked for it
+    }).catch(e => { end(); if ([401, 403, 429].includes(e.status)) { T.pause = today(); keep(); Remind.message(tr('The AI cannot ask today'), e.message + ' ', link('#settings/ai', tr('Settings'))); } });      // any other failure stays silent: nobody asked for it
     return true;
   }
   const answering = () => !!document.activeElement?.closest('.qz');
@@ -319,14 +321,14 @@ const AI = (() => {
   }
   let settle = 0; const drop = () => { bar.hidden = true; };
   function offer() {
-    const p = picked(); if (!p || !p.rect.width) return drop(); const w = place(p.node), title = w.req.section || 'Ask AI';
+    const p = picked(); if (!p || !p.rect.width) return drop(); const w = place(p.node), title = w.req.section || tr('Ask AI');
     const act = (text, go) => el('button', { type: 'button', onclick: () => { drop(); go(); } }, text);
     bar.replaceChildren(...(w.shut ? [el('span', { role: 'status' }, tr('Answer first: then the AI can explain it.'))] : [
       act(tr('Explain'), () => talk(tr('Explain'), { ...w.req, kind: 'explain', selection: p.text }, { quote: p.text, l: w.l, sec: w.sec })),
       act(tr('Ask AI'), () => { const req = { ...w.req, selection: p.text }; if (!ready()) return setup(tr('Ask AI'), { ...req, kind: 'explain' }, () => ask(req)); ask(req); })]));
     const ask = req => { const f = field(tr('Your question'), tr('What do you want to know about it?'), v => talk(tr('Ask AI'), { ...req, kind: 'ask', question: v }, { quote: p.text, l: w.l, sec: w.sec }), tr('Ask')); frame(tr('Ask AI'), [el('div', { class: 'ai-log' }, el('blockquote', {}, p.text.length > 260 ? p.text.slice(0, 250) + '…' : p.text)), f]); f.field.focus({ preventScroll: true }); };
     bar.hidden = false; const h = bar.offsetHeight, r = p.rect, below = r.bottom + 10, y = below + h > innerHeight ? Math.max(60, r.top - h - 10) : below;
-    bar.style.left = clamp(r.left + r.width / 2 - bar.offsetWidth / 2, 8, document.documentElement.clientWidth - bar.offsetWidth - 8) + scrollX + 'px'; bar.style.top = y + scrollY + 'px'; bar.setAttribute('aria-label', 'Selected text in ' + title);
+    bar.style.left = clamp(r.left + r.width / 2 - bar.offsetWidth / 2, 8, document.documentElement.clientWidth - bar.offsetWidth - 8) + scrollX + 'px'; bar.style.top = y + scrollY + 'px'; bar.setAttribute('aria-label', tr('Selected text in {0}', title));
   }
   if (!OFF) {
     document.body.append(bar, fab, panel);
@@ -343,15 +345,15 @@ const AI = (() => {
   function settings() {
     if (OFF) return null; const box = el('section', { class: 'section', id: 'ai-settings' }), row = (t, ...d) => el('div', {}, el('dt', {}, t), el('dd', {}, ...d.filter(Boolean)));
     const draw = () => {
-      const on = ready(), w = way(), u = used(), rows = [], most = el('p', { class: 'small muted', role: 'status' }), count = () => { most.textContent = `${cap() ? `At most ${cap()} a day. ` : ''}Today: ${plural(u.auto, 'question')} by itself, ${plural(u.all, 'request')} in all.`; }; count();
+      const on = ready(), w = way(), u = used(), rows = [], most = el('p', { class: 'small muted', role: 'status' }), count = () => { most.textContent = (cap() ? tr('At most {0} a day. ', cap()) : '') + tr('Today: {0} by itself, {1} in all.', plural(u.auto, 'question'), plural(u.all, 'request')); }; count();
       if (on) {
-        const id = T.who, sel = selectEl('Model', [[modelOf(id), modelOf(id) || w.name]], modelOf(id), v => { T.model[id] = v; keep(); }), info = el('p', { class: 'small muted', role: 'status' }, 'Asking which models you can use…');
-        listOf(id).then(list => { const has = list.some(m => m[0] === modelOf(id)); $('select', sel).replaceChildren(...[...(has ? [] : [[modelOf(id), modelOf(id) + ' (not offered any more)']]), ...list].map(([v, t]) => el('option', { value: v }, t === v || !v ? t : t + (w.local ? '' : ` (${v})`)))); sel.setValue(modelOf(id)); info.textContent = `${plural(list.length, 'model')}, as ${w.by} lists them now. Smaller ones are faster.`; }).catch(e => { info.textContent = e instanceof TypeError ? `No connection to ${w.by}.` : e.message; });
-        rows.push(row('Who answers', el('p', {}, el('b', {}, w.name)), el('div', { class: 'row' }, el('button', { class: 'btn sm', type: 'button', onclick: () => { close(); if (!w.local) { delete keys[id]; delete lists[id]; keepKey(id, false); } T.who = ''; keep(); paintOn(); draw(); $('select', box)?.focus({ preventScroll: true }); } }, w.local ? 'Disconnect' : 'Disconnect and forget the key'))), row('Model', sel, info));
-      } else rows.push(row('Who answers', connect(draw)));
-      if (on) rows.push(row('Questions while I read', segEl([['off', 'Never'], ['some', 'Now and then'], ['every', 'After each section']], T.ask, v => { T.pause = 0; T.skips = 0; often(v); count(); }, 'How often the AI asks by itself'), el('p', { class: 'small muted' }, 'When you finish a section, the AI writes a question about it, or about something you missed in an earlier lesson. You answer in your own words, and it judges the answer. It never asks while you type or answer.'), most, el('p', { class: 'small muted' }, 'Using the AI may involve costs.')),
-        row('Answers', segEl([['short', 'Short'], ['long', 'More detailed']], T.long, v => { T.long = v; keep(); }, 'Length of the answers'), el('label', { class: 'fld' }, 'Language of the AI', el('input', { class: 'inp', list: 'ai-langs', maxlength: 40, value: T.lang, placeholder: 'As the lesson', onchange: e => { T.lang = e.target.value.trim(); keep(); } })), el('datalist', { id: 'ai-langs' }, ['English', 'Italiano', 'Español', 'Français', 'Deutsch', 'Português', '中文', '日本語'].map(x => el('option', { value: x })))),
-        row('About me', el('textarea', { class: 'inp', maxlength: 400, 'aria-label': 'What the AI should know about you', placeholder: 'For example: I study engineering, and examples from music help me.', onchange: e => { T.about = e.target.value.trim(); keep(); } }, T.about), el('p', { class: 'small muted' }, 'Sent with each request, to choose examples and depth.')));
+        const id = T.who, sel = selectEl(tr('Model'), [[modelOf(id), modelOf(id) || w.name]], modelOf(id), v => { T.model[id] = v; keep(); }), info = el('p', { class: 'small muted', role: 'status' }, tr('Asking which models you can use…'));
+        listOf(id).then(list => { const has = list.some(m => m[0] === modelOf(id)); $('select', sel).replaceChildren(...[...(has ? [] : [[modelOf(id), modelOf(id) + tr(' (not offered any more)')]]), ...list].map(([v, t]) => el('option', { value: v }, t === v || !v ? t : t + (w.local ? '' : ` (${v})`)))); sel.setValue(modelOf(id)); info.textContent = tr('{0}, as {1} lists them now. Smaller ones are faster.', plural(list.length, 'model'), w.by); }).catch(e => { info.textContent = e instanceof TypeError ? tr('No connection to {0}.', w.by) : e.message; });
+        rows.push(row(tr('Who answers'), el('p', {}, el('b', {}, w.name)), el('div', { class: 'row' }, el('button', { class: 'btn sm', type: 'button', onclick: () => { close(); if (!w.local) { delete keys[id]; delete lists[id]; keepKey(id, false); } T.who = ''; keep(); paintOn(); draw(); $('select', box)?.focus({ preventScroll: true }); } }, w.local ? tr('Disconnect') : tr('Disconnect and forget the key')))), row(tr('Model'), sel, info));
+      } else rows.push(row(tr('Who answers'), connect(draw)));
+      if (on) rows.push(row(tr('Questions while I read'), segEl([['off', tr('Never')], ['some', tr('Now and then')], ['every', tr('After each section')]], T.ask, v => { T.pause = 0; T.skips = 0; often(v); count(); }, tr('How often the AI asks by itself')), el('p', { class: 'small muted' }, tr('When you finish a section, the AI writes a question about it, or about something you missed in an earlier lesson. You answer in your own words, and it judges the answer. It never asks while you type or answer.')), most, el('p', { class: 'small muted' }, tr('Using the AI may involve costs.'))),
+        row(tr('Answers'), segEl([['short', tr('Short')], ['long', tr('More detailed')]], T.long, v => { T.long = v; keep(); }, tr('Length of the answers')), el('label', { class: 'fld' }, tr('Language of the AI'), el('input', { class: 'inp', list: 'ai-langs', maxlength: 40, value: T.lang, placeholder: tr('As the lesson'), onchange: e => { T.lang = e.target.value.trim(); keep(); } })), el('datalist', { id: 'ai-langs' }, ['English', 'Italiano', 'Español', 'Français', 'Deutsch', 'Português', '中文', '日本語'].map(x => el('option', { value: x })))),
+        row(tr('About me'), el('textarea', { class: 'inp', maxlength: 400, 'aria-label': tr('What the AI should know about you'), placeholder: tr('For example: I study engineering, and examples from music help me.'), onchange: e => { T.about = e.target.value.trim(); keep(); } }, T.about), el('p', { class: 'small muted' }, tr('Sent with each request, to choose examples and depth.'))));
       box.replaceChildren(el('h2', { id: 'ai-title' }, tr('AI')), el('p', { class: 'lead' }, tr('It explains what you select, asks you questions, judges your answers and talks through your mistakes. A request contains the section with its open questions, what you select and write, “About me”, what you missed lately in that lesson and the last questions of the AI. It goes only to the service you choose. Without a connection the site works as before.')), el('dl', { class: 'opts2' }, rows));
     };
     redraw = () => { if (box.isConnected) draw(); }; draw(); return box;
