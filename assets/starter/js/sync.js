@@ -166,7 +166,7 @@ const SYNC = (() => {
       el('h2', {}, tr('Sync across devices')),
       el('p', { class: 'lead' }, tr('Optional. Keep your progress in sync between computer and phone using a secret GitHub Gist — one Gist works for all your Stickwell sites. A secret Gist is unlisted, not private: anyone with its URL can read it, and it includes your written answers and notes.')),
       el('dl', { class: 'opts2' },
-        setRow(tr('GitHub token'), tokInp, el('p', { class: 'small muted' }, tr('Create a fine-grained token on GitHub with only Gists (Read & write) permission. Stored only in this browser, never exported with your progress.'))),
+        setRow(tr('GitHub token'), tokInp, el('p', { class: 'small muted' }, tr('Create a fine-grained token on GitHub with only Gists (Read & write) permission. Stored only in this browser (never exported with your progress), but any page under {0} can read it.', location.host || tr('your local files')))),
         setRow(tr('Gist ID'), el('div', { class: 'row' }, idInp, copyBtn), el('p', { class: 'small muted' }, tr('Leave empty on your first device to create a secret Gist automatically, then paste that ID on your other device.'))),
         setRow(tr('Auto-sync'), autoSeg, el('p', { class: 'small muted' }, tr('Syncs quietly after you study and when you return to this tab.'))),
         setRow(tr('Action'), el('div', { class: 'row' }, syncBtn, discBtn), status)

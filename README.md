@@ -57,8 +57,10 @@ Before building a new site, Stickwell asks a few brief questions and proposes th
 
 1. **Plan** — reads your sources, defines checkable goals, and proposes the learning path.
 2. **Write one lesson** — opens primary sources for every factual claim and recomputes numbers by script.
-3. **Verify** — runs content, contrast, and browser checks (desktop + mobile, light + dark), plus a blind test by a fresh agent where supported.
+3. **Verify** — runs content, contrast, and browser checks (desktop + mobile, light + dark), plus independent review by fresh subagents where supported.
 4. **Repeat & hand over** — builds remaining lessons one at a time and tells you clearly what was verified and what still needs review.
+
+For multi-lesson courses, Stickwell offers three verification levels in the brief so you can balance quality against time and token cost: **Fast** (automated checks per lesson + one final subagent review), **Balanced** *(default for 4+ lessons: fresh review on lesson 1, then in groups of 3–4)*, and **Thorough** *(default for 1–3 lessons or exams: full independent review after every lesson)*.
 
 Research and citations behind the design live in [learning-science.md](docs/learning-science.md).
 
@@ -76,6 +78,7 @@ Research and citations behind the design live in [learning-science.md](docs/lear
 - Lessons are AI-authored, so errors can still slip through — every lesson lists its sources and every question includes a report link.
 - Non-JavaScript coding exercises run locally with your user permissions (unsandboxed): only open untrusted sites via `index.html`, never `Open.command` / `Open.bat`.
 - A connected AI tutor may incur API costs and receives the section you are reading (see [ai.md](references/ai.md)).
+- A GitHub Gist sync token (if you enable sync) is stored in `localStorage` and can be read by any other page hosted on the same origin (for example other repos under `user.github.io`): use a fine-grained token scoped only to Gists.
 
 ## Inside the repo
 

@@ -693,7 +693,7 @@ const UI_STRINGS = {
   "Not synced yet.": "Not synced yet.",
   "Sync across devices": "Sync across devices",
   "Optional. Keep your progress in sync between computer and phone using a secret GitHub Gist — one Gist works for all your Stickwell sites. A secret Gist is unlisted, not private: anyone with its URL can read it, and it includes your written answers and notes.": "Optional. Keep your progress in sync between computer and phone using a secret GitHub Gist — one Gist works for all your Stickwell sites. A secret Gist is unlisted, not private: anyone with its URL can read it, and it includes your written answers and notes.",
-  "Create a fine-grained token on GitHub with only Gists (Read & write) permission. Stored only in this browser, never exported with your progress.": "Create a fine-grained token on GitHub with only Gists (Read & write) permission. Stored only in this browser, never exported with your progress.",
+  "Create a fine-grained token on GitHub with only Gists (Read & write) permission. Stored only in this browser (never exported with your progress), but any page under {0} can read it.": "Create a fine-grained token on GitHub with only Gists (Read & write) permission. Stored only in this browser (never exported with your progress), but any page under {0} can read it.",
   "Leave empty on your first device to create a secret Gist automatically, then paste that ID on your other device.": "Leave empty on your first device to create a secret Gist automatically, then paste that ID on your other device.",
   "Auto-sync": "Auto-sync",
   "Syncs quietly after you study and when you return to this tab.": "Syncs quietly after you study and when you return to this tab.",
