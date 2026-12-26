@@ -66,7 +66,7 @@ In the review and on its own page the simulation opens without its `task` and wi
 
 ## 5. A simulation
 
-- **It shows the thing the lesson asks about**, the pay, the date, the sound, and not a stand-in. It carries the running case of the lesson, with its names and numbers: in a lesson on Bitcoin, Alice’s two payments race through the network, not two blocks called D and D′.
+- **It shows the thing the lesson asks about**, the pay, the date, the sound, and not a stand-in. It carries the running case of the lesson, with its names and numbers: in a lesson on queues, Mia's order waits behind the three before it, not a box called item 4.
 - **It opens quietly**, in a simple, typical state, with nothing moving. One that opened with its most impressive view left students staring [62].
 - **Few controls**, one to three, and every one changes the drawing, not only a number. Their names have one to three words, no abbreviations, and the unit: longer ones are skipped [62]. They stand right beside the drawing, never over it, and it follows while they move.
 - **The range is chosen.** Learners tend to try the ends [64]: something true and telling happens there. The turn lies between them, so that both sides of the claim can be reached. Where the model stops being valid, the range stops.
