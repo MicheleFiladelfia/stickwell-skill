@@ -13,7 +13,7 @@ Write four lines in the plan before you touch the file:
 3. **One face for the headlines** that belongs there.
 4. **The one memorable thing.** In the starter it is the line of the path: lessons are stops, they fill when they are done, and the same line runs beside each lesson and through each worked example. Keep it, or replace it with something from the subject. One is enough.
 
-The starter comes in a Cartographic Teal-Slate palette (`--hue: 205`, `--tint: .45`, `--r: 4px`, old-style serif headings) that works out of the box, but every course should still pick a look that fits its own subject. Ask: would I have chosen the same for any other subject? If yes, choose again.
+The starter's own look (`--hue: 205`, `--tint: .45`, `--r: 4px`, an old-style serif) works, but every course gets a look that fits its subject. Would you have chosen the same for any other subject? Then choose again.
 
 | Variable | What it does |
 |---|---|

@@ -16,6 +16,9 @@ Contents: 1. Choose the form · 2. Plan it in seven lines · 3. Its place in the
 | how a result depends on conditions | a simulation: the learner changes a condition (`SLIDERS`, or your own `mount`) |
 | how something develops under different conditions: a queue, an epidemic, a swing | set the conditions, then run it, with pause, steps and “Start again” |
 | which rule applies to these facts | switches for the facts (`segEl`), a drawing such as a timeline, and the outcome with the rule that decided |
+| a development in time or space, a history | a map or a timeline that plays |
+| why something happened | take one cause away: which links still hold? Marked as a model |
+| chance, a sample | many draws, and the share that settles (section 5) |
 | what is heard | the same sound with one element changed, side by side (`SOUND`, or `tones` in a `mount`), and a drawing that marks this element |
 | what to do in a situation that answers back | a simulation of the situation: they decide, it reacts |
 
@@ -38,7 +41,7 @@ Write them into the plan, under the lesson, before the text around it and before
 If the learner is to **find the idea** in it, it stands before the rule:
 
 1. **The basis**, two or three facts. Without it a prediction is a guess.
-2. **The prediction**, in one place. An `ASK` above it shows the right answer as soon as the learner has chosen: let it ask *what* happens, and let the simulation show *why*, or where it turns. If seeing the outcome is the point, no `ASK`: the learner chooses inside the `mount`, is not told whether it is right, and finds the choice still standing beside the result. Show this only when the lesson asks for it (`LAB('id', { task, predict: true })`, and `if (opts.predict)` in `mount`). The `ASK` asks the very thing the task asks them to predict. A prediction asked again and again (“each time”, “at each step”) needs `predict: true`: one `ASK` collects one answer. `check_content.mjs` warns when a task asks for a prediction and neither is there, but it cannot see whether the `ASK` asks the same thing.
+2. **The prediction**, in one place. An `ASK` above it shows the right answer as soon as the learner has chosen: let it ask *what* happens, and let the simulation show *why*, or where it turns. If seeing the outcome is the point, no `ASK`: the learner chooses inside the `mount`, is not told whether it is right, and finds the choice still standing beside the result. Show this only when the lesson asks for it (`LAB('id', { task, predict: true })`, and `if (opts.predict)` in `mount`). The `ASK` asks the very thing the task asks them to predict. A prediction asked again and again (“each time”, “at each step”) needs `predict: true`: one `ASK` collects one answer.
 3. **Watching or trying**, with one task that has an end.
 4. **The explanation**. First one line that asks the learner what differed from their prediction, and why. Then yours: what happened, why, and why the wrong expectation fails.
 5. **The question afterwards** (`YOU`, or the quiz), answered without the simulation. Weeks later the simulation returns with another task (`challenges`).
@@ -63,18 +66,19 @@ In the review and on its own page the simulation opens without its `task` and wi
 
 ## 5. A simulation
 
-- **It shows the thing the lesson asks about**, the pay, the date, the sound, and not a stand-in.
+- **It shows the thing the lesson asks about**, the pay, the date, the sound, and not a stand-in. It carries the running case of the lesson, with its names and numbers: in a lesson on Bitcoin, Alice’s two payments race through the network, not two blocks called D and D′.
 - **It opens quietly**, in a simple, typical state, with nothing moving. One that opened with its most impressive view left students staring [62].
 - **Few controls**, one to three, and every one changes the drawing, not only a number. Their names have one to three words, no abbreviations, and the unit: longer ones are skipped [62]. They stand right beside the drawing, never over it, and it follows while they move.
 - **The range is chosen.** Learners tend to try the ends [64]: something true and telling happens there. The turn lies between them, so that both sides of the claim can be reached. Where the model stops being valid, the range stops.
 - **Compare, not only change.** Keep in grey the first state, or one that the learner fixes with a button, or show two cases side by side. `SLIDERS` with `plot` keeps the curve of the first state.
 - **Two views of one thing are tied together.** If a drawing stands beside a curve or a formula, the same quantity has the same colour and name in both, the point on the curve moves with the drawing, and both are in sight at once.
 - **One thing at a time.** Beginners easily change several things at once and cannot tell what did it [26]. The task says what stays fixed, or the other controls come only after it.
-- **The task has a prediction, one instruction and an end:** “Which support gives way first? Decide, then raise only the load until one does.” Guided exploring teaches more than unguided [65], but students who read directions did only what these said [62]: so one instruction, not a list of clicks, and afterwards the controls are free. Never “play with the controls”. It is not solved as it opens, and it can be solved. A task that only says “predict” asks nothing: the learner commits, with an `ASK` that has options just above it and asks the same thing, or a choice inside the `mount` (`predict: true`), before the result shows. Nothing above the simulation states the result that its task asks them to predict: the reveal comes after it.
+- **The task has a prediction, one instruction and an end:** “Which support gives way first? Decide, then raise only the load until one does.” Guided exploring teaches more than unguided [65], but students who read directions did only what these said [62]: so one instruction, not a list of clicks, and afterwards the controls are free. Never “play with the controls”. It is not solved as it opens, and it can be solved. A task that only says “predict” asks nothing: an `ASK` or `predict: true` collects the prediction before the result shows (section 3). Nothing above the simulation states the result that its task asks them to predict: the reveal comes after it.
 - **The sentence below says what this state means**, worked out from its numbers and not from the position of the slider. It knows three or four different situations, and does not solve the task before the learner gets there.
 - **Chance needs many draws**: one, then a hundred, and the earlier ones stay visible.
 - **A decision has a price.** Where the situation answers back, a wrong choice leads to what it would really lead to, and the page names the choice and the rule that led there. Then they can go back to that point.
 - **A drawing of your own** often teaches better than `STEPS` and `SLIDERS`. `STEPS` with `flow` only lights up boxes with words: right for a chain of steps, wrong for whatever has a shape. `SLIDERS` has numbers and one curve: switches, named states, “Start again” or a control inside the drawing need a `mount`. One good engine with several presets beats three shallow ones.
+- **A protocol, an algorithm, a machine with states.** Draw the parts and what travels between them: the nodes and the messages in flight, the queue and its items. Let the learner send, deliver, drop or crash one, and watch what follows. A table of states is the record beside the drawing, not the simulation.
 
 ## 6. Worth watching
 
@@ -87,7 +91,7 @@ A thin line that changes when a slider moves is correct and forgettable. **When 
 - **The cause can be seen.** On the moving thing, the force, flow or rate that drives it, as an arrow or a gauge that changes while it moves.
 - **Nothing decorative that reads as part of the model.** Stars behind a planet are a background. A rotation, a wobble or a spark that the model does not compute is a wrong fact.
 
-`canvas` with `requestAnimationFrame` carries trails and many particles; stop it with `onLeave`. Give it `role="img"` and say the outcome in words beside it. With less motion wanted, the run shows its whole path at once. The quiet opening of section 5 stays: before the button is pressed, nothing moves and nothing tells the outcome.
+`canvas` with `requestAnimationFrame` carries trails and many particles; stop it with `onLeave`: the checker warns about a timer that still runs after the page is left. Give it `role="img"` and say the outcome in words beside it. With less motion wanted, the run shows its whole path at once. The quiet opening of section 5 stays: before the button is pressed, nothing moves and nothing tells the outcome.
 
 A complete one, short enough to read before you write your own: [example-event-lab.js](example-event-lab.js), a car that brakes before a box, with a “Drive” button.
 

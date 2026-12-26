@@ -67,3 +67,20 @@ export function groupGaps(gaps, all, tell = []) {
   }
   return tell;
 }
+
+/* The counts that the table of the checks gives for check_content (“0 err / 0 warn”, “0 errors, 0 open warnings”, “no warnings”), against this run.
+   out: what check_content printed. A warning belongs to a lesson by its id at the start, or by its simulation. The warnings that say a reader or a source is
+   missing count when the cell says so, “0 / 1 (missing second reader)”, and may be left out otherwise: “0 open warnings” fits one such warning. Accepted ones never count */
+const READER = /nobody but the author has checked the facts|nobody has opened its source|nobody has tried to break it|could not be reached from Node/;
+export function planCounts(text, LESSONS, LABS, out) {
+  const { done } = parse(text), k = done ? col(done, /check.?content/i) : -1; if (k < 0) return [];
+  const lessonOf = label => { const id = label.split(/[,:]/)[0].trim(), sim = id.match(/^simulation (\S+)$/); return sim ? LABS[sim[1]]?.lesson : id; };
+  const tally = new Map(LESSONS.map(l => [l.id, { e: 0, w: 0, r: 0 }]));
+  for (const m of out.matchAll(/^(ERROR|WARNING) +(.*)$/gm)) { const t = tally.get(lessonOf(m[2])); if (!t) continue; if (m[1] === 'ERROR') t.e++; else if (READER.test(m[2])) t.r++; else t.w++; }
+  return LESSONS.flatMap(l => {
+    const r = row(done, l, LESSONS), cell = r?.[k] || '', bare = cell.replace(/\([^)]*\)/g, ' ').toLowerCase(), t = tally.get(l.id), n = s => s === 'no' ? 0 : +s;
+    const pair = bare.match(/^\s*(\d+)\s*\/\s*(\d+)\b/), e = pair ? n(pair[1]) : (bare.match(/\b(\d+|no) (?:open )?err(?:or)?s?\b/) || [])[1], w = pair ? n(pair[2]) : (bare.match(/\b(\d+|no) (?:open |content )?warn(?:ing)?s?\b/) || [])[1];
+    const said = [e == null ? null : n(e) === t.e, w == null ? null : n(w) === t.w + t.r || !/\b(reader|reviewer|second|fact)/i.test(cell) && n(w) === t.w]; if (!said.includes(false)) return [];
+    return [`${name(l, LESSONS)}: the plan says ${quote(cell)} for check_content, and this run reports ${t.e} ${t.e === 1 ? 'error' : 'errors'} and ${t.w + t.r} ${t.w + t.r === 1 ? 'warning' : 'warnings'}${t.r ? ` (${t.r} for a missing reader or source)` : ''}. Copy the counts of the last run into the plan`];
+  });
+}

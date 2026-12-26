@@ -13,7 +13,7 @@
 - **Test before the path:** no, or its date. Known: … Shaky: … New: … Left out because of it: …
 - **Exam (if there is one):** date, minutes, points, kinds of task, what is allowed, what the teacher said counts or does not
 - **Real applications:** no (default), or yes, the user asked
-- **Verification level:** Thorough (default for 1–3 lessons / exams) | Balanced (default for 4+ lessons) | Fast (automated checks per lesson + 1 final subagent review)
+- **Verification level:** Thorough (default for 1 to 3 lessons, or an exam) | Balanced (default for 4 or more) | Fast (one fresh review at the end) | Author only (no fresh agent here: check.md, section 2)
 - **Coding exercises (if applicable):** no, or yes (<language>, desktop-only small snippets)
 - **Decided by the user:** …  **Assumed by me:** …
 - **Path approved by the user:** date, and what they changed. Nothing is built before this
@@ -78,21 +78,20 @@ Worked once from beginning to end in: …
 
 ## 6. Verification matrix
 
-| Lesson | check_content (err/warn) | cold read | blind_test | second fact-check | pictures looked at | browser_check |
+| Lesson | check_content (err/warn of the last run) | cold read | blind_test | second fact-check | pictures looked at | browser_check |
 |---|---|---|---|---|---|---|
 | 1. | | | | | | |
 
 A check that could not be run: `not run: <reason>`. A cell counts as open only when it is empty or starts with a word such as pending, to do, waiting or not yet.
 
-## 7. Session handoff & anti-repetition ledger (for multi-session courses)
+## 7. Before the next session
 
-Update §4 (any new symbols, units, or `--tN` colors) and this section after every 2–3 lessons before pausing, and read it first when resuming so later lessons **link** to earlier ones (`{lesson:sec|...}`) instead of re-teaching or repeating examples.
+Update it, and section 4, every 2 or 3 lessons. Read it first when you resume, so that later lessons link to earlier ones (`{lesson:sec|…}`) instead of teaching them again.
 
-- **Next lesson to write:** `<id>` — must open by answering `<previous lesson>`'s `leads` question: “…”
-- **Concepts & formulas already taught (record `{lesson:sec}` target — link, do not re-teach):** …
-- **Running examples & numbers already used (do not reuse in new quizzes):** …
-- **Real applications (`REAL`) already cited:** …
-- **Glossary terms already defined:** (see `js/content/shared.js`)
+- **Next lesson:** `<id>`. It opens by answering the `leads` of `<previous lesson>`: “…”
+- **Taught already, link there:** idea or formula → `{lesson:sec}`
+- **Examples and numbers used already** (not again in new quizzes): …
+- **Real applications cited already:** …
 
 ## 8. Log
 

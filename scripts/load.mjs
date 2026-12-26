@@ -56,12 +56,14 @@ export function load(root, err = () => {}) {
   return { html, files, ctx, reseed, D: vm.runInContext(`({ ${NAMES} })`, ctx) };
 }
 
-/* Runs a simulation without a browser: opens it, moves every control to its ends, presses every button. Returns what went wrong.
+/* Runs a simulation without a browser: opens it, moves every control to its ends, presses every button, then drives it: about 60 presses and moves,
+   each button three times in a row, on a clock of its own that fires timers and frames up to 10 seconds after each. Returns what went wrong.
    With null in the place of the id it runs the preview of the home page, whose only control is the moment.
    The page is imitated. What it does not know answers with something harmless, so that only errors of the simulation remain. */
+let timers = 0;      // the ids of timers, one count for every simulation: a cleanup of an earlier one stops nothing of this one
 export function runLab({ ctx }, id, tell) {
   const any = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'length' ? 0 : any, set: () => true, apply: () => any, construct: () => any });
-  const made = [], bad = new Set(), warns = new Set(), strip = s => String(s).replace(/<[^>]*>/g, ' ');
+  const made = [], bad = new Set(), warns = new Set(), strip = s => String(s).replace(/<[^>]*>/g, ' '); let left = false, slow = '';
   /* the selectors that simulations use: tag, .class, #id, [attribute], with spaces and >. Text set with innerHTML has no nodes here */
   const fits = (n, c) => { const m = c.match(/^([\w-]+|\*)?((?:[.#][\w-]+|\[[^\]]+\])*)$/); if (!m || m[1] && m[1] !== '*' && n.tagName !== m[1].toUpperCase()) return false; return (m[2].match(/[.#][\w-]+|\[[^\]]+\]/g) || []).every(p => p[0] === '.' ? classesOf(n).split(/\s+/).includes(p.slice(1)) : p[0] === '#' ? n.at.id === p.slice(1) : (([, k, v]) => k in n.at && (v == null || n.at[k] === v))(p.match(/^\[([\w-]+)(?:=["']?([^"'\]]*)["']?)?\]$/) || [0, '', ''])); };
   const real = n => (n.kids || []).filter(k => k && k.kids), below = n => real(n).flatMap(k => [k, ...below(k)]);
@@ -69,13 +71,16 @@ export function runLab({ ctx }, id, tell) {
   const node = tag => {
     const at = {}, on = {}, kids = [], cls = new Set(), canvasLog = [];
     const base = {
-      tagName: String(tag).toUpperCase(), style: new Proxy({}, { get: (o, k) => o[k] ?? (() => {}), set: (o, k, v) => { o[k] = v; return true; } }), dataset: {}, isConnected: true, clientWidth: 600, offsetWidth: 600, clientHeight: 300, offsetHeight: 300, on, at, kids, _canvasLog: canvasLog,
+      tagName: String(tag).toUpperCase(), parentNode: null, parentElement: null, style: new Proxy({}, { get: (o, k) => o[k] ?? (() => {}), set: (o, k, v) => { o[k] = v; return true; } }), dataset: {}, get isConnected() { return !left; }, clientWidth: 600, offsetWidth: 600, clientHeight: 300, offsetHeight: 300, on, at, kids, _canvasLog: canvasLog,
       classList: { add: (...c) => c.forEach(x => cls.add(x)), remove: (...c) => c.forEach(x => cls.delete(x)), toggle: (c, f = !cls.has(c)) => (f ? cls.add(c) : cls.delete(c), f), contains: c => cls.has(c), toString: () => [...cls].join(' ') },
       setAttribute(k, v) { at[k] = String(v); if (k === 'value') this.value = String(v); if (k.startsWith('data-')) this.dataset[k.slice(5).replace(/-(.)/g, (_, c) => c.toUpperCase())] = String(v); if (k === 'selected' && this.parentNode) this.parentNode.value = at.value; }, getAttribute: k => at[k] ?? null, hasAttribute: k => k in at, removeAttribute: k => { delete at[k]; },
       addEventListener: (t, f) => { (on[t] ??= []).push(f); }, removeEventListener: (t, f) => { on[t] = (on[t] || []).filter(x => x !== f); }, dispatchEvent(e) { (on[e.type] || []).forEach(f => f.call(this, e)); return true; }, click() { this.dispatchEvent({ type: 'click', target: this, currentTarget: this, preventDefault() {}, stopPropagation() {} }); }, focus() {},
-      append(...x) { x.flat().forEach(c => { kids.push(c); if (c && c.kids) { c.parentNode = c.parentElement = this; if (c.tagName === 'OPTION' && (this.value == null || 'selected' in c.at)) this.value = c.at.value ?? c.textContent; } }); }, appendChild(c) { this.append(c); return c; }, prepend(...x) { kids.unshift(...x); }, replaceChildren(...x) { kids.length = 0; this.append(...x); }, remove() {},
+      append(...x) { x.flat().forEach(c => { if (c && c.kids) c.remove(); kids.push(c); if (c && c.kids) { c.parentNode = c.parentElement = this; if (c.tagName === 'OPTION' && (this.value == null || 'selected' in c.at)) this.value = c.at.value ?? c.textContent; } }); }, appendChild(c) { this.append(c); return c; },
+      prepend(...x) { this.insertBefore(x, kids[0]); }, insertBefore(c, ref) { const list = [c].flat(); list.forEach(n => n && n.kids && n.remove()); const i = kids.indexOf(ref); kids.splice(i < 0 ? kids.length : i, 0, ...list); list.forEach(n => { if (n && n.kids) n.parentNode = n.parentElement = this; }); return c; },
+      replaceChildren(...x) { kids.forEach(k => { if (k && k.kids) k.parentNode = k.parentElement = null; }); kids.length = 0; this.append(...x); }, remove() { const up = this.parentNode, k = up?.kids, i = k ? k.indexOf(this) : -1; if (i >= 0) k.splice(i, 1); this.parentNode = this.parentElement = null; },
+      removeChild(c) { if (c && c.kids) c.remove(); return c; }, replaceWith(...x) { const up = this.parentNode; if (up) { up.insertBefore(x.flat(), this); this.remove(); } }, before(...x) { this.parentNode?.insertBefore(x.flat(), this); }, after(...x) { const up = this.parentNode; if (up) up.insertBefore(x.flat(), up.kids[up.kids.indexOf(this) + 1]); },
       getBoundingClientRect: () => ({ x: 0, y: 0, left: 0, top: 0, right: 600, bottom: 300, width: 600, height: 300 }), querySelectorAll(s) { return find(this, s); }, querySelector(s) { return find(this, s)[0] ?? any; }, closest: () => null, matches: () => false, contains: () => false,
-      get children() { return kids.filter(k => k && k.kids); }, get childNodes() { return kids; }, get firstChild() { return kids[0] ?? null; }, get textContent() { return kids.map(k => k && k.kids ? k.textContent : strip(k)).join(' '); }, set textContent(v) { kids.length = 0; kids.push(String(v)); }, get innerHTML() { return kids.join(''); }, set innerHTML(v) { kids.length = 0; kids.push(String(v)); }
+      get children() { return kids.filter(k => k && k.kids); }, get childNodes() { return kids; }, get firstChild() { return kids[0] ?? null; }, get lastChild() { return kids.at(-1) ?? null; }, get firstElementChild() { return kids.find(k => k && k.kids) ?? null; }, get lastElementChild() { return kids.findLast(k => k && k.kids) ?? null; }, get nextSibling() { const k = this.parentNode?.kids; return k ? k[k.indexOf(this) + 1] ?? null : null; }, get previousSibling() { const k = this.parentNode?.kids; return k ? k[k.indexOf(this) - 1] ?? null : null; }, get textContent() { return kids.map(k => k && k.kids ? k.textContent : strip(k)).join(' '); }, set textContent(v) { kids.length = 0; kids.push(String(v)); }, get innerHTML() { return kids.join(''); }, set innerHTML(v) { kids.length = 0; kids.push(String(v)); }
     };
     if (base.tagName === 'CANVAS') {
       const ctx2d = new Proxy({}, {
@@ -109,7 +114,7 @@ export function runLab({ ctx }, id, tell) {
   let controls = 0, pictures = false;
   const state = () => { controls++; pictures ||= drawn(host); return [snap(host), snap(host, true), drawn(host), sound.join(';')]; };
   const doc = ctx.document, was = {}, put = (o, k, v) => { was[k] = [o, o[k]]; o[k] = v; };
-  put(doc, 'createElement', node); put(doc, 'createElementNS', (_, t) => node(t)); put(doc, 'createTextNode', t => t); put(doc, 'body', node('body'));
+  put(doc, 'createElement', node); put(doc, 'createElementNS', (_, t) => node(t)); put(doc, 'createTextNode', t => t); put(doc, 'body', node('body')); put(doc, 'activeElement', doc.body);
   if (!('window' in ctx)) put(ctx, 'window', ctx);
   /* the sounds: what is played, as the numbers and names that reach the audio, since the last change of a control */
   const sound = [], ear = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'length' ? 0 : ear, set: (_, k, v) => { if (typeof v === 'number' || typeof v === 'string') sound.push(`${String(k)}=${v}`); return true; }, apply: (_, __, a) => { sound.push(a.filter(x => typeof x === 'number' || typeof x === 'string').join(',')); return ear; }, construct: (_, a) => { sound.push('new ' + a.filter(x => typeof x === 'string').join(',')); return ear; } });
@@ -119,11 +124,20 @@ export function runLab({ ctx }, id, tell) {
     if (k === 'ResizeObserver') put(ctx, k, class { constructor(cb) { this.cb = cb; } observe(t) { try { this.cb([{ target: t, contentRect: { width: t.clientWidth || 600, height: t.clientHeight || 300 } }], this); } catch (e) {} } unobserve() {} disconnect() {} });
     else put(ctx, k, class { observe() {} unobserve() {} disconnect() {} });
   }
-  let frames = []; put(ctx, 'requestAnimationFrame', f => frames.push(f)); put(ctx, 'cancelAnimationFrame', () => {}); put(ctx, 'performance', { now: () => 0 }); put(ctx, 'getComputedStyle', () => any); put(ctx, 'innerWidth', 1280); put(ctx, 'innerHeight', 800); put(ctx, 'devicePixelRatio', 1);
-  put(ctx, 'setTimeout', () => 0); put(ctx, 'setInterval', () => 0); put(ctx, 'clearInterval', () => {}); put(ctx, 'Event', class { constructor(type) { this.type = type; } });
-  const host = node('div'), run = (what, f) => { sound.length = 0; try { f(); const now = frames; frames = []; now.forEach(g => g(0)); const m = host.textContent.match(/.{0,20}\b(NaN|undefined|Infinity)\b.{0,20}/); if (m) bad.add(`shows “${m[0].trim()}” ${what}`); } catch (e) { bad.add(`breaks ${what}: ${e.name}: ${e.message}`); } };
+  /* a clock of its own: timers and frames wait in a queue, and time passes only as far as the check lets it. tick(ms) fires what falls due, in order */
+  const clock = { t: 0, q: [] }, later = (f, ms, every, raf, args) => { const id = ++timers, d = Math.max(0, +ms || 0); if (typeof f === 'function') clock.q.push({ id, at: clock.t + (every ? Math.max(4, d) : d), every: every && Math.max(4, d), raf, f, args }); return id; }, drop = id => { clock.q = clock.q.filter(x => x.id !== id); };
+  const tick = (ms, each) => { const end = clock.t + ms; for (let k = 0; k < 4000; k++) { let x = null; for (const y of clock.q) if (y.at <= end && (!x || y.at < x.at)) x = y; if (!x) break; clock.t = x.at; if (x.every) x.at += x.every; else drop(x.id); x.raf ? x.f(clock.t) : x.f(...x.args); if (each) each(); } clock.t = Math.max(clock.t, end); };
+  put(ctx, 'requestAnimationFrame', f => later(f, 16, false, true)); put(ctx, 'cancelAnimationFrame', drop); put(ctx, 'setTimeout', (f, ms, ...a) => later(f, ms, false, false, a)); put(ctx, 'setInterval', (f, ms, ...a) => later(f, ms, true, false, a)); put(ctx, 'clearTimeout', drop); put(ctx, 'clearInterval', drop);
+  try { ctx.runCleanups?.(); } catch (e) {}      // what earlier simulations left to stop
+  const Dt = vm.runInContext('Date', ctx), start = Dt.now(); put(ctx, 'performance', { now: () => clock.t }); put(Dt, 'now', () => start + clock.t); put(ctx, 'getComputedStyle', () => any); put(ctx, 'innerWidth', 1280); put(ctx, 'innerHeight', 800); put(ctx, 'devicePixelRatio', 1); put(ctx, 'Event', class { constructor(type) { this.type = type; } });
+  /* what: “after “Fire””, said of a state. ms: how long the clock runs after it, a frame by default. A fault that comes later says when: “4 s after “Fire”” */
+  const host = node('div'), lost = () => host.textContent.match(/.{0,20}\b(NaN|undefined|Infinity)\b.{0,20}/), run = (what, f, ms = 16) => { sound.length = 0; const from = clock.t, when = () => clock.t - from >= 50 ? `${+((clock.t - from) / 1000).toFixed(1)} s ${what.replace(/^when it opens$/, 'after it opens')}` : what; let sec = from;
+    ctx.__act = () => { f(); tick(ms, () => { if (clock.t - sec < 1000) return; sec = clock.t; const m = lost(); if (m) throw Object.assign(new Error(), { shown: m }); }); };
+    try { vm.runInContext('__act()', ctx, { timeout: 1e4 }); const m = lost(); if (m) bad.add(`shows “${m[0].trim()}” ${when()}`); } catch (e) { if (e.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT') { slow = when(); clock.q = []; } else bad.add(e.shown ? `shows “${e.shown[0].trim()}” ${when()}` : `breaks ${when()}: ${e.name}: ${e.message}`); } finally { delete ctx.__act; } };
+  /* the name of a button, as the learner reads it, and how often it has been pressed */
+  const name = e => String(e.textContent || e.at['aria-label'] || 'a button').replace(/\s+/g, ' ').trim().slice(0, 30), live = () => made.filter(e => onPage(host, e)), btn = e => e.tagName === 'BUTTON' && !!e.on.click && e.disabled !== true && !('disabled' in e.at), times = {};
   const send = (e, type) => e.dispatchEvent({ type, target: e, currentTarget: e, preventDefault() {}, stopPropagation() {} });
-  run('when it opens', () => ctx.LAB_TO_RUN(id, host));
+  run('when it opens', () => ctx.LAB_TO_RUN(id, host), id === null ? 16 : 1e4);
   /* a control that another one has replaced is no longer on the page */
   const onPage = (n, e) => n === e || !!n?.kids?.some(k => onPage(k, e));
   if (!bad.size) for (const e of [...made]) {
@@ -131,7 +145,7 @@ export function runLab({ ctx }, id, tell) {
     const label = e.at['aria-label'] || 'a control';
     if (e.at.type === 'range') {
       const old = e.value, states = [];
-      for (const v of [...new Set([e.at.min, e.at.max, old].filter(v => v != null).map(String))]) { run(`with “${label}” at ${v}`, () => { e.value = v; send(e, 'input'); send(e, 'change'); }); states.push(state()); }
+      for (const v of [...new Set([e.at.min, e.at.max, old].filter(v => v != null).map(String))]) { run(`with “${label}” at ${v}`, () => { e.value = v; send(e, 'input'); send(e, 'change'); }); states.push(state()); if (v === e.at.min) e.low = e.at['aria-valuetext']; if (v === e.at.max) e.high = e.at['aria-valuetext']; }
       if (states.length > 1) judge(label, states, 'range');
       run(`with “${label}” at ${old}`, () => { e.value = old; send(e, 'input'); send(e, 'change'); });
     } else if (e.tagName === 'SELECT') {
@@ -141,20 +155,37 @@ export function runLab({ ctx }, id, tell) {
       if (old != null) run(`with “${label}” at ${old}`, () => { e.value = old; send(e, 'change'); });
     } else if (/\bseg\b/.test(classesOf(e)) && real(e).length > 1 && real(e).every(k => k.tagName === 'BUTTON')) {      // a choice of a few: pressing each one has to change something
       const states = [], first = real(e).find(k => k.at['aria-pressed'] === 'true'); for (const b of real(e)) { run(`with “${b.textContent.trim()}” chosen`, () => b.click()); states.push(state()); } judge(label, states, 'choices'); if (first) run(`with “${first.textContent.trim()}” chosen`, () => first.click());
-    } else if (e.tagName === 'BUTTON' && e.on.click && e.disabled !== true && !/\bseg\b/.test(classesOf(e.parentNode || {at: {}, classList: ''}))) run(`after “${(e.textContent || label).trim().slice(0, 30)}”`, () => e.click());
+    } else if (!tell && e.tagName === 'BUTTON' && e.on.click && e.disabled !== true && !/\bseg\b/.test(classesOf(e.parentNode || {at: {}, classList: ''}))) { times[name(e)] = (times[name(e)] || 0) + 1; run(`after “${(e.textContent || label).trim().slice(0, 30)}”`, () => e.click(), 1e4); }
   }
+  /* the drive: a learner presses and moves for a while, and waits. Each button three times in a row, then a mix, the same on every run.
+     Then the page is left: what still runs after that runs for nobody, and keeps the phone busy */
+  if (!tell && id !== null && !bad.size) {
+    const rnd = seeded('drive ' + id), act = e => {
+      if (btn(e)) { const k = name(e); times[k] = (times[k] || 0) + 1; return run(`after “${k}” pressed ${times[k] === 1 ? 'once' : times[k] + ' times'}`, () => e.click(), 1e4); }
+      if (e.tagName === 'SELECT') { const o = real(e)[Math.floor(rnd() * real(e).length)]; return run(`with “${name(o)}” chosen`, () => { e.value = o.at.value ?? o.textContent; send(e, 'change'); }, 1e4); }
+      const lo = +(e.at.min ?? 0), hi = +(e.at.max ?? 100), st = +e.at.step || 1, v = +(lo + Math.floor(rnd() * (Math.floor((hi - lo) / st + 1e-9) + 1)) * st).toFixed(8);
+      run(`after “${e.at['aria-label'] || 'a slider'}” moved to ${v}`, () => { e.value = String(v); send(e, 'input'); send(e, 'change'); }, 1e4);
+    };
+    const names = [...new Set(live().filter(btn).map(name))];
+    for (const k of names) for (let i = 0; i < 3 && !bad.size && !slow; i++) { const e = live().find(x => btn(x) && name(x) === k); if (e) act(e); }
+    for (let i = 0; i < Math.max(20, 60 - 3 * names.length) && !bad.size && !slow; i++) { const all = live().filter(e => btn(e) || e.at.type === 'range' || e.tagName === 'SELECT' && real(e).length > 1); if (!all.length) break; act(all[Math.floor(rnd() * all.length)]); }
+    if (!bad.size && !slow) { left = true; try { ctx.runCleanups?.(); } catch (e) {} try { tick(1e4); } catch (e) {} if (clock.q.length) warns.add('keeps running after the page is left: a timer or an animation goes on for nobody. Stop it with onLeave(() => clearInterval(timer)), or cancelAnimationFrame there'); left = false; }
+  }
+  if (slow) warns.add(`does not finish ${slow} within 10 seconds here: a loop that never ends, or a part of the page that this check imitates badly. Try it in a browser`);
   /* a control that changes nothing that can be seen, and plays nothing when it moves: it may still change what a button plays later, which cannot be seen here */
   const sounds = id !== null && /\b(tones|soundEl|AudioContext|Audio|speechSynthesis)\b/.test(String(ctx.LAB_TO_RUN(id)));
   mute.forEach(m => warns.add(sounds ? `${m}. If this control only changes the sound that the simulation plays, accept this warning` : m));
   /* a simulation in which there is nothing to see: its controls exchange words, numbers and colours, or make a bar longer, as a table or BARS would. Sounds are something to hear */
-  if (id !== null && !bad.size && controls && !pictures && !/\b(tones|soundEl|AudioContext|Audio)\(/.test(String(ctx.LAB_TO_RUN(id)))) warns.add('shows no thing: its controls only exchange words, numbers and colours, or change the length of a bar. If a table or BARS says the same, use that. Otherwise draw what the idea is about, and let the control move it (motion.md, section 5)');
+  if (id !== null && !bad.size && controls && !pictures && !/\b(tones|soundEl|AudioContext|Audio)\(/.test(String(ctx.LAB_TO_RUN(id)))) warns.add('shows no thing: its controls only exchange words, numbers and colours, or change the length of a bar. If a table or BARS says the same, use that. Otherwise draw what the idea is about, and let the control move it. For a protocol, draw the parts and the messages between them (motion.md, section 5)');
   /* tell(where, words): what the simulation says in each state, for somebody who reads it: a message chosen by position is often wrong in one of them */
   if (tell && !bad.size) {
     const bare = s => s.replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(), spoken = n => typeof n === 'string' ? bare(n.slice(Math.max(0, n.search(/<[^>]*class="[^"]*\b(verdict|kpis|caption)\b/)), n.search(/\b(verdict|kpis|caption)\b/) < 0 ? 0 : undefined)) : !n || !n.kids ? '' : n.tagName !== 'LABEL' && (words(n) || n.at.role === 'status') ? texts(n) : n.kids.map(spoken).filter(Boolean).join(' · '), texts = n => bare(typeof n === 'string' ? n : (n?.kids || []).map(texts).join(' '));
     const shown = () => [...made].filter(e => onPage(host, e)), ranges = () => shown().filter(e => e.at.type === 'range'), segs = shown().filter(e => /\bseg\b/.test(classesOf(e)) && real(e).every(k => k.tagName === 'BUTTON'));
-    const sweep = where => { const r = ranges(); if (!r.length) tell(where || 'as it opens', spoken(host)); for (const e of r) { const old = e.value, lo = +(e.at.min ?? 0), hi = +(e.at.max ?? 100), step = +e.at.step || 1, n = Math.min(10, Math.floor((hi - lo) / step + 1e-9)), at = [...new Set(Array.from({ length: n + 1 }, (_, i) => +(lo + Math.round(i * (hi - lo) / n / step) * step).toFixed(8)))]; for (const v of [...at, old]) { run('', () => { e.value = String(v); send(e, 'input'); send(e, 'change'); }); if (v !== old) tell(`${where}${where && ', '}${e.at['aria-label'] || 'control'} ${e.at['aria-valuetext'] || v}`, spoken(host)); } } };
+    const sweep = where => { const r = ranges(); if (!r.length) tell(where || 'as it opens', spoken(host)); for (const e of r) { const old = e.value, lo = +(e.at.min ?? 0), hi = +(e.at.max ?? 100), step = +e.at.step || 1, k = Math.floor((hi - lo) / step + 1e-9), n = k <= 24 ? k : 10, at = [...new Set(Array.from({ length: n + 1 }, (_, i) => +(lo + Math.round(i * (hi - lo) / n / step) * step).toFixed(8)))]; for (const v of [...at, old]) { run('', () => { e.value = String(v); send(e, 'input'); send(e, 'change'); }); if (v !== old) tell(`${where}${where && ', '}${e.at['aria-label'] || 'control'} ${e.at['aria-valuetext'] || v}`, spoken(host)); } } };
     sweep(''); for (const g of segs) { const first = real(g).find(k => k.at['aria-pressed'] === 'true'); for (const b of real(g)) if (b !== first) { run('', () => b.click()); sweep(texts(b)); } if (first) run('', () => first.click()); }
     for (const e of shown().filter(e => e.tagName === 'SELECT')) { const old = e.value; for (const o of real(e)) { const v = o.at.value ?? o.textContent; if (v !== old) { run('', () => { e.value = v; send(e, 'change'); }); sweep(texts(o)); } } if (old != null) run('', () => { e.value = old; send(e, 'change'); }); }
+    /* each button once, and what the simulation says when its timers have run: the end of a run, the verdict after an animation */
+    for (const k of [...new Set(shown().filter(e => btn(e) && !/\bseg\b/.test(classesOf(e.parentNode || { at: {}, classList: '' }))).map(name))]) { const e = shown().find(x => btn(x) && name(x) === k); if (e) { run('', () => e.click(), 1e4); tell(`after “${k}”`, spoken(host)); } }
   }
   /* letters on a phone: the drawing shrinks to about 310 pixels, and its letters with it */
   const tiny = new Set(), letters = (n, w) => { if (!n || !n.kids) return; const box = n.tagName === 'SVG' && +String(n.at.viewBox || '').trim().split(/[\s,]+/)[2]; if (box) w = box; if (w && n.tagName === 'TEXT') { const said = v => typeof v === 'string' || typeof v === 'number' ? String(v) : '', f = pixels(said(n.at['font-size']) || said(n.style.fontSize) || (`${said(n.at.style)};${said(n.style.cssText)}`.match(/font-size:\s*([\d.]+\w*)/) || [])[1]); if (f) tiny.add(f * Math.min(1, 310 / w)); } n.kids.forEach(k => typeof k === 'string' ? smallLetters(k, w).forEach(x => tiny.add(x)) : letters(k, w)); };
@@ -171,7 +202,9 @@ export function runLab({ ctx }, id, tell) {
     if (e.tagName === 'BUTTON' && !/\bseg\b/.test(classesOf(e.parentNode || { at: {}, classList: '' }))) return [['button', e.textContent]];
     if (['INPUT', 'TEXTAREA'].includes(e.tagName) && e.at.type !== 'range') return [['field', e.at['aria-label'] || box]];
     return []; }).map(([k, t]) => JSON.stringify([k, clean(t)])))].map(x => JSON.parse(x)).filter(([, t]) => t.length > 2 && /\p{L}/u.test(t));
-  return { errors: [...bad].slice(0, 5), warnings: [...warns].slice(0, 5), ...(id === null ? { words: inside(host).filter(x => /\p{L}/u.test(x)) } : { labels: named }) };
+  /* the sliders, with their ends and the unit they show (“%” for “40%”): a challenge has to be reachable with them */
+  const ranges = [...new Map(made.filter(e => e.at.type === 'range').map(e => { const lb = clean(e.at['aria-label'] || (e.parentNode?.tagName === 'LABEL' ? said(e.parentNode) : '')), c = { label: lb, kind: 'range', min: +(e.at.min ?? 0), max: +(e.at.max ?? 100), step: +e.at.step || 1, low: e.low ?? null, high: e.high ?? null }; return [JSON.stringify([lb, c.min, c.max]), c]; })).values()].filter(c => c.label && Number.isFinite(c.min) && Number.isFinite(c.max));
+  return { errors: [...bad].slice(0, 5), warnings: [...warns].slice(0, 5), ...(id === null ? { words: inside(host).filter(x => /\p{L}/u.test(x)) } : { labels: named, controls: ranges }) };
 }
 
 /* The text of a PDF, with what this computer has: pdftotext, on a Mac its own PDF reader, or a Python library. '' if there is nothing */

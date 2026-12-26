@@ -297,11 +297,16 @@ const pitch = n => { if (typeof n === 'number') return n; const m = /^([A-G])([#
 function tones(ctx, t, notes, { gap = .03, length = 2, type = 'triangle', loud = .5 } = {}) {
   notes.forEach((n, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), at = t + i * gap; o.type = type; o.frequency.value = pitch(n); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(loud / Math.sqrt(notes.length), at + .012); g.gain.exponentialRampToValueAtTime(.001, at + length); o.connect(g); g.connect(ctx.destination); o.start(at); o.stop(at + length + .05); });
 }
+/* How long a sound made by a function lasts: the latest time that it gives to the audio, read from a context that only listens */
+const lasts = f => { let end = 0; const rec = new Proxy(function () {}, { get: (_, k) => k === 'currentTime' ? 0 : k === Symbol.toPrimitive ? () => 0 : rec, set: () => true, apply: (_, __, a) => { a.forEach(x => { if (typeof x === 'number' && x > end && x < 60) end = x; }); return rec; } }); try { f(rec, 0); } catch (e) {} return end || 2; };
+/* s: a file, a function (ctx, t) => …, or a list of them, played one after the other */
 function soundEl(s, name = tr('Listen')) {
   return el('button', { class: 'btn sm listen', type: 'button', onclick: () => {
     quiet(); onLeave(quiet);
-    if (typeof s === 'string') { const a = new Audio(s); sounding = () => a.pause(); return a.play().catch(() => {}); }
-    const ctx = new AudioContext(); sounding = () => ctx.close().catch(() => {}); s(ctx, ctx.currentTime + .05);
+    const list = [].concat(s); let ctx = null, a = null, wait = 0;
+    sounding = () => { clearTimeout(wait); if (a) a.pause(); if (ctx) ctx.close().catch(() => {}); };
+    const next = () => { const x = list.shift(); if (x == null) return; if (typeof x === 'string') { a = new Audio(x); a.onended = next; return a.play().catch(() => {}); } ctx ||= new AudioContext(); x(ctx, ctx.currentTime + .05); if (list.length) wait = setTimeout(next, (lasts(x) + .4) * 1000); };
+    next();
   } }, '▶ ' + name);
 }
 /* What appears after an answer must be on the screen: the page moves just as far as it takes, and never past the question */
@@ -363,12 +368,18 @@ function questionEl(q0, done, { sure = false } = {}) {
     row.ready = (on = true) => $$('button', row).forEach(x => { x.disabled = !on; });
     return row;
   };
+  /* A miss plays or shows what they chose beside what was there: heard and shown give one sound or one picture for each option */
+  const beside = at => {
+    const name = plain(q.opts ? q.opts[at] : q.spots[at][2]), h = (q.heard || [])[at], f = (q.shown || [])[at];
+    if (h != null && q.sound != null) why.append(el('div', { class: 'row compare' }, soundEl(q.sound, tr('What played')), soundEl(h, tr('Your answer: {0}', name)), soundEl([q.sound, h], tr('Both, one after the other'))));
+    if (f && q.fig) why.append(el('div', { class: 'compare' }, figEl({ ...q.fig, cap: tr('What was shown'), credit: null }), figEl({ ...f, cap: tr('Your answer: {0}', name), credit: null })));
+  };
   /* A choice between buttons, which are given in the order of the answers. shown: the order on the page, for the keys 1 to 9 */
   const choose = (btns, shown, mark) => {
     let at = -1; const row = sure ? commit(c => settle(c), false) : null; if (row) row.classList.add('wait');
     const settle = conf => {
       btns.forEach((b, i) => { b.disabled = true; if (i === q.a) mark(b, 'ok', '✓'); else if (i === at) mark(b, 'no', '×'); });
-      if (row) row.remove(); finish(at === q.a, (q.no || [])[at], conf);
+      if (row) row.remove(); finish(at === q.a, (q.no || [])[at], conf); if (at !== q.a) beside(at);
     };
     btns.forEach((b, i) => b.addEventListener('click', () => {
       if (answered) return; at = i; if (!sure) return settle();

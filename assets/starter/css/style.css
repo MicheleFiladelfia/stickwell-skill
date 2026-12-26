@@ -467,6 +467,9 @@ input[type=range]::-moz-range-thumb{width:10px;height:18px;border-radius:var(--r
 .why.ok b.h{color:var(--good)}
 .why.no b.h{color:var(--bad)}
 .why p{margin:0 0 .5em}
+.why .compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.6rem;margin-top:.7rem}
+.why .row.compare{display:flex;margin-top:.7rem}
+.why .compare .fig{margin:0}
 .say .why{background:var(--wash);margin-top:0;border-color:color-mix(in oklab,var(--accent) 35%,var(--rule))}
 
 .parsons p{margin:0 0 .5rem}

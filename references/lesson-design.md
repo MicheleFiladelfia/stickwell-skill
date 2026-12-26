@@ -26,13 +26,13 @@ Typical size: 4 to 8 sections, 20 to 45 minutes, 6 to 11 quiz questions. A short
 4. **The rule** (FORM, KEYP), and for a method its **steps in general words** (OL): complete, in order, with the case in which a shortcut does not work.
 5. **Your turn** (YOU): the same kind of problem, other numbers, another surface.
 6. **A simulation or animation** (LAB), if something changes, depends on something or happens in steps. Before the rule, if the learner is to find it there.
-7. **The trap** (TRAP): the mistake that people really make here. Write every `TRAP` and wrong-answer explanation as a mini refutation: name the common belief, show where it fails on a concrete case, and state the rule that holds instead.
+7. **The trap** (TRAP): the mistake that people really make here. Write every `TRAP` and wrong-answer explanation as a mini refutation: name the common belief, show where it fails on a concrete case, and state the rule that holds instead. When the belief is about how the world turns out (a dearer fund earns more, a remedy works), the concrete case is real data with its source.
 
 Not every section needs all seven. After 200 words at most, the learner does something.
 
 ## 3. The words
 
-[WRITING.md](WRITING.md) says how to write: read it before you write the first lesson. Its rules are defaults, not limits. Read a finished lesson through once more with them.
+[WRITING.md](WRITING.md) says how to write: read it before you write the first lesson.
 
 Whatever the style, a lesson needs:
 
@@ -56,7 +56,7 @@ Whatever the style, a lesson needs:
 
 **Fairness.** Cover everything below the question. Can somebody who has read only what is above derive the answer? If a formula, a definition or the point that separates two options is missing, add it above, with an example that uses other numbers. The same holds for cards, challenges and model answers. It is the rule broken most often.
 
-**Complete where it is asked.** The lesson is not always beside the question. A quiz question, a card and a challenge come back weeks later, alone, without even the name of the lesson; a question in the text is read on a phone with the paragraph above it scrolled away. So the question itself says what it is about and what its answer depends on. It never uses a name that only the page gives: the label of a button, a slider or a setting of a simulation (“Both at once”, “your message”), or the title of a step of a worked example. It never begins as if it went on from another question (“Continuing:”, “Then,”, “Now”). A challenge too: the learner commits to an answer before opening the simulation.
+**Complete where it is asked.** The lesson is not always beside the question. A quiz question, a card and a challenge come back weeks later, alone, without even the name of the lesson; a question in the text is read on a phone with the paragraph above it scrolled away. So the question itself says what it is about and what its answer depends on. It never uses a name that only the page gives: the label of a button, a slider or a setting of a simulation (“Both at once”, “your message”), or the title of a step of a worked example. It never begins as if it went on from another question (“Continuing:”, “Then,”, “Now”). A “how much” names its measure and what it is compared with: “how many more blocks for a risk below 0.1%”, not “by how much”. A “the study”, “the method” or “the three questions” says which one. A challenge too: the learner commits to an answer before opening the simulation.
 
 The difference is between an idea and a place. Ideas are what the learner is meant to keep: name them. Where you wrote something is not one: do not point there. Give the question the program or the drawing (`code`, `fig`), or state the assumption, the convention or the numbers in it. The sharpest test: would another reasonable assumption give another answer? Then the question states which one holds.
 
@@ -71,12 +71,12 @@ The difference is between an idea and a place. Ideas are what the learner is mea
 | write a query, a clause, an explanation, a decision with its reason | `write` |
 | write a piece of a program | `make`: [code.md](code.md) |
 
-- **Options.** Each wrong one is what somebody really believes, in their words, as long and as careful as the right one. It survives the crudest shortcut: “the largest”, “the one that repeats a word of the heading”. Words such as “never” or “completely” in the wrong ones give them away, and so does a reason (“because …”) that only the right one gives: give each wrong option the reason that somebody who believes it would give. Across a lesson, the right option is not usually the longest. Ask about a situation, not a definition.
+- **Options.** Each wrong one is what somebody really believes, in their words, as long and as careful as the right one. It survives the crudest shortcut: “the largest”, “the one that repeats a word of the heading”. Words such as “never” or “completely” in the wrong ones give them away, and so does a reason (“because …”) that only the right one gives: give each wrong option the reason that somebody who believes it would give. Across a lesson, the right option is not usually the longest. Ask about a situation, not a definition. Never make a wrong option of something the source allows: if its feedback would begin “It could, but”, ask what the source does or advises.
 - **Sorting.** Cases that look alike and differ in the point that matters. The case does not name the criterion.
 - **Numbers.** Compute what the typical mistakes give: those values get their own feedback. Ask for the quantity itself (“Which resistor?”).
 - **Not too easy.** Three questions in a quiz of eight need more than one step, contain a number that does not matter, or ask what cannot be decided from what is given. If a reader gets everything right and could have done so without the lesson, the quiz proves nothing.
 - **Other cases than the text.** The quiz asks its ideas with other stories and numbers. For every method, and for the two ideas that matter most, let `vary` choose the case: in the review the learner then meets the idea again, not the wording.
-- **By ear or by eye.** Where the question is a sound or a picture, every option can come up as the answer, and a miss plays or shows what they chose beside what was there, with feedback about that pair: “That was a fourth; a fifth is one step wider: hear them one after the other.” A question with a `sound` may offer up to seven names of what is heard, and it does not count toward the share of multiple choice. An anchor that the lesson leans on (a tune, a recording, a picture) is in the site, not only named.
+- **By ear or by eye.** Where the question is a sound or a picture, every option can come up as the answer, and a miss plays or shows what they chose beside what was there (`heard`, `shown`), with feedback about that pair: “That was a fourth; a fifth is one step wider: hear them one after the other.” A question with a `sound` may offer up to seven names of what is heard, and it does not count toward the share of multiple choice. An anchor that the lesson leans on (a tune, a recording, a picture) is in the site, not only named.
 - **Show what will be seen.** What the learner will have before their eyes, a board, a screen, a dial, a page, stands in the question as a drawing (`fig`), not as a description in notation.
 - **The lesson’s own words.** A question uses no term that the lesson has not taught, and names each thing so that a stranger can read it.
 
@@ -89,26 +89,15 @@ One or two sentences, no blame, no cheering. A hint asks the question that leads
 
 ## 6. Simulations and animations
 
-**When.** Does the idea change over time, depend on something, happen in steps, or come from parts that act on each other? Then build one, in every subject:
+**When.** Does the idea change over time, depend on something, happen in steps, or come from parts that act on each other? Then build one, in every subject: a history, a law and a language have them too.
 
-| The idea is | The learner sees or moves |
-|---|---|
-| a quantity that depends on another | sliders and a curve, with the turn in it |
-| a mechanism, a procedure | the parts, step by step |
-| a development in time or space | a map or a timeline that plays |
-| a decision with rules: a contract, a diagnosis | switches for the facts, and the outcome with the rule that decided |
-| causes of an event | take one away: which links still hold? Marked as a model |
-| chance, a sample | draw a hundred times and watch the share settle |
-| something to hear or see | change one element and compare |
-| a game, a negotiation, a skill with an opponent | play it against one that answers correctly |
-
-**How.** Read [motion.md](motion.md) before you write the text around the first one: which form, the plan in seven lines, the prediction, the steps, the controls. Clicking a slider without predicting or explaining is only *Active*, not *Constructive* (ICAP): three things matter most — the learner predicts before they see it, the drawing itself shows the change, and what it computes is a claim with a source (`model`).
+**How.** Read [motion.md](motion.md) before you write the text around the first one: which form, the plan in seven lines, the prediction, the controls. Three things matter most: the learner predicts before they see it, the drawing itself shows the change, and what it computes is a claim with a source (`model`).
 
 ## 7. Outside the page
 
-**REAL**, only if the user said yes to real applications (`real: true` in `site.js`): then in every lesson, after the learner has used the idea, two or three cases (one, if only one holds) in which a named person, firm, authority or place did something with exactly this idea, and what came of it. From different fields, one of them a failure if there is one. Search first and write afterwards. The maker’s own story is not enough, and a failure that names somebody needs a reliable source that states it as fact. The `habit` at the end is asked for in the quiz, in a new case.
+**REAL**, only if the user said yes to real applications (`real: true` in `site.js`): then in every lesson, after the learner has used the idea, two or three cases (one, if only one holds) in which a named person, firm, authority or place did something with exactly this idea, and what came of it. From different fields, one of them a failure if there is one. The maker’s own story is not enough, and a failure that names somebody needs a reliable source that states it as fact. The `habit` at the end is asked for in the quiz, in a new case.
 
-**TRY**, in the last lesson (skip in a short 10–15 minute lesson): the learner’s own material, program or instrument. *Predict, Run, Investigate, Modify, Make.* An expected result is a claim too: from a source or from your own run.
+**TRY**, in the last lesson (skip in a short 10–15 minute lesson): the learner’s own material, program or instrument. *Predict, Run, Investigate, Modify, Make.* What it asks the learner to name or measure stays within what the course taught: “pick a second note 3, 4, 5, 6, 7 or 12 frets away”, not “any note”. An expected result is a claim too: from a source or from your own run.
 
 **WALK** for code, a proof, a contract or a text: steps by idea, not from top to bottom.
 

@@ -12,7 +12,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import { load, starterOnly } from './load.mjs';
-import { planOf, planProblems, planGaps, groupGaps } from './plan.mjs';
+import { planOf, planProblems, planGaps, groupGaps, planCounts } from './plan.mjs';
 
 const root = path.resolve(process.argv.slice(2).find(a => !a.startsWith('--')) || '.'), final = process.argv.includes('--final'); starterOnly(root);
 const run = (name, file, ...more) => new Promise(done => { let out = ''; const p = spawn(process.execPath, [fileURLToPath(new URL(file, import.meta.url)), root, ...more]); p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; }); p.on('close', code => done({ name, code, out: out.trim() })); });
@@ -26,13 +26,15 @@ if (blind) tell.push('the pages were not opened in a browser here: nobody has se
 if (final) {
   const f = planOf(root); let out = [];
   if (!f) out = ['there is no course-plan.md beside the site: nobody can compare the site with what the user approved'];
-  else { const { D } = load(root, () => {}), text = fs.readFileSync(f, 'utf8'); out = planProblems(text, D.LESSONS, D.LABS); groupGaps(planGaps(text, D.LESSONS), D.LESSONS.length, tell); }
+  else { const { D } = load(root, () => {}), text = fs.readFileSync(f, 'utf8'); out = [...planProblems(text, D.LESSONS, D.LABS), ...planCounts(text, D.LESSONS, D.LABS, content.out)]; groupGaps(planGaps(text, D.LESSONS), D.LESSONS.length, tell); }
   all.push({ name: 'THE PLAN', code: out.length ? 1 : 0 }); console.log(`\n===== THE PLAN: ${out.length ? 'NOT PASSED' : 'passed'}\n${out.map(x => 'OPEN     ' + x).join('\n') || 'Nothing is open in it.'}\nThis compares what is written. Whether a reader existed, and whether the user said yes, only you know.`);
 }
 /* a check that could not run on this computer is no work left; a check that found something is, warnings included */
 const work = all.filter(r => r.code !== 0 && !(r === pages && blind)), list = x => x.map(t => '  - ' + t).join('\n');
 console.log('\n===== ' + all.map(r => `${r.name.toLowerCase()}: ${r.code === 0 ? 'passed' : r.code === 2 ? 'not run' : 'not passed'}`).join(', ') + '.');
-console.log(`${blind ? 'There are no pictures of the pages: a reader still has to look at them.' : `Now look at the pictures in ${root}-pictures.`} Give the lesson to a reader: blind_test.mjs, then the facts.`);
+/* where the plan says that no fresh agent can be started here, nobody can be given the lesson: the author's own passes stand in */
+const alone = (() => { try { const f = planOf(root); return !!f && /\bno (?:fresh|second|other) (?:agent|reviewer)|\bauthor only\b|\bonly I will check\b/i.test(fs.readFileSync(f, 'utf8')); } catch (e) { return false; } })();
+console.log(`${blind ? 'There are no pictures of the pages: a reader still has to look at them.' : `Now look at the pictures in ${root}-pictures.`} ${alone ? 'No fresh agent here: do the passes of references/check.md, section 2, “Without a fresh agent”.' : 'Give the lesson to a reader: blind_test.mjs, then the facts.'}`);
 if (final) console.log(work.length
   ? `NOT READY: work left in ${work.map(r => r.name.toLowerCase()).join(', ')}. Do what is open, or write the reason (accepted-warnings.txt, or the cell of the plan). What stays open the user hears from you, in plain words.${tell.length ? `\nWhat could not be checked here, which the user hears from you whatever happens:\n${list(tell)}` : ''}`
   : tell.length ? `READY TO HAND OVER, but tell the user, in plain words:\n${list(tell)}\nNothing here is work for you: these are the limits of this computer and of the checks.` : 'READY TO HAND OVER. Everything that a script can see is done. Tell the user what it cannot see: who read the lessons, and what nobody could confirm.');
