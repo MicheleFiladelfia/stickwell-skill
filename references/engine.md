@@ -21,7 +21,7 @@ Contents: 1. Files · 2. The review · 3. When you change or extend the interfac
 | `js/app.js`, `css/style.css` | pages, structure and components |
 | `css/theme.css` | the look: colour, headline face, corners |
 | `manifest.webmanifest`, `sw.js`, `icon.svg`, `icon-*.png` | installing, offline use, icon. The pictures come from `make_icons.mjs`: [phone.md](phone.md) |
-| `Open.command`, `Open.bat` | open the site by a double click, with the plan of the learner: [ai.md](ai.md) |
+| `Open.command`, `Open.bat`, `Open.sh` | open the site with the plan of the learner: by a double click on Mac and Windows, by `sh Open.sh` in a terminal on Linux: [ai.md](ai.md) |
 
 The files from `core.js` down to `style.css` are the engine, the same in every site. Do not edit them. Only if the user wants something that content cannot give, change them for this site and write it into the plan: `update_site.mjs` would replace it.
 

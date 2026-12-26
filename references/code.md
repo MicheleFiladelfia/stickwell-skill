@@ -8,7 +8,7 @@ Only when the goal is programming and the learner wants it.
 
 - **Short:** 5 to 25 lines, one function, query or small block, with 3 to 6 tests, edge cases included. Boilerplate goes into `setup`.
 - **On a computer only.** On phones the site shows the tests and the solution instead of the editor, and quiz and review leave these questions out. So each idea also needs a question that a phone can ask: `order`, `fill`, `lines`, `write`.
-- **JavaScript** runs in the browser. `ts`, `py`, `sql`, `cpp`, `c`, `java`, `go`, `rust`, `ruby` and `bash` run on the computer of the learner, when the site is opened with `Open.command` or `Open.bat`. That code is a real program with their rights, not in a sandbox: say so when you hand over, and that a site from somebody they do not trust is not opened this way. Without it, the learner compares with the solution.
+- **JavaScript** runs in the browser. `ts`, `py`, `sql`, `cpp`, `c`, `java`, `go`, `rust`, `ruby` and `bash` run on the computer of the learner, when the site is opened with `Open.command`, `Open.bat` or `Open.sh`. That code is a real program with their rights, not in a sandbox: say so when you hand over, and that a site from somebody they do not trust is not opened this way. Without it, the learner compares with the solution.
 - Results can be numbers (tolerance `1e-9`), strings, lists and objects. C: no lists. C++: no objects. Bash: text and exit codes.
 - A test can check the method: `['/power\\(/.test(String(power).split("{").slice(1).join())', true, 'it calls itself']`. The third part is what the learner reads.
 - `vary` works with `make` in JavaScript only.

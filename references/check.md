@@ -51,11 +51,11 @@ No finished site is handed over without at least one independent review pass (un
 
 **A longer site than agreed is said, not left to be found.** If the lessons take longer than the time the user agreed to, say both numbers in the report.
 
-**First the plan.** Put the approved path beside the finished site, lesson by lesson: is each goal taught and asked, each named topic there, each simulation the one that was promised? Does the preview on the home page still show the whole course? What is missing you add, or you name it to the user as left out, with the reason. Never drop it silently: they approved it. Bring the state of the lessons and the table of checks up to date, and write a check as done only if it was run.
+**First the plan.** Put the approved path beside the finished site, lesson by lesson: is each goal taught and asked, each named topic there, each simulation the one that was promised? Does the preview on the home page pass the test of [design.md](design.md), section 3, read by somebody who has seen nothing else? What is missing you add, or you name it to the user as left out, with the reason. Never drop it silently: they approved it. Bring the state of the lessons and the table of checks up to date, and write a check as done only if it was run.
 
 At most six lines, in this order:
 
-1. what the site is, for whom you made it if nobody answered your questions, and how to open it: a double click on `Open.command` (Mac) or `Open.bat` (Windows), or `index.html` without Node;
+1. what the site is, for whom you made it if nobody answered your questions, and how to open it: a double click on `Open.command` (Mac) or `Open.bat` (Windows), `sh Open.sh` in a terminal of that folder (Linux, where a double click often shows the text of the file), or `index.html` without Node;
 2. what not to rely on yet: facts and rules that nobody could confirm or that only you have checked, checks that were not run or, in Balanced/Fast mode, were made in groups or once at the end, what the path promised and the site does not have, errors in their sources, what you could not repair;
 3. one thing to do now: “Study the first lesson, then tell me which question you got wrong although you had understood the text.” Usually its basis was missing.
 

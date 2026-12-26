@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { iconsFit } from './make_icons.mjs';
-import { load, starterOnly, outdated, runCode, runLab, lines, KINDS, kindsOf, tolerance, smallLetters, source, flat, RULE, uiProblems } from './load.mjs';
+import { load, starterOnly, outdated, runCode, runLab, lines, KINDS, kindsOf, tolerance, smallLetters, source, flat, RULE, uiProblems, LOCAL_FILES } from './load.mjs';
 import { runExercise, normalizeLang } from '../assets/starter/local/code.mjs';
 
 const args = process.argv.slice(2), root = path.resolve(args.find(a => !a.startsWith('--')) || '.');
@@ -484,8 +484,12 @@ for (const [id, v] of Object.entries(LABS)) { const w = `simulation ${id}`; if (
 /* the home page: a short film of what the course is about. Sites with an older engine cannot show one */
 if (SITE.preview) { const w = 'preview of the home page', { caption, alt, mount } = SITE.preview;
   if (!caption || !alt || typeof mount !== 'function') err(w, 'needs caption, alt and mount');
-  else { if (count(caption) > 25) warn(w, `the caption has ${count(caption)} words: one short sentence, best the question that the course answers`); if (/\[\[/.test(caption)) warn(w, 'the caption uses a term of the course: whoever reads it knows none yet'); const r = runLab(site, null); r.errors.forEach(m => err(w, m)); r.warnings.forEach(m => warn(w, m.startsWith('“the moment”') ? 'nothing moves in the drawing: mount has to return t => { draw the moment t, from 0 to 1 }' : m)); }
-} else if (has('js/components.js') && /function previewEl/.test(fs.readFileSync(path.join(root, 'js/components.js'), 'utf8'))) warn('home page', `${SITE.heroLab ? 'shows a simulation of a lesson, which means little to somebody new' : 'shows nothing of the subject'}: make SITE.preview in js/labs.js, a short film of what the course is about (design.md, section 3)`);
+  else { if (count(caption) > 25) warn(w, `the caption has ${count(caption)} words: one short sentence in everyday words`); if (/\[\[/.test(caption)) warn(w, 'the caption uses a term of the course: whoever reads it knows none yet'); const r = runLab(site, null);
+    /* it is a cover for somebody who knows nothing yet. Whether the scene means something, only a reader can tell: check.md */
+    if (r.words.length > 1) warn(w, `${r.words.length} texts in the drawing (${r.words.slice(0, 5).map(x => `“${short(x, 20)}”`).join(', ')}): a scene that needs labels explains instead of presenting. Show something that a stranger recognises, with one everyday word at most (design.md, section 3)`);
+    const caps = [...new Set([caption, ...r.words].join(' ').match(/\b[A-Z]{2,}\d*\b/g) || [])].filter(x => !SITE.name.includes(x)); if (caps.length) warn(w, `${caps.map(x => `“${x}”`).join(', ')}: whoever sees the home page for the first time does not know this abbreviation. Say it in everyday words`);
+    r.errors.forEach(m => err(w, m)); r.warnings.forEach(m => warn(w, m.startsWith('“the moment”') ? 'nothing moves in the drawing: mount has to return t => { draw the moment t, from 0 to 1 }' : m)); }
+} else if (has('js/components.js') && /function previewEl/.test(fs.readFileSync(path.join(root, 'js/components.js'), 'utf8'))) warn('home page', `${SITE.heroLab ? 'shows a simulation of a lesson, which means little to somebody new' : 'shows nothing of the subject'}: make SITE.preview in js/labs.js, a cover that a stranger understands (design.md, section 3)`);
 if (SITE.heroLab && !LABS[SITE.heroLab]) err('site.js', `heroLab “${SITE.heroLab}” does not exist`);
 GLOSSARY.forEach(g => { const own = [g.term, ...(g.aliases || [])].map(t => t.toLowerCase()); if (new Set(own).size < own.length) err(`glossary, ${g.term}`, 'an alias differs from the term only in capitals: leave it out, capitals do not count'); });
 unique('glossary', GLOSSARY.flatMap(g => [...new Set([g.term, ...(g.aliases || [])].map(t => t.toLowerCase()))]));
@@ -549,7 +553,7 @@ if (codeChecks.length) {
 
 /* local/ is missing on purpose in a site for others: references/ai.md */
 if (has('icon.svg') && has('manifest.webmanifest') && !iconsFit(root)) warn('icon.svg', 'its pictures for the phone are missing or older than it: node <skill>/scripts/make_icons.mjs <site>');
-const old = outdated(root).filter(f => !['local/ai.mjs', 'local/code.mjs', 'Open.command', 'Open.bat'].includes(f) || has('local'));
+const old = outdated(root).filter(f => !LOCAL_FILES.includes(f) || has('local'));
 if (old.length) warn('engine', `${old.join(', ')} ${old.length === 1 ? 'is' : 'are'} not as in this skill. The engine is copied, never rewritten: scripts/update_site.mjs brings it up to date`);
 
 /* ---------- report ---------- */

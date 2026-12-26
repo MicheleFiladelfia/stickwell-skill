@@ -44,7 +44,7 @@ The AI does not give away what the learner has not answered yet: selecting an op
 node local/ai.mjs
 ```
 
-A double click on `Open.command` (Mac) or `Open.bat` (Windows) in the folder of the site does the same. Opened as a file, the page cannot reach these programs: it offers the plan all the same, and explains this step.
+A double click on `Open.command` (Mac) or `Open.bat` (Windows) in the folder of the site does the same, and so does `sh Open.sh` in a terminal of that folder (Linux). Opened as a file, the page cannot reach these programs: it offers the plan all the same, and explains this step.
 
 It opens the site on an address of its own. The learner signs in inside the program, never in the site: `claude auth login`, `agy`, `codex login`. Neither the site nor `ai.mjs` sees, stores or passes on a password or token.
 
@@ -64,12 +64,12 @@ Using the AI may involve costs, also for the questions that nobody clicked. The 
 - The saved copy of the progress never contains the key or the conversations. Conversations are not stored. Only the last questions of the AI are, in the browser, so that it does not repeat them.
 - The answer of the model is shown as text: no links, pictures or HTML from it reach the page.
 
-`local/ai.mjs` listens on 127.0.0.1 only, and answers only the page it opened: it checks host, origin, a header and a cookie that is new at each start. It accepts the fields of `ai-prompt.js`, not free prompts. The programs run without tools in an empty folder. `@` is replaced before a text reaches them, because Claude Code reads the file named after it even when its tools are off. When a site includes non-JavaScript `make` exercises, `local/ai.mjs` also serves `/code/status` and `/code/run` using `local/code.mjs`: the page chooses an exercise that is on disk and sends the learner's code; setup and tests come from disk, never from the browser. That code is a real program: it runs with the rights of the user, **without a sandbox**, in a fresh temporary folder, with a time limit, and without the environment variables whose names look like keys or tokens. Tell the user so when a site has such exercises, and never open with `Open.command` a site with exercises that comes from somebody they do not trust.
+`local/ai.mjs` listens on 127.0.0.1 only, and answers only the page it opened: it checks host, origin, a header and a cookie that is new at each start. It accepts the fields of `ai-prompt.js`, not free prompts. The programs run without tools in an empty folder. `@` is replaced before a text reaches them, because Claude Code reads the file named after it even when its tools are off. When a site includes non-JavaScript `make` exercises, `local/ai.mjs` also serves `/code/status` and `/code/run` using `local/code.mjs`: the page chooses an exercise that is on disk and sends the learner's code; setup and tests come from disk, never from the browser. That code is a real program: it runs with the rights of the user, **without a sandbox**, in a fresh temporary folder, with a time limit, and without the environment variables whose names look like keys or tokens. Tell the user so when a site has such exercises, and never open with `Open.command`, `Open.bat` or `Open.sh` a site with exercises that comes from somebody they do not trust.
 
 ## 6. Private, published, for others
 
 - **Private, or published for the author:** as it is.
-- **Published for others, or handed to others:** delete the folder `local/`, `Open.command` and `Open.bat`. API keys, copying, and in-browser JavaScript `make` exercises go on working; non-JavaScript `make` exercises fall back to copy + self-check. Everybody uses their own key. **Never put a key into the files of a site**: whoever opens the page can read it.
+- **Published for others, or handed to others:** delete the folder `local/`, `Open.command`, `Open.bat` and `Open.sh`. API keys, copying, and in-browser JavaScript `make` exercises go on working; non-JavaScript `make` exercises fall back to copy + self-check. Everybody uses their own key. **Never put a key into the files of a site**: whoever opens the page can read it.
 
 ## 7. The rules of the providers
 

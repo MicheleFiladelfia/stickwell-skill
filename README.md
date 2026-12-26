@@ -51,7 +51,7 @@ Ask in any language (sites default to English unless you ask otherwise). In Clau
 | Extend a site | `Add a lesson on transactions to this site.` |
 | Fix a site | `The answer to question 3 is wrong. Correct it and keep my progress.` |
 
-Before building a new site, Stickwell asks a few brief questions and proposes the lesson path for your approval (tell it *"just decide"* to skip). When ready, open `index.html`, or double-click `Open.command` (Mac) / `Open.bat` (Windows) to enable the local AI bridge and non-JS code runners.
+Before building a new site, Stickwell asks a few brief questions and proposes the lesson path for your approval (tell it *"just decide"* to skip). When ready, open `index.html`, or double-click `Open.command` (Mac) / `Open.bat` (Windows), or run `sh Open.sh` in a terminal (Linux), to enable the local AI bridge and non-JS code runners.
 
 ## How it works
 
@@ -76,7 +76,7 @@ Research and citations behind the design live in [learning-science.md](docs/lear
 ## Limits
 
 - Lessons are AI-authored, so errors can still slip through — every lesson lists its sources and every question includes a report link.
-- Non-JavaScript coding exercises run locally with your user permissions (unsandboxed): only open untrusted sites via `index.html`, never `Open.command` / `Open.bat`.
+- Non-JavaScript coding exercises run locally with your user permissions (unsandboxed): only open untrusted sites via `index.html`, never `Open.command` / `Open.bat` / `Open.sh`.
 - A connected AI tutor may incur API costs and receives the section you are reading (see [ai.md](references/ai.md)).
 - A GitHub Gist sync token (if you enable sync) is stored in `localStorage` and can be read by any other page hosted on the same origin (for example other repos under `user.github.io`): use a fine-grained token scoped only to Gists.
 

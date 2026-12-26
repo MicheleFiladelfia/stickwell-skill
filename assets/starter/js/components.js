@@ -624,7 +624,7 @@ function makeEl(q, box, finish) {
     bar.after(sol, ask); own.focus({ preventScroll: true });
   };
   const give = el('button', { class: 'link-btn', type: 'button', hidden: canRun, onclick: () => canRun ? stop(false) : selfCheck() }, canRun ? tr('Show a solution') : tr('Compare with a solution'));
-  const note = !canRun ? el('p', { class: 'small muted' }, tr('Open this site with Open.command (Mac) or Open.bat (Windows) to run {0} tests automatically.', langLabel)) : null;
+  const note = !canRun ? el('p', { class: 'small muted' }, tr('Open this site with Open.command (Mac), Open.bat (Windows) or Open.sh (Linux) to run {0} tests automatically.', langLabel)) : null;
   const bar = el('div', { class: 'row' }, canRun ? run : null, el('button', { class: 'btn quiet', type: 'button', onclick: () => { ed.value = start; ed.used(); ed.focus(); } }, tr('Start again')), copyBtn, give);
   ed.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); return (bar.querySelector('button:not([hidden])') || give).focus(); }

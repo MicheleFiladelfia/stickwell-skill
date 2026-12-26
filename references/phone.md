@@ -8,7 +8,7 @@ A site made with the starter is already an app that can be installed. What it ne
 
 - **Publishing is the user’s decision.** Say who will be able to see it, ask, and wait for a yes. Then they upload it, or you do it with an account that they opened.
 - Whoever has the address can read everything. Look for private material: names of teachers and courses, files that belong to others, in the lessons, in `claims` and in extra folders such as `code/`. plan.md, section 2, “Rights”.
-- Only the folder of the site goes up, never the plan beside it. For others: without `local/`, `Open.command` and `Open.bat` ([ai.md](ai.md), section 6). Never a key.
+- Only the folder of the site goes up, never the plan beside it. For others: without `local/`, `Open.command`, `Open.bat` and `Open.sh` ([ai.md](ai.md), section 6). Never a key.
 - `node <skill>/scripts/make_icons.mjs <site>` after every change of `icon.svg`: a phone needs pictures as PNG. `check_content.mjs` says when they are missing or old.
 
 ## 2. Where

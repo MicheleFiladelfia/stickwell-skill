@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 /* The parts of the engine that need a real page. The exact names: a lesson may be called 02-memory.js */
 const ENGINE = /^js\/(look|memory|sync|remind|ai-prompt|ai|settings|app)\.js$/;
 /* The files that are the same in every site. outdated() names those that differ from the starter of this skill */
-export const LOCAL_FILES = ['local/ai.mjs', 'local/code.mjs', 'Open.command', 'Open.bat'];
+export const LOCAL_FILES = ['local/ai.mjs', 'local/code.mjs', 'Open.command', 'Open.bat', 'Open.sh'];
 export const ENGINE_FILES = ['css/style.css', ...['look', 'core', 'components', 'memory', 'sync', 'remind', 'ai-prompt', 'ai', 'settings', 'app'].map(f => `js/${f}.js`), ...LOCAL_FILES, 'sw.js'];
 export const outdated = (root, { includeLocal = fs.existsSync(path.join(root, 'local')) } = {}) =>
   ENGINE_FILES.filter(f => (includeLocal || !LOCAL_FILES.includes(f)) && (() => { const ours = fileURLToPath(new URL('../assets/starter/' + f, import.meta.url)), it = path.join(root, f); return !fs.existsSync(it) || !fs.readFileSync(it).equals(fs.readFileSync(ours)); })());
@@ -132,7 +132,9 @@ export function runLab({ ctx }, id, tell) {
   const tiny = new Set(), letters = (n, w) => { if (!n || !n.kids) return; const box = n.tagName === 'SVG' && +String(n.at.viewBox || '').trim().split(/[\s,]+/)[2]; if (box) w = box; if (w && n.tagName === 'TEXT') { const said = v => typeof v === 'string' || typeof v === 'number' ? String(v) : '', f = pixels(said(n.at['font-size']) || said(n.style.fontSize) || (`${said(n.at.style)};${said(n.style.cssText)}`.match(/font-size:\s*([\d.]+\w*)/) || [])[1]); if (f) tiny.add(f * Math.min(1, 310 / w)); } n.kids.forEach(k => typeof k === 'string' ? smallLetters(k, w).forEach(x => tiny.add(x)) : letters(k, w)); };
   letters(host, 0); const least = Math.min(Infinity, ...tiny); if (least < 10) warns.add(`letters of about ${least.toFixed(1)} pixels on a phone: make the drawing narrower (viewBox about 360 wide, parts under each other) or the letters larger. 11 pixels or more: font-size = viewBox width / 28`);
   for (const [k, [o, v]] of Object.entries(was)) if (v === undefined) delete o[k]; else o[k] = v;
-  return { errors: [...bad].slice(0, 5), warnings: [...warns].slice(0, 5) };
+  /* the words that stand in the drawing */
+  const inside = n => !n ? [] : typeof n === 'string' ? [...n.matchAll(/<text\b[^>]*>([^]*?)<\/text>/g)].map(m => strip(m[1]).trim()) : !n.kids ? [] : n.tagName === 'TEXT' ? [String(n.textContent).trim()] : n.kids.flatMap(inside);
+  return { errors: [...bad].slice(0, 5), warnings: [...warns].slice(0, 5), ...(id === null ? { words: inside(host).filter(x => /\p{L}/u.test(x)) } : {}) };
 }
 
 /* The text of a PDF, with what this computer has: pdftotext, on a Mac its own PDF reader, or a Python library. '' if there is nothing */
