@@ -180,8 +180,8 @@ function pointing(w, texts, brings, where = place) {
     ? `points at the page (“${found[0]}”): the review asks this alone, without the lesson or its name. Say what it is about and what the answer depends on, or give it the code or the drawing (code:, fig:)`
     : `points at another place of the page (“${found[0]}”): on a phone it has scrolled away. Say what you mean: “if the voltage follows the clock”, not “in the model of the example”`);
 }
-/* What a review item may not lean on: the names on the controls of the simulations (“Both at once”, “Use this message as reference”) and the titles
-   of the steps of worked examples (“What a reported”). Found in quotation marks, with their capitals in the middle of a sentence, as “your message”
+/* What a review item may not lean on: the names on the controls of the simulations (“Run both”, “Use this one as reference”) and the titles
+   of the steps of worked examples (“What the clerk saw”). Found in quotation marks, with their capitals in the middle of a sentence, as “your guess”
    or “the Rate slider”. A name that is a term of the glossary, or that the lessons write in the same way, is a word of the subject */
 const controls = new Map(), CONTROL_WORDS = /^(?:play|play again|pause|back|next|next step|previous|step|reset|start|start again|restart|stop|run|go|check|clear|undo|redo|again|try again|show|hide|open|close|ok|done|submit|random|new|shuffle|more|less|on|off|yes|no|none|all|both|other)$/i;
 function alone() {
@@ -206,7 +206,7 @@ function alone() {
   EXPLAIN.forEach(x => { look(`explain ${x.id}`, [x.q], true); vague(`explain ${x.id}`, [x.q]); });
 }
 /* A challenge or a task with a number that the slider it names cannot reach: “how many blocks … below 0.1%?”, answer 89, a slider from 0 to 60.
-   A number of the question or the task belongs to a slider when a word of its label stands just after it (“3 blocks behind”) or just before it with the
+   A number of the question or the task belongs to a slider when a word of its label stands just after it (“3 floors above”) or just before it with the
    same unit (“a prevalence of 1%”). A number of the answer belongs to it when the question asks for that slider (“how many blocks”, “how low must the
    false positive rate be”) and it is the first number of its first sentence that the question does not give: an answer names other numbers too, to explain. Only words that
    no other slider of the same simulation has count. The ends are those that the slider shows, when it shows two different ones */
@@ -230,7 +230,7 @@ function reach(w, lab, q, a) {
   for (const [c, x, u] of out.values()) if (x < c.lo - 1e-9 * Math.abs(c.lo) || x > c.hi + 1e-9 * Math.abs(c.hi)) { warn(w, `${a ? 'its answer' : 'its task'} ${x}${u === '%' ? '%' : ''} lies outside “${c.label}” (${c.said}): the learner cannot reach it with the controls. Widen the range, or change the ${a ? 'challenge' : 'task'}`); break; }
 }
 /* What a review item leaves to the lesson: a “how much” without its measure, a work without its author, a set that the lesson counted.
-   “By how much for an attacker with 10%?” (blocks? the risk?), “In the study of interval practice” (whose?), “Which three questions …” (of which list?).
+   “By how much for a pump with 10% more power?” (litres? the cost?), “In the study of night shifts” (whose?), “Which three questions …” (of which list?).
    A work counts as named with a capitalised name or a year in the item, a set when “of” names it (“the rule of 72”) or the item said it before.
    “The paper” of a course on one paper is that paper: only works of which a subject has many are asked for */
 const WORKS = 'study|studies|experiment|survey|trial|report|researchers', SETS = 'method|steps|questions|rules|stages|phases|checks|tests|criteria|principles|signs|ways';
@@ -238,11 +238,11 @@ const NUMS = '(?:two|three|four|five|six|seven|eight|nine|ten|\\d+)';
 function vague(w, list, pieces) {      // pieces: the item shows what “the steps” are, as pieces to order or sort
   if (!english) return;
   for (const t of list.filter(x => typeof x === 'string').map(x => plain(x))) {
-    const much = t.match(/\bby how much\b/i); if (much && !/\bhow (?:many \w+|long|far)\b/i.test(t.slice(0, much.index)) && !/\b(?:in|as an?|measured in) (?:percentage points?|percent|per ?cent|%|euros?|dollars?|pounds?|points?|years?|months?|days?|hours?|minutes?|seconds?|blocks?|semitones?|frets?|units?)\b|\bwhat factor\b|\bhow many times\b/i.test(t)) { warn(w, `asks “by how much” without the measure: blocks, percentage points, euros? Say it: “how many more blocks”, “by how many percentage points”. ${ALONE}`); continue; }
+    const much = t.match(/\bby how much\b/i); if (much && !/\bhow (?:many \w+|long|far)\b/i.test(t.slice(0, much.index)) && !/\b(?:in|as an?|measured in) (?:percentage points?|percent|per ?cent|%|euros?|dollars?|pounds?|points?|years?|months?|days?|hours?|minutes?|seconds?|units?|(?:kilo|centi|milli)?(?:metres?|meters?|grams?|litres?|liters?)|km|kg|cm|mm|ml|watts?|volts?|degrees?|calories?|steps?|times?|[a-z]+s per [a-z]+)\b|\bhow many (?:more|fewer)\b|,\s*(?:in|measured in) [a-z]+s\s*\?|\bwhat factor\b|\bhow many times\b/i.test(t)) { warn(w, `asks “by how much” without the measure: which unit, an amount or a percentage? Say it: “how many more litres”, “by how many percentage points”. ${ALONE}`); continue; }
     const work = t.match(new RegExp(`\\bthe (${WORKS})\\b`, 'i')), named = /\b(1\d{3}|20\d\d)\b/.test(t) || /(?<=[\p{Ll}\d,;)’'] )\p{Lu}[\p{Ll}’'-]+/u.test(t);
     if (work && !named && !new RegExp(`\\b(?:a|an|one|this) (?:\\w+ ){0,2}${work[1]}\\b`, 'i').test(t.slice(0, work.index))) { warn(w, `speaks of “${work[0]}” without saying whose: name the author or the work and its year. ${ALONE}`); continue; }
     const set = t.match(new RegExp(`\\b(?:the|which|what) (?:${NUMS} )?(${SETS})\\b(?! of\\b)`, 'i')), counted = set && new RegExp(`\\b(?:the|which|what) ${NUMS} `, 'i').test(set[0]);
-    if (set && !pieces && (counted || /^the /i.test(set[0])) && !new RegExp(`\\b${set[1]}\\b`, 'i').test(t.slice(0, set.index))) warn(w, `speaks of “${set[0]}” as if the reader knew which: say what they are about, “the three questions that name an interval by ear”. ${ALONE}`);
+    if (set && !pieces && (counted || /^the /i.test(set[0])) && !new RegExp(`\\b${set[1]}\\b`, 'i').test(t.slice(0, set.index))) warn(w, `speaks of “${set[0]}” as if the reader knew which: say what they are about, “the three questions about the second chart”. ${ALONE}`);
   }
 }
 /* the options of one lesson, the quiz and the questions in the text: what passes whoever only looks at the form? A question with vary counts in twelve versions */
@@ -282,13 +282,13 @@ function one(w, q, varied, fresh) {
     if (no[q.a]) err(w, 'no has a text at the position of the right answer: the list has to follow the order of the answers');
   }
   if (q.opts) {
-    if (q.opts.length > (q.sound != null ? 7 : 5)) warn(w, `${q.opts.length} options: three or four good ones are enough${q.sound != null ? ', and seven at most when they name what is heard' : ''}`);      // the names of what is heard are the real choice: all six intervals
+    if (q.opts.length > (q.sound != null ? 7 : 5)) warn(w, `${q.opts.length} options: three or four good ones are enough${q.sound != null ? ', and seven at most when they name what is heard' : ''}`);      // in a drill by ear or by eye the names of everything that can be heard or seen are the real choice: a small set of categories, kept within what a reader holds at once
     if (q.opts.some(o => /\b(all|none) of the (above|others|these)\b/i.test(o))) warn(w, 'avoid “all/none of the above”: options are shuffled, and it tests reading');
     /* “A E F#m D”, “A E F# D”, “A D F#m E”: when each wrong option changes one piece of the right one, a vote on each piece finds it */
     const cut = q.opts.map(o => plain(o).trim().split(/[\s,]+/)); if (cut.length > 2 && cut[0].length > 2 && cut.every(c => c.length === cut[0].length)) { const vote = cut[0].map((_, i) => { const n = {}; cut.forEach(c => { n[c[i]] = (n[c[i]] || 0) + 1; }); return Object.keys(n).find(k => n[k] > cut.length / 2); }); if (vote.join(' ') === cut[q.a].join(' ')) warn(w, 'the most common piece in each position gives the right option: let the wrong ones share a mistake'); }
     /* “never enforced anywhere”, “completely froze all wages”: words that leave no exception mark a wrong option for whoever knows nothing */
     if (english && q.opts.length > 2) { const flat = o => /\b(never|always|all|none|nobody|no one|nothing|completely|entirely|totally|every|everyone|anywhere|impossible|overnight|no .{2,20} at all)\b/i.test(plain(o)), wrong = q.opts.filter((_, i) => i !== q.a); if (wrong.every(flat) && !flat(q.opts[q.a])) warn(w, 'every wrong option has a word such as “never”, “all” or “completely”, and the right one has none: that gives it away. Write what somebody would really believe');
-      /* “…, because a promise blocks lower numbers” beside bare claims: the one with a reason looks right to whoever knows nothing */
+      /* “…, because the valve closes first” beside bare claims: the one with a reason looks right to whoever knows nothing */
       const why = plain(q.opts[q.a]).match(BECAUSE); if (why && wrong.length > 1 && !wrong.some(o => GIVES_REASON.test(plain(o)))) warn(w, `only the right option gives a reason (“${why[0]}…”): a learner picks it without knowing why. Give each wrong option the reason somebody who believes it would give`); }
     if (!q.keep) { const len = q.opts.map(o => plain(o).length), t = longs.get(w) || longs.set(w, { n: 0, hit: 0, by: 0 }).get(w); t.n++; t.by += 1 / len.length; if (len[q.a] > Math.max(...len.filter((_, i) => i !== q.a))) t.hit++; }
     if (!q.keep && !varied) { choice.n++; const len = q.opts.map(o => plain(o).length), rest = Math.max(...len.filter((_, i) => i !== q.a)); const yes = q.opts.map(o => (plain(o).match(/^(yes|no)\b/i) || [])[1]?.toLowerCase()); if (q.opts.length > 2 && yes.every(Boolean)) { choice.yes++; if (yes.filter(x => x === yes[q.a]).length === 1) choice.odd++; } if (len[q.a] > rest * 1.25 && len[q.a] - rest > 5) { choice.longest++; choice.where.push(w); } }
@@ -370,7 +370,7 @@ function reveals(w, q, heads) {
   for (const h of heads) { const s = stems(h); if (key.filter(x => s.has(x)).length / key.length >= .75) warn(w, `the title or goal “${short(h)}” gives the answer away`); }
 }
 
-/* the words of the subject: in 30% of the blocks of a lesson or more (string, fret and semitone on a guitar). Sharing them says nothing about a case */
+/* the words of the subject: in 30% of the blocks of a lesson or more (dough, flour and water in baking). Sharing them says nothing about a case */
 const commons = new Map(), flatText = v => typeof v === 'string' ? v.replace(/<svg[\s\S]*?<\/svg>/g, ' ') + ' ' : v && typeof v === 'object' ? Object.values(v).map(flatText).join(' ') : '';
 const commonOf = blocks => { if (!commons.has(blocks)) { const bl = blocks.filter(b => b.t !== 'h'), df = new Map(); bl.forEach(b => stems(flatText(b)).forEach(x => df.set(x, (df.get(x) || 0) + 1))); commons.set(blocks, new Set(bl.length < 6 ? [] : [...df].filter(([, n]) => n >= .3 * bl.length).map(([x]) => x))); } return commons.get(blocks); };
 /* The sentence just above a prediction must not contain its answer either */
