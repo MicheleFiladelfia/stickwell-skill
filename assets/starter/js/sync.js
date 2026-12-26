@@ -6,7 +6,7 @@
 const SYNC = (() => {
   const STORE = KEY + '-sync', FILE = 'stickwell-progress.json', API = 'https://api.github.com/gists';
   const readCfg = () => { try { const o = JSON.parse(localStorage.getItem(STORE)); return o && typeof o === 'object' ? { token: String(o.token || ''), gistId: String(o.gistId || ''), auto: !!o.auto, lastAt: +o.lastAt || 0 } : { token: '', gistId: '', auto: false, lastAt: 0 }; } catch (e) { return { token: '', gistId: '', auto: false, lastAt: 0 }; } };
-  let cfg = readCfg(), busy = false, note = '', timer = 0, syncingSave = false;
+  let cfg = readCfg(), busy = false, note = '', timer = 0, syncingSave = false, epoch = 0;
   const keep = () => { try { if (cfg.token || cfg.gistId) localStorage.setItem(STORE, JSON.stringify(cfg)); else localStorage.removeItem(STORE); } catch (e) {} };
   const fire = () => dispatchEvent(new Event('sync-change'));
   const headers = token => ({ Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' });
@@ -28,11 +28,13 @@ const SYNC = (() => {
     if (busy) return { ok: false, error: 'Sync already in progress.' };
     const token = cfg.token.trim(), gistId = cleanId(cfg.gistId);
     if (!token) { const error = 'Paste a GitHub token first.'; if (!silent) { note = error; fire(); } return { ok: false, error }; }
+    const myEpoch = epoch;
     busy = true; if (!silent) { note = 'Syncing…'; fire(); }
     try {
       let all = {}, merged = 0, created = false;
       if (gistId) {
         const g = await req(`${API}/${encodeURIComponent(gistId)}`, { headers: headers(token) });
+        if (epoch !== myEpoch) return { ok: false, error: 'Disconnected.' };
         const f = g.files && g.files[FILE];
         if (f && f.content) {
           try { const parsed = JSON.parse(f.content); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) all = parsed; }
@@ -51,6 +53,7 @@ const SYNC = (() => {
           method: 'PATCH', headers: headers(token),
           body: JSON.stringify({ files: { [FILE]: { content: JSON.stringify(all, null, 1) } } })
         });
+        if (epoch !== myEpoch) return { ok: false, error: 'Disconnected.' };
         cfg.gistId = gistId;
       } else {
         all[KEY] = { app: KEY, ...S };
@@ -58,6 +61,7 @@ const SYNC = (() => {
           method: 'POST', headers: headers(token),
           body: JSON.stringify({ description: 'Stickwell learning progress (private sync)', public: false, files: { [FILE]: { content: JSON.stringify(all, null, 1) } } })
         });
+        if (epoch !== myEpoch) return { ok: false, error: 'Disconnected.' };
         cfg.gistId = g.id;
         created = true;
       }
@@ -95,14 +99,14 @@ const SYNC = (() => {
     const status = el('p', { class: 'small', role: 'status' });
     const syncBtn = el('button', { class: 'btn primary', type: 'button', onclick: async () => { cfg.token = tokInp.value.trim(); cfg.gistId = cleanId(idInp.value); keep(); await now(); idInp.value = cfg.gistId; } }, 'Sync now');
     const copyBtn = el('button', { class: 'btn sm quiet', type: 'button', onclick: async () => { if (!cfg.gistId) return; try { await navigator.clipboard.writeText(cfg.gistId); copyBtn.textContent = 'Copied'; setTimeout(() => { copyBtn.textContent = 'Copy ID'; }, 1400); } catch (e) {} } }, 'Copy ID');
-    const discBtn = el('button', { class: 'link-btn', type: 'button', onclick: () => { clearTimeout(timer); cfg = { token: '', gistId: '', auto: false, lastAt: 0 }; note = 'Disconnected.'; keep(); tokInp.value = ''; idInp.value = ''; draw(); } }, 'Disconnect');
-    const autoSlot = el('div', {});
+    const discBtn = el('button', { class: 'link-btn', type: 'button', onclick: () => { epoch++; clearTimeout(timer); cfg = { token: '', gistId: '', auto: false, lastAt: 0 }; note = 'Disconnected.'; keep(); tokInp.value = ''; idInp.value = ''; draw(); } }, 'Disconnect');
+    const autoSeg = segEl([['off', 'Manual only'], ['on', 'Automatic']], cfg.auto ? 'on' : 'off', v => { cfg.auto = v === 'on'; keep(); if (cfg.auto && cfg.token && cfg.gistId) schedule(); }, 'Automatic sync');
     const draw = () => {
       syncBtn.disabled = busy;
       copyBtn.hidden = !cfg.gistId;
       discBtn.hidden = !cfg.token && !cfg.gistId;
       status.textContent = note || (cfg.lastAt ? `Last synced at ${fmtTime(cfg.lastAt)}.` : 'Not synced yet.');
-      autoSlot.replaceChildren(segEl([['off', 'Manual only'], ['on', 'Automatic']], cfg.auto ? 'on' : 'off', v => { cfg.auto = v === 'on'; keep(); if (cfg.auto && cfg.token && cfg.gistId) schedule(); }, 'Automatic sync'));
+      $$('button', autoSeg).forEach((b, i) => b.setAttribute('aria-pressed', String((i === 1) === cfg.auto)));
     };
     box.append(
       el('h2', {}, 'Sync across devices'),
@@ -110,7 +114,7 @@ const SYNC = (() => {
       el('dl', { class: 'opts2' },
         setRow('GitHub token', tokInp, el('p', { class: 'small muted' }, 'Create a fine-grained token on GitHub with only Gists (Read & write) permission. Stored only in this browser, never exported with your progress.')),
         setRow('Gist ID', el('div', { class: 'row' }, idInp, copyBtn), el('p', { class: 'small muted' }, 'Leave empty on your first device to create a secret Gist automatically, then paste that ID on your other device.')),
-        setRow('Auto-sync', autoSlot, el('p', { class: 'small muted' }, 'Syncs quietly after you study and when you return to this tab.')),
+        setRow('Auto-sync', autoSeg, el('p', { class: 'small muted' }, 'Syncs quietly after you study and when you return to this tab.')),
         setRow('Action', el('div', { class: 'row' }, syncBtn, discBtn), status)
       )
     );

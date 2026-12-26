@@ -2,7 +2,7 @@
 
 Use these templates when spawning **fresh** subagents (zero shared conversation context) for the independent passes defined in [check.md](check.md):
 
-- **Pass 2 — Cold read (`--cold`):** A fresh agent who has **not** read the lesson answers the questions from general knowledge alone (catches giveaway options and uninformative questions).
+- **Pass 2 — Cold read (`--cold`):** A fresh agent who has **not** read the lesson inspects standalone questions in shuffled order to verify each one is self-contained and unambiguous (catches missing context, unstated conditions, or unclear referents when questions return weeks later in spaced review).
 - **Pass 3 — Blind test (`1..N`):** A fresh agent reads the lesson one part at a time without seeing later text or answer keys, answering strictly from what was taught so far (catches missing prerequisites/bases).
 - **Pass 4 — Opponent & fact-check (`--refute` + `source.mjs`):** A fresh agent attacks every factual claim and rule by opening primary sources via `scripts/source.mjs` and searching for counterexamples.
 
@@ -16,9 +16,11 @@ Never pass the lesson summary, answer key, or your own notes to these subagents.
 You are an independent reviewer running a cold read on lesson `<LESSON_ID>` in `<SITE_DIR>`.
 Do NOT read `<SITE_DIR>/js/content/` or any lesson file.
 
-1. Run `node <SKILL_DIR>/scripts/blind_test.mjs <SITE_DIR> <LESSON_ID> --cold`.
-2. Answer each question from what you can deduce from the question alone (without reading the lesson). Write one single-line entry per question (`1: B` or `3: 42 ? guessed from option length`) to a temporary file.
-3. Run `node <SKILL_DIR>/scripts/blind_test.mjs <SITE_DIR> <LESSON_ID> --grade <answers-file>` (or report which questions were trivially guessable without reading the lesson) and return every hit verbatim.
+1. Run `node <SKILL_DIR>/scripts/blind_test.mjs <SITE_DIR> <LESSON_ID> --cold` (if the output says there are multiple pages, read `--cold 1`, `--cold 2`, …).
+2. For each standalone question, answer from the question alone without reading the lesson: write one single-line entry per question (`1: B`, or `3: ok` for open/code questions whose prompt is clear). If a question leans on missing context, unstated conditions, or an unexplained reference, add ` ? <what is missing>` (e.g. `4: ? does not say whether the sample is independent`).
+3. Save all answers to a temporary file and run:
+   `node <SKILL_DIR>/scripts/blind_test.mjs <SITE_DIR> <LESSON_ID> --cold --grade <answers-file>`
+4. Report every `UNCLEAR` and `DIFFERS FROM THE KEY` item verbatim.
 ```
 
 ---

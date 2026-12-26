@@ -82,8 +82,8 @@ mtext{font-family:var(--text);font-size:.93em}
 main{margin-left:var(--side);min-height:100dvh;outline:none}
 .brand{display:flex;align-items:center;gap:.65rem;font:var(--display-weight) var(--s4)/1.2 var(--display);letter-spacing:var(--display-track);color:var(--ink);text-decoration:none}
 /* Precision syllabus glyph: thin vertical rule linking a solid start node and hollow destination node */
-.brand-mark{width:14px;height:28px;flex:none;position:relative;border-bottom:3px solid var(--accent);border-radius:0 0 7px 7px}
-.brand-mark::before{content:"";position:absolute;left:6px;top:5px;bottom:4px;width:2px;background:var(--accent)}
+.brand-mark{width:14px;height:28px;flex:none;position:relative}
+.brand-mark::before{content:"";position:absolute;left:6px;top:5px;bottom:5px;width:2px;background:var(--accent)}
 .brand-mark::after{content:"";position:absolute;left:2px;top:1px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 16px 0 -2px var(--bg2),0 16px 0 0 var(--accent)}
 .side .brand{padding:.1rem .4rem .95rem;margin-bottom:.7rem;border-bottom:1px solid var(--rule)}
 .side-search{display:flex;align-items:center;gap:.5rem;width:100%;min-height:2.75rem;border:1px solid var(--rule);background:var(--panel);border-radius:var(--rs);padding:0 .7rem;color:var(--ink2);text-align:start;margin-bottom:.75rem;font-size:var(--s2);transition:border-color .14s,color .14s}
@@ -715,7 +715,7 @@ summary{color:var(--link);font-weight:600;font-size:var(--s2);padding:.3rem 0}
 .pgl{font-size:var(--s4);color:var(--ink2);max-width:62ch;margin-bottom:1.75rem}
 .pgt+.filters{margin-top:1.1rem}
 .filters{display:flex;flex-wrap:wrap;gap:.45rem;margin:0 0 1.45rem}
-/* Tactile index tabs rather than generic rounded SaaS capsules */
+/* Recognizable filter pills (sharp when --r: 0) */
 .pill{border:1px solid var(--rule);background:var(--panel);border-radius:min(99px,calc(var(--r)*10));min-height:2.6rem;padding:.3rem 1rem;font-size:var(--s2);font-weight:580;transition:background-color .12s,border-color .12s}
 .pill:hover{border-color:var(--ink3);background:var(--bg2)}
 .pill[aria-pressed=true]{background:var(--wash);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent2);font-weight:650}
