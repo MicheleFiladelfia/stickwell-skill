@@ -20,7 +20,7 @@ Turn a subject into a website after which somebody can do something they could n
 | 2. **Write lesson 1** | [lesson-design.md](references/lesson-design.md) before the text, with [WRITING.md](references/WRITING.md), [starter.md](references/starter.md) for the formats, [design.md](references/design.md) once for the look | `node <skill>/scripts/check_content.mjs <site>` has nothing left to say |
 | 3. **Check lesson 1** | [check.md](references/check.md) (and [subagent-prompts.md](references/subagent-prompts.md) when spawning fresh reviewers) | every check and every pass is done, and what they found is repaired |
 | 4. **The other lessons**, one at a time | nothing new. Read the plan again first | each one has gone through phase 3 before the next is begun (according to the verification level chosen in the brief: Thorough, Balanced, or Fast — see `check.md`). On 4+ lesson courses, checkpoint every 2–3 lessons by updating `course-plan.md` §7 (*Session handoff & anti-repetition ledger*) so later sessions link to earlier sections instead of repeating them |
-| 5. **Hand over** | the end of check.md | the user knows what they have, what not to rely on, and what to do now |
+| 5. **Hand over** | the end of check.md | `node <skill>/scripts/check.mjs <site> --final` has passed, or the user has heard what it calls open; the user knows what they have, what not to rely on, and what to do now |
 
 Never write a whole course first and check it afterwards. A check that cannot be run here does not stop the work: write it into the plan, and tell the user.
 
