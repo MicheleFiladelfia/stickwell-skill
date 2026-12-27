@@ -8,6 +8,8 @@ Stickwell is a skill for coding agents. Your agent builds a small website where 
 
 <img src="https://raw.githubusercontent.com/MicheleFiladelfia/stickwell-skill/media/demo.gif" width="100%" alt="Demo: a command turns a Bitcoin PDF into a course. Then, from several sites built with Stickwell: simulations of a double spend, compound interest, musical intervals and Paxos, feedback on a wrong quiz answer, and an AI tutor judging a written answer and explaining a selected sentence.">
 
+**Live demos:** [How Bitcoin works](https://michelefiladelfia.github.io/stickwell-skill/bitcoin/) *(from PDF)* · [Musical intervals by ear](https://michelefiladelfia.github.io/stickwell-skill/intervals/) *(interactive audio)*
+
 ## Why use it
 
 Your agent can already write a quiz page. Stickwell has it plan a course, teach before it asks, verify what it wrote, and bring ideas back days later ([research behind the design](docs/learning-science.md)).
