@@ -114,8 +114,17 @@ async function ask(req, res) {
   const say = o => { if (!res.writableEnded) res.write(JSON.stringify(o) + '\n'); };
   const child = spawn(p.cmd, p.args(b.model || '', prompt), { cwd: EMPTY, stdio: ['pipe', 'pipe', 'pipe'] });
   let rest = '', got = false, wrong = '', log = '', over = false;
+  const BAD_FLAG = /\b(?:unknown|unrecognized|invalid|unexpected|unsupported)\s+(?:option|flag|argument)\b|flag provided but not defined|no such option/i;
   const line = l => { let o; try { o = JSON.parse(l); } catch (e) { return; } const t = p.text(o), w = p.whole(o), x = p.bad(o); if (t) { got = true; say({ text: loud(t) }); } if (w && !got) { got = true; say({ text: loud(w) }); } if (x) wrong = x; };
-  const finish = code => { if (over) return; over = true; running--; clearTimeout(timer); clearTimeout(hard); if (rest) line(rest); if (wrong || !got) say({ error: wrong || log.trim().split('\n').pop()?.slice(0, 300) || `${p.cmd} ended without an answer (${code}).` }); res.end(); };
+  const finish = code => {
+    if (over) return; over = true; running--; clearTimeout(timer); clearTimeout(hard); if (rest) line(rest);
+    if (wrong || !got) {
+      const flagLine = !wrong && log.split('\n').find(l => BAD_FLAG.test(l))?.trim().slice(0, 180);
+      const err = wrong || (flagLine ? `${p.cmd} rejected a command-line flag (${flagLine}). Your installed ${p.cmd} version may have changed its flags: update ${p.cmd} or update the site engine (scripts/update_site.mjs).` : log.trim().split('\n').pop()?.slice(0, 300) || `${p.cmd} ended without an answer (${code}).`);
+      say({ error: err });
+    }
+    res.end();
+  };
   let hard; const stop = () => { child.kill(); hard = setTimeout(() => child.kill('SIGKILL'), 3000); }, timer = setTimeout(() => { wrong = 'No answer within three minutes.'; stop(); }, 180000);
   child.stdout.setEncoding('utf8'); child.stdout.on('data', d => { const ls = (rest + d).split('\n'); rest = ls.pop(); ls.forEach(line); });
   child.stderr.setEncoding('utf8'); child.stderr.on('data', d => { log = (log + d).slice(-2000); });

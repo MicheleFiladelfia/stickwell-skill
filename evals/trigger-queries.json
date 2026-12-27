@@ -40,6 +40,26 @@
   "should_trigger": true
  },
  {
+  "query": "Ho l'esame di diritto privato tra un mese e ho le slide del prof e due appelli passati in ./diritto. Puoi trasformarli in un sito interattivo con casi pratici e ripasso programmato?",
+  "should_trigger": true
+ },
+ {
+  "query": "Quiero aprender cómo funciona el algoritmo de Dijkstra de forma interactiva, con un simulador donde pueda probar grafos y preguntas con feedback que vuelvan en unos días",
+  "should_trigger": true
+ },
+ {
+  "query": "On a un petit repo Rust dans ./parser. Tu peux en faire un tutoriel interactif sur le web avec des exercices pratiques pour que l'équipe comprenne le flux ?",
+  "should_trigger": true
+ },
+ {
+  "query": "Bei unserer Lernseite für lineare Algebra ist Aufgabe 2 in Lektion 3 unklar und ein paar Antworten werden falsch gewertet. Kannst du das reparieren, ohne den Fortschritt zu löschen?",
+  "should_trigger": true
+ },
+ {
+  "query": "Insegnami le basi di SQL per analisi dati con un percorso interattivo dove provo le query e faccio pratica con esercizi sempre diversi",
+  "should_trigger": true
+ },
+ {
   "query": "Can you summarise this 30-page PDF on GDPR for me in a one-page brief for my manager?",
   "should_trigger": false
  },
@@ -77,6 +97,26 @@
  },
  {
   "query": "Build a React dashboard that tracks which lessons my students completed in our LMS, pulling from the Canvas API",
+  "should_trigger": false
+ },
+ {
+  "query": "Crea degli appunti in PDF con esercizi svolti e schemi riassuntivi sui circuiti RC da stampare per l'esame di fisica 2",
+  "should_trigger": false
+ },
+ {
+  "query": "Interrogami qui in chat sulla Seconda Guerra Mondiale, fammi 8 domande una alla volta e correggimi",
+  "should_trigger": false
+ },
+ {
+  "query": "Genera un mazo de Anki en CSV con 60 tarjetas de vocabulario médico en inglés y español con ejemplos",
+  "should_trigger": false
+ },
+ {
+  "query": "Explique-moi simplement comment marchent les dérivées et fais-moi une fiche mémo d'une page en Markdown",
+  "should_trigger": false
+ },
+ {
+  "query": "Erstelle eine 12-Folien-Präsentation über maschinelles Lernen für meinen Unterricht morgen",
   "should_trigger": false
  }
 ]

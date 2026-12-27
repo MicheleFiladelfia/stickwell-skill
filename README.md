@@ -4,7 +4,7 @@
 
 Stickwell is a skill for coding agents. Your agent builds a small website where you answer, calculate and predict, and ideas come back for review days later.
 
-<img src="docs/images/demo.gif" width="100%" alt="Demo: a command turns a Bitcoin PDF into a course. Then, from several sites built with Stickwell: simulations of a double spend, compound interest, musical intervals and Paxos, feedback on a wrong quiz answer, and an AI tutor judging a written answer and explaining a selected sentence.">
+<img src="https://raw.githubusercontent.com/MicheleFiladelfia/stickwell-skill/media/demo.gif" width="100%" alt="Demo: a command turns a Bitcoin PDF into a course. Then, from several sites built with Stickwell: simulations of a double spend, compound interest, musical intervals and Paxos, feedback on a wrong quiz answer, and an AI tutor judging a written answer and explaining a selected sentence.">
 
 <sub>Real sites, recoloured for the animation. AI waiting time is cut.</sub>
 
