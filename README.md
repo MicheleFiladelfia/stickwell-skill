@@ -1,6 +1,8 @@
-# Stickwell
-
-**Turn a topic, a PDF or a codebase into an interactive course with spaced review.**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MicheleFiladelfia/stickwell-skill/media/hero-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/MicheleFiladelfia/stickwell-skill/media/hero.png">
+  <img src="https://raw.githubusercontent.com/MicheleFiladelfia/stickwell-skill/media/hero.png" width="100%" alt="Stickwell — Turn a topic, a PDF or a codebase into a learning site that sticks, with spaced review.">
+</picture>
 
 Stickwell is a skill for coding agents. Your agent builds a small website where you answer, calculate and predict, and ideas come back for review days later.
 
