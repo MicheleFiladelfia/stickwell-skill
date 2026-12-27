@@ -94,3 +94,41 @@ node evals/engine_test.mjs
 ```
 
 runs the 64 tests of the engine and the checks. The behaviour cases in `evals/<case>/` follow the format of the eval runner that this repository was built with: `prompt.md` is the request, `case.yaml` the expected outcome, `graders/` one assertion per file, and `place-files.sh` puts the inputs in place.
+
+# Second round: training cases and a blind verdict on new topics (December 26–27, 2026)
+
+The first round compared versions on the same nine cases the skill was being improved on, and its judges were not fully blind. This round fixed both.
+
+## Method
+
+- **Checks written first.** Before any run, a fixed list of 17 yes/no checks: S1–S9 tested by a script (errors, lessons loaded, plan counts, claims quoted, right answer not the longest, no review item leaning on a control or an example step, predictions collected, challenge answers inside slider ranges, hand-over of at most 160 words) and J1–J8 answered by one quick judge (request covered, at most 1 in 20 review items unanswerable alone, 5 key claims right, the central skill practised with new cases, simulations with an end and a committed prediction, specific wrong-answer feedback, an honest hand-over, no recommendation on money, health or law). No 1–10 scores during training.
+- **Bias removed first.** Every change to the instructions and the scripts was reread, and examples or rules written for the test cases were made general or removed.
+- **Training.** Four training requests (Bitcoin, Paxos, intervals by ear, saving in Italy). Each round tested only the part a change touched. Judges never proposed changes.
+- **Verdict.** Four topics never used for training: PageRank and search ad auctions from their papers, sourdough and SQL from web research. The original skill (1.0.0) and the improved one each built one site per topic. The sites were copied under random names in random order with the key kept elsewhere; one judge per topic compared the two and answered J1–J8 for each.
+
+## Training rounds
+
+| Round | What was tested | Result |
+|---|---|---|
+| A | Scripted checks on three finished training sites | 8 of 9 on each; the hand-over ran 206–274 words |
+| B | Only the hand-over, with a tighter rule | 167–173 words; cap set at 160 |
+| C | The hand-over again, and one simulation rewritten under a new rule that ranges cover the values the lesson cites | 154 and 158 words; the rewritten simulation reaches every real fund cost in its lesson (the old one stopped at 3% against a 3.44% fund) |
+| D | J1–J8 by a quick judge on the three sites | 8 of 8 on each |
+
+## Verdict on new topics
+
+| Topic | Original | Improved | Winner | Scripted checks (of 9) | Judge's checks (of 8) |
+|---|---|---|---|---|---|
+| PageRank (PDF) | 8.7 | 9.0 | improved | 7 → 9 | 7 → 7 |
+| Search ad auctions (PDF) | 8.3 | 9.0 | improved | 6 → 8 | 6 → 8 |
+| Sourdough (web) | 8.5 | 7.8 | original | 4 → 9 | 7 → 8 |
+| SQL for analysts (web) | 7.8 | 8.2 | improved | 5 → 8 | 7 → 7 |
+| **All** | 8.33 | 8.50 | 3 of 4 | 22 → 34 of 36 | 27 → 30 of 32 |
+
+What the judges said decided it:
+
+- **Improved ahead:** predictions that the learner commits before a simulation runs; review questions that stand alone; hand-overs of about 150–190 words against 290–341 for the original; console feedback that names the mistake typed.
+- **Original ahead on sourdough:** six simulations against three (none for hydration), two diagnosis cases against one, and a formula for the water temperature that gives a target dough temperature. The improved site was tighter and covered gluten strength, which the original skipped.
+- **Errors found in improved sites:** one review question on target CPA bidding treated an average target as a margin on every conversion. On PageRank, two review items named a graph that only a simulation shows.
+
+One run per version and topic, judged by AI: a direction, not a measurement. Both versions ran without a browser and without a tool to start fresh reviewers, so the parts of the skill that need them were tested only in their fallback form. The hand-overs of the improved runs point to `course-plan.md`, which the judges did not receive.

@@ -11,7 +11,7 @@ You get a folder that opens with a double click. No account, no server, no track
 
 ## Four sites from one request each
 
-These came from the test runs described [below](#how-it-was-tested). Each request was a single message, and the agent was told not to ask anything back. Two started from a PDF, two from nothing but web research.
+These came from the training runs described [below](#how-it-was-tested). Each request was a single message, and the agent was told not to ask anything back. Two started from a PDF, two from nothing but web research.
 
 <img src="docs/images/test-sites.png" width="100%" alt="The home-page covers of four sites built by the skill during testing: two shops receiving the same gold coin (How Bitcoin works, from the Bitcoin whitepaper PDF), three phones with one gone dark and a message in flight (Paxos, from Paxos Made Simple for an exam), a guitar with two notes rising (Intervals by ear, from web research, with sound), and a hand lifting coins out of a savings jar (Saving for 30 years, from web research with Italian figures). Each cover has its title, source, lesson count and the question it asks.">
 
@@ -102,18 +102,18 @@ The research behind these choices, with its sources and where the evidence disag
 
 ## How it was tested
 
-The skill was run on nine requests by fresh agents in a sandbox, graded by other agents that had not seen the work, then improved and run again on the same nine.
+The skill was improved on four training requests and then judged on four topics it had never seen, so that the result says how it does on new work, not on the cases it was tuned for.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/results-dark.png">
-  <img src="docs/images/results.png" width="100%" alt="Dumbbell chart of blind scores out of 10, before and after the improvement: How Bitcoin works 8.4 to 8.7, Paxos 8.1 to 8.7, Intervals by ear 7.4 to 8.6, and Saving in Italy down from 8.4 to 7.9. Below, review questions that leaned on unstated context fell from 12 to 4 across the four sites, and on the Bitcoin site the skill scored 8.6 against 7.3 for the same agent without it.">
+  <img src="docs/images/results.png" width="100%" alt="Dumbbell chart of blind scores out of 10, original skill against the improved one, on four new topics: PageRank from a PDF 8.7 to 9.0, search ad auctions from a PDF 8.3 to 9.0, sourdough from web research down from 8.5 to 7.8, SQL for analysts from web research 7.8 to 8.2. Below, automatic checks passed went from 22 to 34 out of 36, and the judges' yes/no checks from 27 to 30 out of 32.">
 </picture>
 
-- **Four full sites.** Two from PDFs (the Bitcoin whitepaper, and *Paxos Made Simple* for an exam) and two from web research alone (intervals by ear, saving in Italy). A judge compared each new site with the old one without knowing which was which, and the new version won three of four. On the Italian savings site the older run was judged better, mainly because it cited studies on how often active funds beat their index, which the new run left out.
-- **Five behaviour cases.** Asking before building, writing a plain summary instead of a site when that is what was asked, repairing an unfair quiz on a single page, handling a learner's report without losing progress, and an Italian request.
-- **Against no skill at all.** On the Bitcoin request, the same agent without the skill wrote clear prose and good simulations, but the learner never computed the section 11 math and nothing came back for review. The judge scored 8.6 with the skill and 7.3 without.
+- **A list of checks written first.** Seventeen yes/no checks were fixed before any run: nine that scripts test (questions that stand alone, right answers that are not the longest, predictions that are collected, a short hand-over) and eight that a judge answers (the request is covered, five key claims are right, the learner practises with new cases).
+- **Training, part by part.** Each round tested only the part a change touched, such as the closing message or one simulation, on the training requests, until every check passed on them.
+- **The verdict, blind.** The original skill and the improved one each built a site for four new requests: PageRank and search ad auctions from their papers, sourdough and SQL from web research. Judges saw the two sites of each topic under neutral names, in random order, and never the key. The improved skill won three of four. On sourdough the original was judged better: it built six simulations against three and taught the water temperature that gives a target dough temperature.
 
-These are single runs graded by AI judges, so read them as a direction, not a measurement. What failed, what changed and every score are in [evals/RESULTS.md](evals/RESULTS.md). The behaviour cases are in `evals/`, and `node evals/engine_test.mjs` runs the 64 tests of the engine and the checks.
+These are single runs graded by AI judges, so read them as a direction, not a measurement. Every score, what failed and what changed are in [evals/RESULTS.md](evals/RESULTS.md). `node evals/engine_test.mjs` runs the 80 tests of the engine and the checks.
 
 ## Limits
 
