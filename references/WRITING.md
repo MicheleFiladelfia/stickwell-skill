@@ -8,6 +8,7 @@ These are defaults. Your judgement and what the lesson needs come first, so depa
 - Cut words that add nothing: filler, empty intensifiers, doubled hedges, and summaries that repeat the paragraph.
 - Skip what the learner already knows, and trust them to follow a plain statement. Be as brief as completeness allows.
 - Write about the subject. The lesson seldom needs to describe its own layout or plan, and the first sentence under a heading need not repeat the heading.
+- Teach the subject directly, not the structure of the source. Say what holds rather than “In section 2…”, “Chapter 4 adds…”, or “Slide 7 says…”. Section and page numbers belong in the `claims` list, unless the learner specifically needs to locate a passage in the source.
 
 ## Say what happens
 
