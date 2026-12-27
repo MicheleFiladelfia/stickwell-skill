@@ -1,79 +1,74 @@
-<img src="docs/images/demo.webp" width="100%" alt="Stickwell turns a whitepaper PDF into a course. In live simulations a network splits over a coin spent twice, savings grow, two notes fall into step and two Paxos proposers block each other. A wrong quiz answer is explained, an AI tutor judges a written answer as partly right and explains a selected sentence, and the install command closes the loop.">
-
-<sub>Real pages built with Stickwell, recoloured to match, with the AI's waiting time cut.</sub>
-
 # Stickwell
 
-**An agent skill that turns a topic, a PDF, your notes or a codebase into an interactive site you learn from, not just read.**
+**Turn a topic, a PDF or a codebase into an interactive course with spaced review.**
 
-You get a folder that opens with a double click. No account, no server, no tracking.
+Stickwell is a skill for coding agents. Your agent builds a small website where you answer, calculate and predict, and ideas come back for review days later.
 
-[Install](#install) · [Use it](#use-it) · [Why it is different](#why-it-is-different) · [How it works](#how-it-works) · [Limits](#limits)
+<img src="docs/images/demo.gif" width="100%" alt="Demo: a command turns a Bitcoin PDF into a course. Then, from several sites built with Stickwell: simulations of a double spend, compound interest, musical intervals and Paxos, feedback on a wrong quiz answer, and an AI tutor judging a written answer and explaining a selected sentence.">
 
-## Install
+<sub>Real sites, recoloured for the animation. AI waiting time is cut.</sub>
 
-Claude Code:
+## Why use it
+
+Your agent can already write a quiz page. Stickwell has it plan a course, teach before it asks, check what it wrote and bring the ideas back later ([research behind the design](docs/learning-science.md)).
+
+A Stickwell course has:
+
+- **Ten kinds of question**, with feedback written for the usual mistakes.
+- **Simulations** where you predict the result, then run them.
+- **Spaced review.** Key questions come back with new numbers or cases.
+- **Exam mode:** a timed practice exam and a day-by-day plan up to the date.
+- **Plain files** with no build step, account or tracking. It works on phones, and offline once published over `https`.
+
+An optional AI tutor judges written answers and explains selected text. Use a Claude, Gemini or OpenAI API key, or your Claude Code, Antigravity or Codex plan.
+
+## Quick start
+
+Install it in Claude Code:
 
 ```bash
 git clone https://github.com/MicheleFiladelfia/stickwell-skill.git ~/.claude/skills/stickwell
 ```
 
-Antigravity, Codex and other agents that read `~/.agents/skills`:
+For Antigravity, Codex and other agents that read `~/.agents/skills`, clone to `~/.agents/skills/stickwell` instead. Update later with `git pull` in that folder.
 
-```bash
-git clone https://github.com/MicheleFiladelfia/stickwell-skill.git ~/.agents/skills/stickwell
+Then ask. In Claude Code:
+
+```text
+/stickwell Turn the PDFs in this folder into a course.
 ```
 
-It follows the open [Agent Skills](https://agentskills.io) format, is tested in Claude Code and Antigravity, and updates with `git pull`. The checks need [Node.js](https://nodejs.org) 22+ (no npm packages); checking pages in a browser also needs Chrome, Chromium, Edge or Brave.
+Elsewhere, leave out `/stickwell` and use your own words:
 
-## Use it
+- `Teach me why tides happen.`
+- `My exam is in three weeks. Here are my notes and last year's paper.`
+- `Teach me recursion in Python with exercises I can run.`
+- `Question 3 is wrong. Fix it and keep my progress.`
 
-Ask in any language, or type `/stickwell` in Claude Code.
+The agent asks up to four short questions and shows the lesson plan before building; say *"just decide"* to skip both.
 
-| You want to | Say something like |
-|---|---|
-| Learn a topic | `Make me an interactive lesson on why tides happen.` |
-| Study your material | `Turn the PDFs in this folder into a course.` |
-| Prepare for an exam | `My exam is in three weeks. Here are my notes and last year's paper.` |
-| Practise code | `Teach me recursion in Python with exercises I can run.` |
-| Change a site | `Add a lesson on transactions and keep my progress.` |
+You get a folder. Open `index.html`. To use the tutor with your plan, or to run exercises in languages other than JavaScript, open `Open.command` (Mac), `Open.bat` (Windows) or `sh Open.sh` (Linux) instead.
 
-It asks up to four short questions, shows the lessons it plans and waits for your yes. Say *"just decide"* to skip both. Then open `index.html`. For the AI tutor on your own plan, or code exercises beyond JavaScript, use `Open.command` (Mac), `Open.bat` (Windows) or `sh Open.sh` (Linux).
+**You need:**
 
-## Why it is different
+- An agent that supports [Agent Skills](https://agentskills.io). Tested in Claude Code and Antigravity.
+- [Node.js](https://nodejs.org) 22 or newer for the checks and for `Open.*`. No npm packages.
+- Chrome, Chromium, Edge or Brave to check the pages, and web access to verify facts. Without them, you are told what could not be checked.
 
-**It makes you do the work.** A summary feels like learning and fades within a week. A Stickwell site has you predict, compute, explain and recall:
+## How the content is checked
 
-- ten kinds of question, with feedback written for the mistake you made
-- simulations where you commit to a prediction before you run them
-- new numbers or a new case in practice and review, so you cannot memorise the answer
-- spaced review, and timed practice exams with a daily plan when there is a date
-- an optional AI tutor that judges what you write and explains what you select (Claude Code, Antigravity, Codex or your own API key)
+The agent is told to open a source for every claim and to compute every number. Lessons are written one at a time.
 
-**It checks what it teaches.** The agent is told to open a source for every claim and to compute every number. Scripts then recompute the figures, try the rules on their cases, look for quoted words in the sources and open the pages in a browser. Where the agent can start fresh readers, they answer the questions without having seen the lesson being written and try to prove its claims false. One lesson is checked before the next begins, and at the end you are told what could not be verified.
+1. **Scripts check each lesson before the next is written.** They recompute declared calculations, test declared rules, look for quoted words in the sources and, with a browser, open every page.
+2. **Fresh agents read the lessons**, where your agent can start them: after each lesson in short courses, and after lesson 1 and then in groups in longer ones. They did not write them, so they answer the questions cold and try to disprove the claims.
 
-**The result is yours.** Plain HTML, CSS and JavaScript with no build step, light and dark themes, phone layout, offline use over `https`, and progress saved in your browser.
+## Before you rely on it
 
-In one comparison on the Bitcoin whitepaper, an AI judge scored a site built with an earlier version of the skill 8.6 out of 10, and a site built by the same agent without the skill 7.3. Both had the numbers right; without the skill the learner never computed anything and nothing came back for review. It is a single run, so read it as a direction ([all results](evals/RESULTS.md)).
+- An AI writes the lessons, so errors can get through. Lessons list their sources, and you can flag a question and hand your notes back to the agent.
+- Code exercises in languages other than JavaScript run on your computer **without a sandbox**. For a site you did not make, open only `index.html`, never `Open.*`.
+- The AI tutor is off until you connect it. It then also asks questions on its own, which you can turn off, and may cost money. The provider receives the current section, what you write and your recent mistakes ([details](references/ai.md)).
+- Optional sync uses a secret GitHub Gist, which anyone with its link can read. The token stays in your browser, where other pages on the same origin can read it, so give it Gist access only.
 
-## How it works
+## License
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/how-it-works-dark.png">
-  <img src="docs/images/how-it-works.png" width="100%" alt="Five steps: plan the path, write one lesson, check it, write the next lesson, hand over. A loop repeats one lesson at a time.">
-</picture>
-
-The research behind these choices, including where the evidence disagrees, is in [docs/learning-science.md](docs/learning-science.md).
-
-## Limits
-
-- An AI writes the lessons, so errors can still get through. Every lesson lists its sources and every question has a link to report a problem.
-- Exercises in languages other than JavaScript run on your computer with your permissions, without a sandbox. Open a site you did not make with `index.html` only, never with `Open.*`.
-- A connected AI tutor may cost money and receives the section you are reading ([details](references/ai.md)).
-- Optional sync through a GitHub Gist keeps its token in the browser, where other pages on the same origin can read it. Use a fine-grained token limited to Gists.
-
-## Credits and license
-
-The writing guide draws on [humanizer](https://github.com/blader/humanizer) by Siqi Chen, [stop-slop](https://github.com/hardikpandya/stop-slop) by Hardik Pandya (both MIT) and *The Elements of Style* by William Strunk Jr. The diagram above is set in Atkinson Hyperlegible by the Braille Institute (SIL OFL).
-
-[MIT](LICENSE). [Third-party notices](THIRD-PARTY-NOTICES.md).
+[MIT](LICENSE). See the [third-party notices](THIRD-PARTY-NOTICES.md).
