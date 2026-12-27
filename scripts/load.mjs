@@ -64,7 +64,7 @@ export function load(root, err = () => {}) {
 let timers = 0;      // the ids of timers, one count for every simulation: a cleanup of an earlier one stops nothing of this one
 /* how long one simulation may take here, in seconds of the computer's own clock, and how much memory it may add (MB): then it is stopped and said */
 export const LAB_LIMIT = { s: +process.env.STICKWELL_LAB_SECONDS || 20, mb: +process.env.STICKWELL_LAB_MB || 1500 };
-export function runLab({ ctx }, id, tell) {
+export function runLab({ ctx, reseed = () => {} }, id, tell) {
   const t0 = performance.now(), mb0 = process.memoryUsage().heapUsed / 1e6, labName = id === null ? 'the preview' : `simulation ${id}`; let over = '', told = false, beats = 0;
   /* memory that nothing uses any more is not a leak: before a simulation is stopped for its memory, it is cleared and measured again */
   const heap = () => process.memoryUsage().heapUsed / 1e6, clear = () => { v8.setFlagsFromString('--expose-gc'); vm.runInNewContext('gc')(); };
@@ -122,7 +122,7 @@ export function runLab({ ctx }, id, tell) {
   /* a control whose only effect is another sound has an effect: what it plays is recorded with the state */
   const mute = [], judge = (label, states, what) => {
     const heard = new Set(states.map(s => s[3])).size > 1;
-    if (new Set(states.map(s => s[0])).size <= 1) { if (!heard) mute.push(`“${label}” has no visible effect across its ${what}`); }
+    if (new Set(states.map(s => s[0])).size <= 1) { if (!heard) mute.push({ label, what }); }
     else if (!heard && states.some(s => s[2]) && new Set(states.map(s => s[1])).size <= 1) warns.add(`“${label}” does not change the visual diagram (only numbers or text change): show its effect visually, or drop the control`);
   };
   let controls = 0, pictures = false;
@@ -188,9 +188,18 @@ export function runLab({ ctx }, id, tell) {
   }
   if (over) warns.add(over);
   if (slow) warns.add(`does not finish ${slow} within 10 seconds here: a loop that never ends, or a part of the page that this check imitates badly. Try it in a browser`);
-  /* a control that changes nothing that can be seen, and plays nothing when it moves: it may still change what a button plays later, which cannot be seen here */
+  /* a control that changes nothing when it moves may be a setting for a run that a button starts: open the simulation anew for each of its values,
+     press every other button once, and compare what is seen and heard after each. Chance and clock are the same each time, so that only the control differs */
+  const settles = ({ label, what }) => {
+    const ends = new Set(), at = () => live().find(e => e.at['aria-label'] === label && (what === 'range' ? e.at.type === 'range' : what === 'options' ? e.tagName === 'SELECT' : /\bseg\b/.test(classesOf(e))));
+    const after = set => { try { ctx.runCleanups?.(); } catch (e) {} clock.q = []; clock.t = 0; reseed('settles ' + id); host = node('div'); run('when it opens', () => ctx.LAB_TO_RUN(id, host), 1e4); const c = at(); if (!c) return; run(`with “${label}” set`, () => set(c), 1e4);
+      const own = new Set(real(c)), seen = []; for (const k of [...new Set(live().filter(e => btn(e) && !own.has(e) && !/\bseg\b/.test(classesOf(e.parentNode || { at: {}, classList: '' }))).map(name))].slice(0, 8)) { const b = live().find(e => btn(e) && name(e) === k); if (b) { run(`after “${k}”`, () => b.click(), 1e4); seen.push(snap(host) + sound.join(';')); } } ends.add(seen.join('|')); };
+    const c = at(); if (!c) return false;
+    const turns = what === 'range' ? [...new Set([c.at.min, c.at.max].map(String))].map(v => e => { e.value = v; send(e, 'input'); send(e, 'change'); }) : what === 'options' ? real(c).map(o => o.at.value ?? o.textContent).map(v => e => { e.value = v; send(e, 'change'); }) : real(c).map((_, i) => e => real(e)[i].click());
+    for (const t of turns) { after(t); if (ends.size > 1) return true; if (spent()) return true; } return false; };
+  const useless = bad.size || over || slow ? mute : mute.filter(m => !settles(m));
   const sounds = id !== null && /\b(tones|pluck|soundEl|AudioContext|Audio|speechSynthesis)\b/.test(String(ctx.LAB_TO_RUN(id)));
-  mute.forEach(m => warns.add(sounds ? `${m}. If this control only changes the sound that the simulation plays, accept this warning` : m));
+  useless.map(m => `“${m.label}” has no visible effect across its ${m.what}`).forEach(m => warns.add(sounds ? `${m}. If this control only changes the sound that the simulation plays, accept this warning` : m));
   /* a simulation in which there is nothing to see: its controls exchange words, numbers and colours, or make a bar longer, as a table or BARS would. Sounds are something to hear */
   if (id !== null && !bad.size && !over && controls && !pictures && !/\b(tones|pluck|soundEl|AudioContext|Audio)\(/.test(String(ctx.LAB_TO_RUN(id)))) warns.add('shows no thing: its controls only exchange words, numbers and colours, or change the length of a bar. If a table or BARS says the same, use that. Otherwise draw what the idea is about, and let the control move it. For a protocol, draw the parts and the messages between them (motion.md, section 5)');
   /* tell(where, words): what the simulation says in each state, for somebody who reads it: a message chosen by position is often wrong in one of them */

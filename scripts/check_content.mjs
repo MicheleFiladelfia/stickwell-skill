@@ -490,10 +490,13 @@ function claimsOf(l, w) {
   /* one encyclopedia page behind most of the lesson: its errors become the errors of the lesson */
   { const web = list.map(c => c[3]).filter(u => /^https?:/.test(u || '')), ency = web.filter(u => /\bwikipedia\.org|britannica\.com|investopedia\.com/.test(u)), n = {}; web.forEach(u => { const k = u.split('#')[0]; n[k] = (n[k] || 0) + 1; }); const [top, k] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] || ['', 0];
     if (web.length > 3 && ency.length > web.length / 2) warn(w, `${ency.length} of ${web.length} claims rest on an encyclopedia: open the works that it cites, and name those`); else if (web.length > 3 && k > web.length / 2) warn(w, `${k} of ${web.length} claims rest on one page, ${top}: find an independent source for what the lesson rests on`); }
-  /* statements that look like facts and that no claim covers */
+  /* statements that look like facts and that no claim covers. “Section 4 adds a cost to every block” in a lesson on a paper says where something stands in the paper:
+     it is passed over when the sources of the lesson are cited by section, none of them is a law, and nothing else in the sentence looks like a fact */
+  const PLACE = /^(?:Section|§) ?\d+(?:\.\d+)*\b/, froms = list.map(c => String(c[2] || '')), paper = froms.some(f => /\bsections? \d|§ ?\d/i.test(f)) && !froms.some(f => /\b(act|code|law|statute|directive|regulation|constitution|treaty|convention|gdpr|u\.?s\.?c)\b/i.test(f));
+  const places = s => { if (!paper || !PLACE.test(s)) return false; const rest = s.replace(PLACE, ''); return !/\d/.test(rest) && !FACT.test(rest) && !/\b(shows?|proves?|finds?|found|claims?|reports?|says?) that\b/i.test(rest); };
   const known = list.map(c => ({ sec: c[1], st: stems(c[0]), y: String(c[0]).match(/\b\d{3,4}\b/g) || [] })), missing = []; let sec = null;
   const look = (v, sec) => { for (const s of [v].flat(9).filter(x => typeof x === 'string').flatMap(sentences)) {
-    const ys = yearsIn(s); if (!ys.length && !FACT.test(s)) continue; if (ys.length && ys.every(y => listed.has(y))) continue;
+    const ys = yearsIn(s); if (!ys.length && (!FACT.test(s) || /\?[”"’)]*$/.test(s.trim()) || places(s))) continue; if (ys.length && ys.every(y => listed.has(y))) continue;
     const st = stems(s); if (!ys.length && known.some(k => { const n = [...k.st].filter(x => st.has(x)).length; return n >= 3 || n >= .4 * Math.min(k.st.size, st.size); })) continue; missing.push(s); } };
   l.blocks.forEach(b => { if (b.t === 'h') sec = b.id; else { look(b.t === 'real' ? [b.items.map(i => i.slice(0, 2)), b.habit] : words(b), sec); if (b.q) look([b.q.why, b.q.no], sec); } if (b.t === 'real') realOnes(b, sec); });
   if (SITE.real && !l.blocks.some(b => b.t === 'real')) err(w, 'site.js says real: true, and there is no real application (REAL): show two or three cases in which somebody really used this, with name, place or date, and a source. Section 7 of references/lesson-design.md');
