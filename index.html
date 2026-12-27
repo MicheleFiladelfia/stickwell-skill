@@ -3,46 +3,686 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Stickwell — Live Demo Courses</title>
+  <meta name="color-scheme" content="light dark">
+  <title>Stickwell — Turn a topic, a PDF, or a codebase into a learning site that sticks</title>
+  <meta name="description" content="An open-source skill for coding agents that builds interactive learning websites with simulations, ten question types, spaced review, and automated checks.">
   <style>
-    :root { color-scheme: light dark; --bg: #faf9f6; --card: #ffffff; --ink: #18181b; --muted: #52525b; --border: #e4e4e7; --accent: #1d4ed8; }
-    @media (prefers-color-scheme: dark) {
-      :root { --bg: #111113; --card: #1a1a1e; --ink: #f4f4f5; --muted: #a1a1aa; --border: #27272a; --accent: #60a5fa; }
+    :root {
+      color-scheme: light dark;
+      --bg-light: #ffffff;
+      --bg-dark: #13171f;
+      --surface-light: #f6f8fb;
+      --surface-dark: #1b222e;
+      --ink-light: #1e2a3a;
+      --ink-dark: #eef2f7;
+      --muted-light: #5b6779;
+      --muted-dark: #9aa6b8;
+      --rule-light: #dce3ec;
+      --rule-dark: #2b3547;
+      --accent-light: #1e50b8;
+      --accent-dark: #74a9ff;
+      --on-accent-light: #ffffff;
+      --on-accent-dark: #0e1624;
+      --signal-light: #f47230;
+      --signal-dark: #ff8a4c;
+      --code-bg: #161b26;
+      --code-ink: #e8edf5;
+      --code-muted: #8b99b0;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --ink: var(--ink-light);
+      --muted: var(--muted-light);
+      --rule: var(--rule-light);
+      --accent: var(--accent-light);
+      --on-accent: var(--on-accent-light);
+      --signal: var(--signal-light);
+
+      --sans: "Avenir Next", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --measure: 44rem;
+      --wide: 60rem;
+      --pad: clamp(1.1rem, 3vw, 2.5rem);
     }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --ink: var(--ink-dark);
+        --muted: var(--muted-dark);
+        --rule: var(--rule-dark);
+        --accent: var(--accent-dark);
+        --on-accent: var(--on-accent-dark);
+        --signal: var(--signal-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --ink: light-dark(var(--ink-light), var(--ink-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --rule: light-dark(var(--rule-light), var(--rule-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --on-accent: light-dark(var(--on-accent-light), var(--on-accent-dark));
+        --signal: light-dark(var(--signal-light), var(--signal-dark));
+      }
+    }
+
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
-    main { max-width: 720px; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
-    h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 0.5rem; letter-spacing: -0.02em; }
-    .lead { color: var(--muted); margin: 0 0 2rem; font-size: 1.05rem; }
-    .grid { display: grid; gap: 1rem; }
-    a.card { display: block; padding: 1.25rem 1.4rem; background: var(--card); border: 1px solid var(--border); border-radius: 12px; text-decoration: none; color: inherit; transition: border-color 0.15s, transform 0.15s; }
-    a.card:hover { border-color: var(--accent); transform: translateY(-1px); }
-    .card h2 { margin: 0 0 0.35rem; font-size: 1.2rem; color: var(--accent); }
-    .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
-    .meta { display: inline-block; margin-top: 0.65rem; font-size: 0.82rem; color: var(--muted); }
-    footer { margin-top: 2.5rem; font-size: 0.9rem; color: var(--muted); }
-    footer a { color: var(--accent); }
+    html { scroll-behavior: smooth; accent-color: var(--accent); }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      font-size: 1.03rem;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent); text-underline-offset: 0.18em; }
+    a:focus-visible, button:focus-visible, [tabindex="0"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .wrap {
+      max-width: var(--wide);
+      margin: 0 auto;
+      padding-inline: var(--pad);
+    }
+
+    /* Top navigation */
+    header.topbar {
+      border-bottom: 1px solid var(--rule);
+      background: var(--bg);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-block: 0.9rem;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-weight: 700;
+      font-size: 1.08rem;
+      color: var(--ink);
+      text-decoration: none;
+      letter-spacing: -0.015em;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--signal);
+      display: inline-block;
+    }
+    nav.topnav {
+      display: flex;
+      align-items: center;
+      gap: 1.35rem;
+      flex-wrap: wrap;
+      font-size: 0.95rem;
+    }
+    nav.topnav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    nav.topnav a:hover { color: var(--ink); }
+
+    /* Hero */
+    .hero {
+      padding-block: clamp(1.75rem, 4vw, 3rem) clamp(2rem, 4vw, 3.25rem);
+    }
+    .hero-banner {
+      display: block;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--rule);
+      overflow: hidden;
+      margin-bottom: 1.75rem;
+    }
+    .hero-banner img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .hero-copy {
+      max-width: var(--measure);
+    }
+    .hero-copy p {
+      font-size: clamp(1.12rem, 1.5vw, 1.24rem);
+      line-height: 1.55;
+      margin: 0 0 1.4rem;
+      color: var(--ink);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 2.25rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.68rem 1.2rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.96rem;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--rule);
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    .demo-frame {
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .demo-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Sections */
+    section.block {
+      padding-block: clamp(2.25rem, 5vw, 3.75rem);
+      border-top: 1px solid var(--rule);
+    }
+    section.block h2 {
+      font-size: clamp(1.45rem, 2.5vw, 1.85rem);
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.75rem;
+    }
+    section.block h3 {
+      font-size: 1.1rem;
+      line-height: 1.3;
+      margin: 1.75rem 0 0.5rem;
+      letter-spacing: -0.01em;
+    }
+    .prose {
+      max-width: var(--measure);
+    }
+    .lead {
+      color: var(--muted);
+      margin: 0 0 1.75rem;
+      max-width: var(--measure);
+    }
+
+    /* Live Demo Plates */
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+    .demo-plate {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+    .demo-plate:hover {
+      border-color: var(--accent);
+    }
+    .demo-plate h3 {
+      margin: 0 0 0.45rem;
+      font-size: 1.22rem;
+      color: var(--ink);
+    }
+    .demo-plate p {
+      margin: 0 0 1.2rem;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+    .demo-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--rule);
+      font-size: 0.88rem;
+    }
+    .demo-source { color: var(--muted); }
+    .demo-open { color: var(--accent); font-weight: 600; }
+
+    /* Feature list: editorial two-column ruled layout */
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem 2.25rem;
+      margin: 1.75rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .features li {
+      padding-top: 0.95rem;
+      border-top: 1px solid var(--rule);
+    }
+    .features strong {
+      display: block;
+      font-size: 1.02rem;
+      margin-bottom: 0.25rem;
+      color: var(--ink);
+    }
+    .features span {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* Quick start steps */
+    .steps {
+      max-width: var(--measure);
+    }
+    .code-box {
+      position: relative;
+      margin: 0.85rem 0 1.15rem;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border-radius: 10px;
+      border: 1px solid var(--rule);
+      color-scheme: dark;
+    }
+    .code-box pre {
+      margin: 0;
+      padding: 1rem 4.2rem 1rem 1.1rem;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 0.55rem;
+      right: 0.55rem;
+      background: #252d3d;
+      color: var(--code-ink);
+      border: 1px solid #39445a;
+      border-radius: 6px;
+      padding: 0.28rem 0.6rem;
+      font-size: 0.78rem;
+      font-family: var(--sans);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #313b50; }
+    code.inline {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+    }
+    .prompt-list {
+      margin: 0.6rem 0 1.2rem;
+      padding-left: 1.25rem;
+    }
+    .prompt-list li {
+      margin-bottom: 0.4rem;
+    }
+
+    /* Verification table (responsive with container query) */
+    .table-wrapper {
+      overflow-x: auto;
+      max-inline-size: 100%;
+      container-type: inline-size;
+      margin: 1.5rem 0 1.25rem;
+    }
+    table.modes {
+      width: 100%;
+      max-width: var(--measure);
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.95rem;
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    table.modes caption {
+      text-align: left;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      color: var(--ink);
+    }
+    table.modes th, table.modes td {
+      text-align: left;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--rule);
+    }
+    table.modes tbody tr:last-child th,
+    table.modes tbody tr:last-child td {
+      border-bottom: 0;
+    }
+    table.modes thead th {
+      background: var(--surface);
+      font-weight: 600;
+      color: var(--ink);
+    }
+    table.modes tbody th {
+      font-weight: 600;
+      background: var(--bg);
+    }
+    @container (width < 520px) {
+      table.modes, table.modes thead, table.modes tbody, table.modes tr, table.modes th, table.modes td {
+        display: block;
+      }
+      table.modes { border: 0; border-radius: 0; }
+      table.modes thead { display: none; }
+      table.modes tr {
+        border: 1px solid var(--rule);
+        border-radius: 10px;
+        margin-bottom: 0.85rem;
+        overflow: hidden;
+      }
+      table.modes tbody th {
+        background: var(--surface);
+      }
+      table.modes td::before {
+        font-weight: 600;
+        color: var(--ink);
+      }
+      table.modes td:nth-child(2)::before { content: "Fresh reviewer runs: "; }
+      table.modes td:nth-child(3)::before { content: "Default for: "; }
+    }
+
+    .check-list {
+      max-width: var(--measure);
+      padding-left: 1.25rem;
+      margin: 0.75rem 0 1.25rem;
+    }
+    .check-list li { margin-bottom: 0.65rem; }
+
+    .notes-list {
+      max-width: var(--measure);
+      padding-left: 1.25rem;
+      margin: 0.5rem 0 0;
+    }
+    .notes-list li {
+      margin-bottom: 0.7rem;
+      color: var(--muted);
+    }
+    .notes-list strong { color: var(--ink); }
+
+    footer.site-footer {
+      border-top: 1px solid var(--rule);
+      padding-block: 2rem 3rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .footer-links {
+      display: flex;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Stickwell — Live Demos</h1>
-    <p class="lead">Two interactive courses generated by Stickwell (plain static files, no account or tracking). AI tutor and Gist sync are disabled on these public demos.</p>
-    <div class="grid">
-      <a class="card" href="./bitcoin/">
-        <h2>How Bitcoin works →</h2>
-        <p>Built from the original Bitcoin whitepaper PDF. Covers transactions, proof-of-work, longest chain, and section 11 attacker math with interactive simulations.</p>
-        <span class="meta">3 lessons · PDF source · Simulations &amp; spaced review</span>
-      </a>
-      <a class="card" href="./intervals/">
-        <h2>Musical intervals by ear →</h2>
-        <p>Built from web research. Train octaves, fifths, fourths, thirds, and tritones with interactive Web Audio exercises and an Ear Gym.</p>
-        <span class="meta">4 lessons · Web research · Interactive audio &amp; spaced review</span>
-      </a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top"><span class="brand-dot" aria-hidden="true"></span>Stickwell</a>
+      <nav class="topnav" aria-label="Primary">
+        <a href="#demos">Live demos</a>
+        <a href="#why">Why use it</a>
+        <a href="#quickstart">Quick start</a>
+        <a href="#verification">Verification</a>
+        <a href="https://github.com/MicheleFiladelfia/stickwell-skill">GitHub</a>
+      </nav>
     </div>
-    <footer>
-      Generated with <a href="https://github.com/MicheleFiladelfia/stickwell-skill">Stickwell</a> (MIT).
-    </footer>
+  </header>
+
+  <main id="top">
+    <div class="wrap hero">
+      <picture class="hero-banner">
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MicheleFiladelfia/stickwell-skill/media/hero-dark.png">
+        <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/MicheleFiladelfia/stickwell-skill/media/hero.png">
+        <img src="https://raw.githubusercontent.com/MicheleFiladelfia/stickwell-skill/media/hero.png" width="1600" height="560" alt="Stickwell — Turn a topic, a PDF or a codebase into a learning site that sticks, with spaced review.">
+      </picture>
+
+      <div class="hero-copy">
+        <p>Stickwell is an open-source skill for coding agents. Your agent builds a small interactive website where you answer, calculate, and predict—and key ideas come back for spaced review days later.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#demos">Try live demos</a>
+          <a class="btn btn-secondary" href="#quickstart">Install the skill</a>
+          <a class="btn btn-secondary" href="https://github.com/MicheleFiladelfia/stickwell-skill">View on GitHub</a>
+        </div>
+      </div>
+
+      <div class="demo-frame">
+        <img src="https://raw.githubusercontent.com/MicheleFiladelfia/stickwell-skill/media/demo.gif" loading="lazy" alt="Demo: a command turns a Bitcoin PDF into a course, showing simulations of a double spend, compound interest, musical intervals and Paxos, feedback on a wrong quiz answer, and an AI tutor.">
+      </div>
+    </div>
+
+    <section id="demos" class="block">
+      <div class="wrap">
+        <h2>Live demo courses</h2>
+        <p class="lead">Two complete courses generated with Stickwell. Plain static files, no account or tracking. AI tutor and Gist sync are turned off on these public demos.</p>
+        <div class="demo-grid">
+          <a class="demo-plate" href="./bitcoin/">
+            <div>
+              <h3>How Bitcoin works</h3>
+              <p>Generated from the original Bitcoin whitepaper PDF. Covers transactions, proof-of-work, the longest chain, and section 11 attacker math with interactive simulations.</p>
+            </div>
+            <div class="demo-foot">
+              <span class="demo-source">3 lessons, from PDF</span>
+              <span class="demo-open">Open course</span>
+            </div>
+          </a>
+          <a class="demo-plate" href="./intervals/">
+            <div>
+              <h3>Musical intervals by ear</h3>
+              <p>Generated from web research. Train octaves, fifths, fourths, thirds, and tritones using interactive Web Audio exercises and an Ear Gym.</p>
+            </div>
+            <div class="demo-foot">
+              <span class="demo-source">4 lessons, interactive audio</span>
+              <span class="demo-open">Open course</span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section id="why" class="block">
+      <div class="wrap">
+        <h2>Why use it</h2>
+        <p class="lead">Your agent can already write a quiz page. Stickwell has it plan a course, teach before it asks, verify what it wrote, and bring ideas back days later (<a href="https://github.com/MicheleFiladelfia/stickwell-skill/blob/main/docs/learning-science.md">research behind the design</a>).</p>
+        <ul class="features">
+          <li>
+            <strong>Ten question types</strong>
+            <span>Not just multiple choice—calculations, ordering, code, written recall, and feedback written for common mistakes.</span>
+          </li>
+          <li>
+            <strong>Interactive simulations</strong>
+            <span>Predict the outcome first, then run the simulation and compare what happened.</span>
+          </li>
+          <li>
+            <strong>Spaced review</strong>
+            <span>Key concepts and calculations return days later with new numbers or fresh cases.</span>
+          </li>
+          <li>
+            <strong>Exam mode</strong>
+            <span>Timed practice exams and a day-by-day study plan up to your exam date.</span>
+          </li>
+          <li>
+            <strong>Optional AI tutor</strong>
+            <span>Judges written answers and explains highlighted text using your Claude Code, Antigravity, or Codex plan, or an API key.</span>
+          </li>
+          <li>
+            <strong>Any language, plain static files</strong>
+            <span>Lessons and UI adapt to your language. No build step, no tracking, works on phones and offline over HTTPS, with optional Gist sync.</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="quickstart" class="block">
+      <div class="wrap">
+        <h2>Quick start</h2>
+        <div class="steps">
+          <h3>1. Install</h3>
+          <p>The easiest way is to ask your coding agent directly:</p>
+          <div class="code-box">
+            <pre><code id="cmd-ask">Install the skill from https://github.com/MicheleFiladelfia/stickwell-skill</code></pre>
+            <button class="copy-btn" type="button" data-copy="cmd-ask">Copy</button>
+          </div>
+          <p>Or clone it manually (update later with <code class="inline">git pull</code> in that folder):</p>
+          <div class="code-box">
+            <pre><code id="cmd-clone"># Claude Code
+git clone --depth 1 https://github.com/MicheleFiladelfia/stickwell-skill.git ~/.claude/skills/stickwell
+
+# Antigravity, Codex, and other agents reading ~/.agents/skills
+git clone --depth 1 https://github.com/MicheleFiladelfia/stickwell-skill.git ~/.agents/skills/stickwell</code></pre>
+            <button class="copy-btn" type="button" data-copy="cmd-clone">Copy</button>
+          </div>
+
+          <h3>2. Ask for a course</h3>
+          <p>In Claude Code, Antigravity, or Codex, invoke it directly with <code class="inline">/stickwell</code>:</p>
+          <div class="code-box">
+            <pre><code id="cmd-run">/stickwell Turn the PDFs in this folder into a course.</code></pre>
+            <button class="copy-btn" type="button" data-copy="cmd-run">Copy</button>
+          </div>
+          <p>Or leave out <code class="inline">/stickwell</code> and use your own words:</p>
+          <ul class="prompt-list">
+            <li><code class="inline">Teach me why tides happen.</code></li>
+            <li><code class="inline">My exam is in three weeks. Here are my notes and last year's paper.</code></li>
+            <li><code class="inline">Teach me recursion in Python with exercises I can run.</code></li>
+            <li><code class="inline">Question 3 is wrong. Fix it and keep my progress.</code></li>
+          </ul>
+          <p>The agent asks up to four short questions and shows the lesson plan before building. Say <em>"just decide"</em> to skip both.</p>
+
+          <h3>3. Open the site</h3>
+          <p>You get a standalone folder. Open <code class="inline">index.html</code> directly in any browser—or open <code class="inline">Open.command</code> (Mac), <code class="inline">Open.bat</code> (Windows), or <code class="inline">sh Open.sh</code> (Linux) to use the AI tutor with your coding-agent plan or run code exercises outside JavaScript.</p>
+
+          <h3>Requirements</h3>
+          <ul class="prompt-list">
+            <li>An agent that supports <a href="https://agentskills.io">Agent Skills</a>. Tested in Claude Code, Antigravity, and Codex; <strong>works best with frontier models</strong>.</li>
+            <li><a href="https://nodejs.org">Node.js</a> 22 or newer for verification scripts and <code class="inline">Open.*</code> (no npm packages required).</li>
+            <li>Chrome, Chromium, Edge, or Brave for browser checks, plus web access to verify facts.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="verification" class="block">
+      <div class="wrap">
+        <h2>How the content is checked</h2>
+        <p class="prose">The agent is instructed to open a source for every claim and compute every number. Lessons are written and checked one at a time:</p>
+        <ol class="check-list">
+          <li><strong>Automated scripts</strong> run after every lesson before the next is written. They recompute declared calculations, test rules, verify quoted text against sources, and open every page in a real browser.</li>
+          <li><strong>Fresh reviewer agents</strong> (where your agent can spawn them) read the lessons without the writing context, answer review questions cold, and try to disprove claims.</li>
+        </ol>
+
+        <div tabindex="0" role="region" aria-labelledby="modes-caption" class="table-wrapper">
+          <table class="modes">
+            <caption id="modes-caption">Three verification modes, from least to most expensive</caption>
+            <thead>
+              <tr>
+                <th scope="col">Mode</th>
+                <th scope="col">Fresh reviewer runs</th>
+                <th scope="col">Default for</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Fast</th>
+                <td>Once at the end, across the whole course</td>
+                <td>Opt-in</td>
+              </tr>
+              <tr>
+                <th scope="row">Balanced</th>
+                <td>After lesson 1, then in groups of 3–4 lessons</td>
+                <td>4+ lessons</td>
+              </tr>
+              <tr>
+                <th scope="row">Thorough</th>
+                <td>After every lesson</td>
+                <td>1–3 lessons or exam prep</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="prose" style="color: var(--muted);">The skill itself is tested with automated engine checks (<code class="inline">node evals/engine_test.mjs</code>), blind agent-critiquing-agent evals, and hands-on human testing.</p>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="wrap">
+        <h2>Before you rely on it</h2>
+        <ul class="notes-list">
+          <li><strong>AI-generated content:</strong> errors can still slip through. Every lesson lists its sources, and you can flag a question and hand your notes back to the agent to fix without losing progress.</li>
+          <li><strong>Unsandboxed code exercises:</strong> exercises in languages other than JavaScript run locally without a sandbox. For a site you did not generate yourself, open only <code class="inline">index.html</code>, never <code class="inline">Open.*</code>.</li>
+          <li><strong>Optional AI tutor:</strong> off until you connect it. Once enabled, it can also ask follow-up questions and may incur API or plan usage.</li>
+          <li><strong>Optional Gist sync:</strong> uses a secret GitHub Gist (readable by anyone with the link). Grant <code class="inline">gist</code> scope only.</li>
+        </ul>
+      </div>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Stickwell — MIT License</span>
+      <div class="footer-links">
+        <a href="./bitcoin/">Bitcoin demo</a>
+        <a href="./intervals/">Intervals demo</a>
+        <a href="https://github.com/MicheleFiladelfia/stickwell-skill/blob/main/docs/learning-science.md">Learning science</a>
+        <a href="https://github.com/MicheleFiladelfia/stickwell-skill">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const el = document.getElementById(btn.dataset.copy);
+        if (!el) return;
+        try {
+          await navigator.clipboard.writeText(el.textContent.trim());
+          const prev = btn.textContent;
+          btn.textContent = 'Copied';
+          setTimeout(() => { btn.textContent = prev; }, 1400);
+        } catch (e) {}
+      });
+    });
+  </script>
 </body>
 </html>
