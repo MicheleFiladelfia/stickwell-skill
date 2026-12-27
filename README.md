@@ -64,6 +64,8 @@ The agent is told to open a source for every claim and to compute every number. 
 1. **Scripts check each lesson before the next is written.** They recompute declared calculations, test declared rules, look for quoted words in the sources and, with a browser, open every page.
 2. **Fresh agents read the lessons**, where your agent can start them: after each lesson in short courses, and after lesson 1 and then in groups in longer ones. They did not write them, so they answer the questions cold and try to disprove the claims.
 
+The skill itself is tested with automated engine checks (`node evals/engine_test.mjs`), blind agent-critiquing-agent evals, and hands-on human testing.
+
 ## Before you rely on it
 
 - An AI writes the lessons, so errors can get through. Lessons list their sources, and you can flag a question and hand your notes back to the agent.
