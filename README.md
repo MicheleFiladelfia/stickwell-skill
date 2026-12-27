@@ -61,7 +61,7 @@ You get a folder. Open `index.html`. To use the tutor with your plan, or to run 
 
 **You need:**
 
-- An agent that supports [Agent Skills](https://agentskills.io). Tested in Claude Code and Antigravity; **works best with frontier models**.
+- An agent that supports [Agent Skills](https://agentskills.io). Tested in Claude Code, Antigravity and Codex; **works best with frontier models**.
 - [Node.js](https://nodejs.org) 22 or newer for the checks and for `Open.*`. No npm packages.
 - Chrome, Chromium, Edge or Brave to check the pages, and web access to verify facts. Without them, you are told what could not be checked.
 
