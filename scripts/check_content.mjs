@@ -182,10 +182,10 @@ function pointing(w, texts, brings, where = place) {
 }
 /* What a review item may not lean on: the names on the controls of the simulations (“Run both”, “Use this one as reference”) and the titles
    of the steps of worked examples (“What the clerk saw”). Found in quotation marks, with their capitals in the middle of a sentence, as “your guess”
-   or “the Rate slider”. A name that is a term of the glossary, or that the lessons write in the same way, is a word of the subject */
+   or “the Rate slider”. A name that is a term of the glossary, or that the lessons write in the same way, is a word of the subject, and so is a name with its number (“RSA-4096”) */
 const controls = new Map(), CONTROL_WORDS = /^(?:play|play again|pause|back|next|next step|previous|step|reset|start|start again|restart|stop|run|go|check|clear|undo|redo|again|try again|show|hide|open|close|ok|done|submit|random|new|shuffle|more|less|on|off|yes|no|none|all|both|other)$/i;
 function alone() {
-  const norm = t => plain(String(t ?? '')).replace(/[’‘]/g, "'").replace(/[“”«»„]/g, '"'), esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), own = x => x.length > 2 && /\p{L}/u.test(x) && !terms.has(x.toLowerCase());
+  const norm = t => plain(String(t ?? '')).replace(/[’‘]/g, "'").replace(/[“”«»„]/g, '"'), esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), own = x => x.length > 2 && /\p{L}/u.test(x) && !/^\p{Lu}[\p{L}\d]*[- ]?\d+$/u.test(x) && !terms.has(x.toLowerCase());
   const prose = norm(LESSONS.flatMap(l => l.blocks.filter(b => b.t !== 'ask').flatMap(words)).filter(x => typeof x === 'string').join(' \n ')).replace(/"[^"\n]*"/g, ' ');
   const KIND = { slider: 'slider', select: 'setting', choice: 'choice', button: 'button', field: 'field' }, names = new Map(), titles = new Map();
   for (const [id, list] of controls) for (const [k, t] of list) { const x = norm(t).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N})]+$/gu, ''); if (own(x) && !CONTROL_WORDS.test(x) && !names.has(x.toLowerCase())) names.set(x.toLowerCase(), { x, what: `a ${KIND[k]} of the simulation ${id}` }); }
@@ -606,7 +606,7 @@ for (const l of LESSONS) { const began = performance.now();
     if (b.t === 'ex') b.steps.forEach(([, d], k) => [].concat(d).forEach(x => { if (x && x.t === 'sound') sounds(`${at}, step ${k + 1}`, x); if (x && x.t === 'ask') { question(`${at}, step ${k + 1}`, x.q, 'text'); if (x.q.make != null) err(`${at}, step ${k + 1}`, 'code to write has no place in a worked example: put it below, as a “your turn”'); } }));
     if (b.t === 'lab' && !b.opts?.task) warn(at, "a simulation without a task is only moved about: LAB('id', { task: 'what to find or to bring about, and to predict first' })");
     /* a task that asks for a prediction needs a place where the learner commits to it: the ASK just above, or a choice inside the simulation (motion.md, section 3) */
-    if (b.t === 'lab' && english && predicts(plain(b.opts?.task || ''))) { const above = l.blocks[i - 1], task = plain(b.opts.task), src = LABS[b.id] ? String(LABS[b.id].mount) : '';
+    if (b.t === 'lab' && english && predicts(plain(b.opts?.task || ''))) { const near = l.blocks[i - 1], above = near?.t === 'ask' && near.q.vary ? { t: 'ask', q: (() => { try { return { ...near.q, ...near.q.vary(RANDOM) }; } catch (e) { return near.q; } })() } : near, task = plain(b.opts.task), src = LABS[b.id] ? String(LABS[b.id].mount) : '';
       if (b.opts.predict) { if (LABS[b.id] && !/\bpredict\b/.test(src)) warn(`${w}, LAB ${b.id}`, 'passes predict: true, but its mount never reads opts.predict, so nothing asks: add if (opts.predict) with a choice inside the simulation'); }
       else if (!(above?.t === 'ask' && (above.q.opts || above.q.num != null))) warn(`${w}, LAB ${b.id}`, 'its task asks for a prediction, but nothing collects it: put an ASK with options just above it, or pass predict: true and ask inside the simulation');
       else if (AGAIN.test(task)) warn(`${w}, LAB ${b.id}`, `its task asks for a prediction again and again (“${short(task.match(AGAIN)[0], 30)}”), but the ASK above collects only one: pass predict: true and ask inside the simulation at each step, or ask for one prediction`);

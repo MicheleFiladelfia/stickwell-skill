@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import os from 'node:os';
+import v8 from 'node:v8';
 import { execFile, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -64,9 +65,11 @@ let timers = 0;      // the ids of timers, one count for every simulation: a cle
 /* how long one simulation may take here, in seconds of the computer's own clock, and how much memory it may add (MB): then it is stopped and said */
 export const LAB_LIMIT = { s: +process.env.STICKWELL_LAB_SECONDS || 20, mb: +process.env.STICKWELL_LAB_MB || 1500 };
 export function runLab({ ctx }, id, tell) {
-  const t0 = performance.now(), mb0 = process.memoryUsage.rss() / 1e6, labName = id === null ? 'the preview' : `simulation ${id}`; let over = '', told = false, beats = 0;
+  const t0 = performance.now(), mb0 = process.memoryUsage().heapUsed / 1e6, labName = id === null ? 'the preview' : `simulation ${id}`; let over = '', told = false, beats = 0;
+  /* memory that nothing uses any more is not a leak: before a simulation is stopped for its memory, it is cleared and measured again */
+  const heap = () => process.memoryUsage().heapUsed / 1e6, clear = () => { v8.setFlagsFromString('--expose-gc'); vm.runInNewContext('gc')(); };
   /* the budget: true once it is spent. A line on stderr after 5 s, so that a slow check is not taken for a hang */
-  const spent = () => { if (over) return true; const s = (performance.now() - t0) / 1000, mb = process.memoryUsage.rss() / 1e6 - mb0;
+  const spent = () => { if (over) return true; const s = (performance.now() - t0) / 1000; let mb = heap() - mb0; if (mb > LAB_LIMIT.mb) { clear(); mb = heap() - mb0; }
     if (s > 5 && !told) { told = true; process.stderr.write(`  ${labName}: still running after 5 s here…\n`); }
     if (s > LAB_LIMIT.s || mb > LAB_LIMIT.mb) over = `still running after ${Math.round(s)} s here${mb > LAB_LIMIT.mb ? `, with ${Math.round(mb)} MB more memory` : ''}, and the check stopped it: build the drawing once and change attributes in the frame. A drawing made anew in every frame, or nodes added and never removed, make it slow here and on a phone`;
     return !!over; };
@@ -80,7 +83,7 @@ export function runLab({ ctx }, id, tell) {
   const KEEP = new Set(['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'LABEL']), forget = () => { if (!host) return; const s = tree(), keep = made.filter(e => s.has(e) || KEEP.has(e.tagName) || /\bseg\b/.test(classesOf(e))); made.length = 0; made.push(...(keep.length > 4000 ? keep.filter(e => s.has(e)) : keep)); };
   const find = (root, s) => { const hits = String(s).split(',').flatMap(one => { const t = one.trim().replace(/\s*>\s*/g, ' > ').split(/\s+/); let at = [root], child = false; if (t[0] === ':scope') t.shift(); for (const x of t) { if (x === '>') { child = true; continue; } at = [...new Set(at.flatMap(n => child ? real(n) : below(n)))].filter(n => fits(n, x)); child = false; } return at; }); return below(root).filter(n => hits.includes(n)); };
   const node = tag => {
-    const at = {}, on = {}, kids = [], cls = new Set(), canvasLog = [];
+    const at = {}, on = {}, kids = [], cls = new Set(), canvasLog = { n: 0, last: [], push(x) { this.n++; this.last.push(x); if (this.last.length > 600) this.last = this.last.slice(-60); } };      // how many strokes, and the last 60: an animation draws hundreds of thousands
     const base = {
       tagName: String(tag).toUpperCase(), parentNode: null, parentElement: null, style: new Proxy({}, { get: (o, k) => o[k] ?? (() => {}), set: (o, k, v) => { o[k] = v; return true; } }), dataset: {}, get isConnected() { return !left; }, clientWidth: 600, offsetWidth: 600, clientHeight: 300, offsetHeight: 300, on, at, kids, _canvasLog: canvasLog,
       classList: { add: (...c) => c.forEach(x => cls.add(x)), remove: (...c) => c.forEach(x => cls.delete(x)), toggle: (c, f = !cls.has(c)) => (f ? cls.add(c) : cls.delete(c), f), contains: c => cls.has(c), toString: () => [...cls].join(' ') },
@@ -111,7 +114,7 @@ export function runLab({ ctx }, id, tell) {
     if (n.tagName === 'LABEL' || n.tagName === 'OUTPUT' || n.tagName === 'INPUT' || /\bseg\b/.test(classesOf(n)) || drawing && words(n)) return '';
     const attrs = Object.entries(n.at).filter(([k]) => k !== 'class').sort().map(([k, v]) => `${k}=${normIds(v)}`).join(',');
     const style = Object.keys(n.style).sort().map(k => `${k}:${n.style[k]}`).join(';');
-    const canvas = n.tagName === 'CANVAS' ? `#${n._canvasLog.length}:${n._canvasLog.slice(-60).join(';')}` : '';
+    const canvas = n.tagName === 'CANVAS' ? `#${n._canvasLog.n}:${n._canvasLog.last.slice(-60).join(';')}` : '';
     return `<${n.tagName} ${classesOf(n)} ${attrs} {${style}}${canvas}>${n.kids.map(k => snap(k, drawing)).join('')}>`;
   };
   const drawn = n => !!n && typeof n === 'object' && !words(n) && (n.tagName === 'SVG' || n.tagName === 'CANVAS' || n.at.role === 'img' || /\b(bars|gantt|flow|trace-code|chart)\b/.test(classesOf(n)) || n.kids.some(drawn));
