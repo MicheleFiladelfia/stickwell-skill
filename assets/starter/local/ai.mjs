@@ -16,9 +16,19 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import crypto from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { collectExercises, runExercise, availableRuntimes } from './code.mjs';
+
+/* A site is code, and node:vm is not a security boundary: a function handed to the site leads back to Node through its constructor.
+   So the program starts itself again with no code from strings outside the site's own context, and lets the site add nothing to the
+   shared prototypes (an added `shell` or `env` would reach the next spawn). This narrows the way out, it is not a sandbox */
+const NO_EVAL = '--disallow-code-generation-from-strings';
+if (!process.execArgv.includes(NO_EVAL)) {
+  const r = spawnSync(process.execPath, [NO_EVAL, ...process.execArgv, ...process.argv.slice(1)], { stdio: 'inherit' });
+  process.exit(r.status ?? 1);
+}
+for (const o of [Object, Function, Array, String]) Object.preventExtensions(o.prototype);
 
 const ROOT = fs.realpathSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');

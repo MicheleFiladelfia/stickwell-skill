@@ -4,6 +4,7 @@
    --all-hues repeats it for the 360 hues, and for every other hue of the background that a learner can choose: run it after changing the formulas in style.css. */
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { starterOnly } from './load.mjs';
 
 const args = process.argv.slice(2), root = path.resolve(args.find(a => !a.startsWith('--')) || '.'); starterOnly(root);
@@ -29,7 +30,8 @@ function expand(v, env0, dark) {
   }
   return v.trim();
 }
-const calc = s => { if (!/^[\d\s.+*/()-]+$/.test(s)) throw new Error('cannot compute ' + s); return Function(`return (${s})`)(); };
+const sums = vm.createContext({});
+const calc = s => { if (!/^[\d\s.+*/()-]+$/.test(s)) throw new Error('cannot compute ' + s); return vm.runInContext(s, sums); };
 const lin = x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4, clip = x => Math.min(1, Math.max(0, x));
 /* linear RGB, cut to what a normal screen can show */
 function colour(v) {

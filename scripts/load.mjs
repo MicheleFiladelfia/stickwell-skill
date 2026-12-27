@@ -7,6 +7,16 @@ import v8 from 'node:v8';
 import { execFile, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+/* A site is code, and node:vm is not a security boundary: a function handed to the site leads back to Node through its constructor.
+   So the program starts itself again with no code from strings outside the site's own context, and lets the site add nothing to the
+   shared prototypes (an added `shell` or `env` would reach the next spawn). This narrows the way out, it is not a sandbox */
+const NO_EVAL = '--disallow-code-generation-from-strings';
+if (!process.execArgv.includes(NO_EVAL)) {
+  const r = spawnSync(process.execPath, [NO_EVAL, ...process.execArgv, ...process.argv.slice(1)], { stdio: 'inherit' });
+  process.exit(r.status ?? 1);
+}
+for (const o of [Object, Function, Array, String]) Object.preventExtensions(o.prototype);
+
 /* The parts of the engine that need a real page. The exact names: a lesson may be called 02-memory.js */
 const ENGINE = /^js\/(look|memory|sync|remind|ai-prompt|ai|settings|app)\.js$/;
 /* The files that are the same in every site. outdated() names those that differ from the starter of this skill */

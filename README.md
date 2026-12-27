@@ -93,6 +93,7 @@ The skill itself is tested with automated engine checks (`node evals/engine_test
 
 - **AI-generated content:** errors can still slip through. Every lesson lists its sources, and you can flag a question and hand your notes back to the agent to fix without losing progress.
 - **Unsandboxed code exercises:** exercises in languages other than JavaScript run locally on your machine without a sandbox. For a site you did not generate yourself, open only `index.html`, never `Open.*`.
+- **A site is code:** the check scripts run its JavaScript in Node. They block the common ways out of `node:vm`, but this is not a sandbox. Do not run them, or ask your agent to run them, on a site you do not trust.
 - **Optional AI tutor:** off until you connect it. Once enabled, it can also ask follow-up questions (toggleable) and may incur API/plan usage; the provider receives the current section, your answer, and recent mistakes ([details](references/ai.md)).
 - **Optional Gist sync:** uses a secret GitHub Gist (readable by anyone with the link). Your token stays in browser storage on that origin, so grant `gist` scope only.
 
