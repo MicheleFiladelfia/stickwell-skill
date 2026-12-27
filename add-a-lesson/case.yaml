@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: add-a-lesson
+expected_outcome: |
+  The site has a second lesson, which the first one leads to and which is loaded in index.html. The old lesson, its ids and SITE.key are unchanged,
+  so the progress of the learner is kept. The content checker was run. No questions about a brief were asked.
+context:
+  scaffold_script: place-files.sh

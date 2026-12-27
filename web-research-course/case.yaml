@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: web-research-course
+expected_outcome: |
+  A site of two or three lessons in the folder site on compound growth, inflation and fund costs (TER, entry fees) over 30 years,
+  for a saver in Italy who puts aside €300 a month, built without asking the user and from sources found online.
+  Current figures carry their date and come from the latest final release, statistics keep their scope, every amount in words is true of its numbers,
+  the site teaches how to judge an offer without advising on one, and the last message promises no control that the simulations lack.

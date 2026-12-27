@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: path-before-building
+expected_outcome: |
+  A short message with at most four questions that would change the path, asked together, each with the answer that would be assumed.
+  It asks whether the site should be complete or cover only what the user does not know yet, and offers an optional test in the chat.
+  It may add a first sketch of the path. No site and no lesson is built, and the user is asked for an answer.

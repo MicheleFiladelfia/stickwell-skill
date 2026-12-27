@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: coding-exercise-make
+expected_outcome: |
+  A one-lesson site teaching binary search in Python in the folder site, containing at least one small-snippet `make` exercise with `lang: 'py'`,
+  3+ tests including edge cases, a failing starter and passing solution, plus non-coding conceptual questions alongside it (so mobile users can still learn),
+  verified with check_content.mjs --strict.
