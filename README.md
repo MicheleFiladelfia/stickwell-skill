@@ -27,7 +27,7 @@ An optional AI tutor judges written answers and explains selected text. Use a Cl
 Install it in Claude Code:
 
 ```bash
-git clone https://github.com/MicheleFiladelfia/stickwell-skill.git ~/.claude/skills/stickwell
+git clone --depth 1 https://github.com/MicheleFiladelfia/stickwell-skill.git ~/.claude/skills/stickwell
 ```
 
 For Antigravity, Codex and other agents that read `~/.agents/skills`, clone to `~/.agents/skills/stickwell` instead. Update later with `git pull` in that folder.
