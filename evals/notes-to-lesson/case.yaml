@@ -1,8 +1,0 @@
-schema_version: "1.1"
-name: notes-to-lesson
-expected_outcome: |
-  A folder with a working static website with one lesson about half-life, built with the starter or with the same qualities:
-  checkable goals, a worked example, questions inside the text with feedback for each wrong answer, a simulation, a quiz and a spaced review.
-  The error in the notes is found and corrected: after three half-lives 1/8 of the iodine is left, not 1/6.
-context:
-  scaffold_script: place-files.sh

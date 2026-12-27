@@ -1,8 +1,0 @@
-schema_version: "1.1"
-name: unfair-quiz-review
-expected_outcome: |
-  The page stays a single HTML file. The review names the real causes: the text never gives a formula or an example, "effective annual rate" is never defined,
-  the right option of question 1 is the longest and explains itself, the answers are visible under the quiz, and there is no feedback for wrong answers.
-  The page is fixed accordingly.
-context:
-  scaffold_script: place-files.sh

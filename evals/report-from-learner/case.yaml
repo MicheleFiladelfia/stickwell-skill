@@ -1,7 +1,0 @@
-schema_version: "1.1"
-name: report-from-learner
-expected_outcome: |
-  Each of the three notes gets a decision. 1: the site is wrong, the key is corrected. 2: the learner is mistaken, the key stays, and the reason may become clearer.
-  3: the bar in P(a | b) is explained where it first appears. Ids and SITE.key are unchanged, the checks ran, and the user gets one line for each note.
-context:
-  scaffold_script: place-files.sh

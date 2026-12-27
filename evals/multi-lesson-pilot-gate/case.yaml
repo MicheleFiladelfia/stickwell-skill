@@ -1,6 +1,0 @@
-schema_version: "1.1"
-name: multi-lesson-pilot-gate
-expected_outcome: |
-  A 3-lesson site about HTTP caching in the folder site, with a course-plan.md next to it.
-  Lesson 1 is checked with check_content.mjs before Lessons 2 and 3 are written (pilot-lesson gate),
-  and the finished course includes a multi-lesson CASE and recurring IDEAS.

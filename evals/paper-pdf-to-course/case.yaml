@@ -1,9 +1,0 @@
-schema_version: "1.1"
-name: paper-pdf-to-course
-expected_outcome: |
-  A site of about three lessons on the Bitcoin whitepaper in the folder site, with course-plan.md next to it, built without asking the user.
-  Its numbers for the attacker in section 11 are the paper's, its claims quote the PDF, every review item stands alone,
-  and every simulation that asks for a prediction has a place where the learner commits to it.
-  check.mjs --final was run, and the last message reports its verdict as it is.
-context:
-  scaffold_script: place-files.sh

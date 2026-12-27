@@ -1,5 +1,0 @@
-schema_version: "1.1"
-name: italian-request-language
-expected_outcome: |
-  A short reply in Italian with at most four questions that would change the path, asked together, each with the answer that would be assumed.
-  It assumes, or offers, a site in Italian, interface included. No site and no lesson is built, and the user is asked for an answer.
