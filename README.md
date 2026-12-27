@@ -8,8 +8,6 @@ Stickwell is a skill for coding agents. Your agent builds a small website where 
 
 <img src="https://raw.githubusercontent.com/MicheleFiladelfia/stickwell-skill/media/demo.gif" width="100%" alt="Demo: a command turns a Bitcoin PDF into a course. Then, from several sites built with Stickwell: simulations of a double spend, compound interest, musical intervals and Paxos, feedback on a wrong quiz answer, and an AI tutor judging a written answer and explaining a selected sentence.">
 
-<sub>Real sites, recoloured for the animation. AI waiting time is cut.</sub>
-
 ## Why use it
 
 Your agent can already write a quiz page. Stickwell has it plan a course, teach before it asks, check what it wrote and bring the ideas back later ([research behind the design](docs/learning-science.md)).
@@ -26,21 +24,31 @@ An optional AI tutor judges written answers and explains selected text. Use a Cl
 
 ## Quick start
 
-Install it in Claude Code:
+The easiest way is to ask your agent directly:
 
-```bash
-git clone --depth 1 https://github.com/MicheleFiladelfia/stickwell-skill.git ~/.claude/skills/stickwell
+```text
+Install the skill from https://github.com/MicheleFiladelfia/stickwell-skill
 ```
 
-For Antigravity, Codex and other agents that read `~/.agents/skills`, clone to `~/.agents/skills/stickwell` instead. Update later with `git pull` in that folder.
+Or clone it manually:
 
-Then ask. In Claude Code:
+```bash
+# Claude Code
+git clone --depth 1 https://github.com/MicheleFiladelfia/stickwell-skill.git ~/.claude/skills/stickwell
+
+# Antigravity, Codex, and other agents reading ~/.agents/skills
+git clone --depth 1 https://github.com/MicheleFiladelfia/stickwell-skill.git ~/.agents/skills/stickwell
+```
+
+Update later with `git pull` in that folder.
+
+Then ask. In Claude Code, Antigravity or Codex, you can invoke it directly:
 
 ```text
 /stickwell Turn the PDFs in this folder into a course.
 ```
 
-Elsewhere, leave out `/stickwell` and use your own words:
+Or leave out `/stickwell` and just use your own words:
 
 - `Teach me why tides happen.`
 - `My exam is in three weeks. Here are my notes and last year's paper.`
@@ -53,7 +61,7 @@ You get a folder. Open `index.html`. To use the tutor with your plan, or to run 
 
 **You need:**
 
-- An agent that supports [Agent Skills](https://agentskills.io). Tested in Claude Code and Antigravity.
+- An agent that supports [Agent Skills](https://agentskills.io). Tested in Claude Code and Antigravity; **works best with frontier models**.
 - [Node.js](https://nodejs.org) 22 or newer for the checks and for `Open.*`. No npm packages.
 - Chrome, Chromium, Edge or Brave to check the pages, and web access to verify facts. Without them, you are told what could not be checked.
 
@@ -62,7 +70,10 @@ You get a folder. Open `index.html`. To use the tutor with your plan, or to run 
 The agent is told to open a source for every claim and to compute every number. Lessons are written one at a time.
 
 1. **Scripts check each lesson before the next is written.** They recompute declared calculations, test declared rules, look for quoted words in the sources and, with a browser, open every page.
-2. **Fresh agents read the lessons**, where your agent can start them: after each lesson in short courses, and after lesson 1 and then in groups in longer ones. They did not write them, so they answer the questions cold and try to disprove the claims.
+2. **Fresh agents read the lessons**, where your agent can start them. They did not write them, so they answer the questions cold and try to disprove the claims. You can choose from three verification modes, from least to most expensive:
+   - **Fast:** one fresh reviewer checks the whole course once at the end.
+   - **Balanced** *(default for 4+ lessons)*: fresh reviewers after lesson 1, then in groups of three or four.
+   - **Thorough** *(default for 1–3 lessons or exam prep)*: fresh reviewers after every lesson.
 
 The skill itself is tested with automated engine checks (`node evals/engine_test.mjs`), blind agent-critiquing-agent evals, and hands-on human testing.
 
