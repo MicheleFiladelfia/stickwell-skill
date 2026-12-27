@@ -1,0 +1,25 @@
+/* The look of this site: the green-grey of a tuner display and of nickel frets, narrow technical lettering as on amps and tuners,
+   nearly square corners of an instrument. How to choose: references/design.md in the skill. */
+:root{
+  --hue:165;
+  --tint:.6;
+  --vivid:.85;
+
+  --display:Bahnschrift,"DIN Alternate","Franklin Gothic Medium","Nimbus Sans Narrow",sans-serif;
+  --text:system-ui,-apple-system,"Segoe UI Variable Text","Segoe UI",Roboto,"Noto Sans",sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,"DejaVu Sans Mono",monospace;
+  --display-weight:650;
+  --display-track:-.005em;
+
+  --r:3px;
+
+  --t0:var(--L,#338ced) var(--D,#338ced); --on0:#16181d;
+  --t1:var(--L,#f47230) var(--D,#e76624); --on1:#16181d;
+  --t2:var(--L,#00b894) var(--D,#00a888); --on2:#16181d;
+  --t3:var(--L,#f2a600) var(--D,#d28e05); --on3:#16181d;
+  --t4:var(--L,#ee7fac) var(--D,#e24d8b); --on4:#16181d;
+  --t5:var(--L,#008a17) var(--D,#0aac23); --on5:var(--L,#fff) var(--D,#16181d);
+  --t6:var(--L,#6a4ce2) var(--D,#9887ef); --on6:var(--L,#fff) var(--D,#16181d);
+  --t7:var(--L,#ec4647) var(--D,#eb6263); --on7:#16181d;
+  --wood:var(--L,#6b4a32) var(--D,#8a6446);
+}

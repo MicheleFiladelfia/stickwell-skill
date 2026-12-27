@@ -1,0 +1,29 @@
+{
+  "name": "How Bitcoin works",
+  "short_name": "Bitcoin",
+  "description": "Learn from the Bitcoin whitepaper how signatures, proof-of-work and the longest chain stop double spending, and work through the attacker maths of section 11.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "icon-192.png?ff8608c7",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png?ff8608c7",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-mask.png?ff8608c7",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
