@@ -93,7 +93,7 @@ The most important problems, roughly by how much they cost the learner:
 node evals/engine_test.mjs
 ```
 
-runs the 64 tests of the engine and the checks. The behaviour cases in `evals/<case>/` follow the format of the eval runner that this repository was built with: `prompt.md` is the request, `case.yaml` the expected outcome, `graders/` one assertion per file, and `place-files.sh` puts the inputs in place.
+runs the 83 tests of the engine and the checks. The behaviour cases in `evals/<case>/` follow the format of the eval runner that this repository was built with: `prompt.md` is the request, `case.yaml` the expected outcome, `graders/` one assertion per file, and `place-files.sh` puts the inputs in place.
 
 # Second round: training cases and a blind verdict on new topics (December 26–27, 2026)
 
@@ -131,4 +131,4 @@ What the judges said decided it:
 - **Original ahead on sourdough:** six simulations against three (none for hydration), two diagnosis cases against one, and a formula for the water temperature that gives a target dough temperature. The improved site was tighter and covered gluten strength, which the original skipped.
 - **Errors found in improved sites:** one review question on target CPA bidding treated an average target as a margin on every conversion. On PageRank, two review items named a graph that only a simulation shows.
 
-One run per version and topic, judged by AI: a direction, not a measurement. Both versions ran without a browser and without a tool to start fresh reviewers, so the parts of the skill that need them were tested only in their fallback form. The hand-overs of the improved runs point to `course-plan.md`, which the judges did not receive.
+One run per version and topic, judged by AI: a direction, not a measurement. The sites and the judges' notes are not in this repository, so nobody can recompute these scores from it. Both versions ran without a browser and without a tool to start fresh reviewers, so the parts of the skill that need them were tested only in their fallback form. The hand-overs of the improved runs point to `course-plan.md`, which the judges did not receive.

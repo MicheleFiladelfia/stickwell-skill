@@ -113,7 +113,7 @@ The skill was improved on four training requests and then judged on four topics 
 - **Training, part by part.** Each round tested only the part a change touched, such as the closing message or one simulation, on the training requests, until every check passed on them.
 - **The verdict, blind.** The original skill and the improved one each built a site for four new requests: PageRank and search ad auctions from their papers, sourdough and SQL from web research. Judges saw the two sites of each topic under neutral names, in random order, and never the key. The improved skill won three of four. On sourdough the original was judged better: it built six simulations against three and taught the water temperature that gives a target dough temperature.
 
-These are single runs graded by AI judges, so read them as a direction, not a measurement. Every score, what failed and what changed are in [evals/RESULTS.md](evals/RESULTS.md). `node evals/engine_test.mjs` runs the 80 tests of the engine and the checks.
+These are single runs graded by AI judges, and the sites are not in this repository, so read them as a direction, not a measurement. Every score, what failed and what changed are in [evals/RESULTS.md](evals/RESULTS.md). `node evals/engine_test.mjs` runs the 83 tests of the engine and the checks.
 
 ## Limits
 
