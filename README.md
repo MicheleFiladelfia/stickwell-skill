@@ -10,19 +10,21 @@ Stickwell is a skill for coding agents. Your agent builds a small website where 
 
 ## Why use it
 
-Your agent can already write a quiz page. Stickwell has it plan a course, teach before it asks, check what it wrote and bring the ideas back later ([research behind the design](docs/learning-science.md)).
+Your agent can already write a quiz page. Stickwell has it plan a course, teach before it asks, verify what it wrote, and bring ideas back days later ([research behind the design](docs/learning-science.md)).
 
-A Stickwell course has:
+A Stickwell course includes:
 
-- **Ten kinds of question**, with feedback written for the usual mistakes.
-- **Simulations** where you predict the result, then run them.
-- **Spaced review.** Key questions come back with new numbers or cases.
-- **Exam mode:** a timed practice exam and a day-by-day plan up to the date.
-- **Plain files** with no build step, account or tracking. It works on phones, and offline once published over `https`.
-
-An optional AI tutor judges written answers and explains selected text. Use a Claude, Gemini or OpenAI API key, or your Claude Code, Antigravity or Codex plan.
+- **Ten question types:** not just multiple choice, with feedback written for common mistakes.
+- **Interactive simulations:** predict the outcome first, then run the simulation.
+- **Spaced review:** key concepts and calculations come back days later with new numbers or cases.
+- **Exam mode:** timed practice exams and a day-by-day study plan up to your exam date.
+- **Optional AI tutor:** judges written answers and explains highlighted text using a Claude, Gemini, or OpenAI API key, or your Claude Code, Antigravity, or Codex plan.
+- **Any language:** lessons and the entire interface adapt to the language you ask for.
+- **Plain static files:** no build step, account, or tracking. Works on phones, offline once hosted over `https`, with optional GitHub Gist sync.
 
 ## Quick start
+
+### 1. Install
 
 The easiest way is to ask your agent directly:
 
@@ -30,7 +32,7 @@ The easiest way is to ask your agent directly:
 Install the skill from https://github.com/MicheleFiladelfia/stickwell-skill
 ```
 
-Or clone it manually:
+Or clone it manually (update later with `git pull` in that folder):
 
 ```bash
 # Claude Code
@@ -40,49 +42,57 @@ git clone --depth 1 https://github.com/MicheleFiladelfia/stickwell-skill.git ~/.
 git clone --depth 1 https://github.com/MicheleFiladelfia/stickwell-skill.git ~/.agents/skills/stickwell
 ```
 
-Update later with `git pull` in that folder.
+### 2. Ask for a course
 
-Then ask. In Claude Code, Antigravity or Codex, you can invoke it directly:
+In Claude Code, Antigravity, or Codex, invoke it directly with `/stickwell`:
 
 ```text
 /stickwell Turn the PDFs in this folder into a course.
 ```
 
-Or leave out `/stickwell` and just use your own words:
+Or leave out `/stickwell` and use your own words:
 
 - `Teach me why tides happen.`
 - `My exam is in three weeks. Here are my notes and last year's paper.`
 - `Teach me recursion in Python with exercises I can run.`
 - `Question 3 is wrong. Fix it and keep my progress.`
 
-The agent asks up to four short questions and shows the lesson plan before building; say *"just decide"* to skip both.
+The agent asks up to four short questions and shows the lesson plan before building. Say *"just decide"* to skip both.
 
-You get a folder. Open `index.html`. To use the tutor with your plan, or to run exercises in languages other than JavaScript, open `Open.command` (Mac), `Open.bat` (Windows) or `sh Open.sh` (Linux) instead.
+### 3. Open the site
 
-**You need:**
+You get a standalone folder:
 
-- An agent that supports [Agent Skills](https://agentskills.io). Tested in Claude Code, Antigravity and Codex; **works best with frontier models**.
-- [Node.js](https://nodejs.org) 22 or newer for the checks and for `Open.*`. No npm packages.
-- Chrome, Chromium, Edge or Brave to check the pages, and web access to verify facts. Without them, you are told what could not be checked.
+- Open **`index.html`** directly in any browser.
+- To connect the AI tutor through your coding-agent plan, or to run code exercises in languages other than JavaScript, open **`Open.command`** (Mac), **`Open.bat`** (Windows), or run **`sh Open.sh`** (Linux) instead.
+
+### Requirements
+
+- An agent that supports [Agent Skills](https://agentskills.io). Tested in Claude Code, Antigravity, and Codex; **works best with frontier models**.
+- [Node.js](https://nodejs.org) 22 or newer for verification scripts and `Open.*` (no npm packages required).
+- Chrome, Chromium, Edge, or Brave for browser checks, plus web access to verify facts. Without them, the agent tells you what could not be checked.
 
 ## How the content is checked
 
-The agent is told to open a source for every claim and to compute every number. Lessons are written one at a time.
+The agent is instructed to open a source for every claim and compute every number. Lessons are written and checked one at a time:
 
-1. **Scripts check each lesson before the next is written.** They recompute declared calculations, test declared rules, look for quoted words in the sources and, with a browser, open every page.
-2. **Fresh agents read the lessons**, where your agent can start them. They did not write them, so they answer the questions cold and try to disprove the claims. You can choose from three verification modes, from least to most expensive:
-   - **Fast:** one fresh reviewer checks the whole course once at the end.
-   - **Balanced** *(default for 4+ lessons)*: fresh reviewers after lesson 1, then in groups of three or four.
-   - **Thorough** *(default for 1–3 lessons or exam prep)*: fresh reviewers after every lesson.
+1. **Automated scripts** run after every lesson before the next is written. They recompute declared calculations, test rules, verify quoted text against sources, and open every page in a real browser.
+2. **Fresh reviewer agents** (where your agent can spawn them) read the lessons without the writing context, answer review questions cold, and try to disprove claims. Three verification modes are available, from least to most expensive:
+
+| Mode | Fresh reviewer runs | Default for |
+|---|---|---|
+| **Fast** | Once at the end, across the whole course | Opt-in |
+| **Balanced** | After lesson 1, then in groups of 3–4 lessons | 4+ lessons |
+| **Thorough** | After every lesson | 1–3 lessons or exam prep |
 
 The skill itself is tested with automated engine checks (`node evals/engine_test.mjs`), blind agent-critiquing-agent evals, and hands-on human testing.
 
 ## Before you rely on it
 
-- An AI writes the lessons, so errors can get through. Lessons list their sources, and you can flag a question and hand your notes back to the agent.
-- Code exercises in languages other than JavaScript run on your computer **without a sandbox**. For a site you did not make, open only `index.html`, never `Open.*`.
-- The AI tutor is off until you connect it. It then also asks questions on its own, which you can turn off, and may cost money. The provider receives the current section, what you write and your recent mistakes ([details](references/ai.md)).
-- Optional sync uses a secret GitHub Gist, which anyone with its link can read. The token stays in your browser, where other pages on the same origin can read it, so give it Gist access only.
+- **AI-generated content:** errors can still slip through. Every lesson lists its sources, and you can flag a question and hand your notes back to the agent to fix without losing progress.
+- **Unsandboxed code exercises:** exercises in languages other than JavaScript run locally on your machine without a sandbox. For a site you did not generate yourself, open only `index.html`, never `Open.*`.
+- **Optional AI tutor:** off until you connect it. Once enabled, it can also ask follow-up questions (toggleable) and may incur API/plan usage; the provider receives the current section, your answer, and recent mistakes ([details](references/ai.md)).
+- **Optional Gist sync:** uses a secret GitHub Gist (readable by anyone with the link). Your token stays in browser storage on that origin, so grant `gist` scope only.
 
 ## License
 
