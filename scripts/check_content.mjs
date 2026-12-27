@@ -182,7 +182,7 @@ function pointing(w, texts, brings, where = place) {
 }
 /* What a review item may not lean on: the names on the controls of the simulations (“Run both”, “Use this one as reference”) and the titles
    of the steps of worked examples (“What the clerk saw”). Found in quotation marks, with their capitals in the middle of a sentence, as “your guess”
-   or “the Rate slider”. A name that is a term of the glossary, or that the lessons write in the same way, is a word of the subject, and so is a name with its number (“RSA-4096”) */
+   or “the Rate slider”. A name that is a term of the glossary, or that the lessons write themselves (“the black king”), is a word of the subject, and so is a name with its number (“RSA-4096”) */
 const controls = new Map(), CONTROL_WORDS = /^(?:play|play again|pause|back|next|next step|previous|step|reset|start|start again|restart|stop|run|go|check|clear|undo|redo|again|try again|show|hide|open|close|ok|done|submit|random|new|shuffle|more|less|on|off|yes|no|none|all|both|other)$/i;
 function alone() {
   const norm = t => plain(String(t ?? '')).replace(/[’‘]/g, "'").replace(/[“”«»„]/g, '"'), esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), own = x => x.length > 2 && /\p{L}/u.test(x) && !/^\p{Lu}[\p{L}\d]*[- ]?\d+$/u.test(x) && !terms.has(x.toLowerCase());
@@ -190,8 +190,10 @@ function alone() {
   const KIND = { slider: 'slider', select: 'setting', choice: 'choice', button: 'button', field: 'field' }, names = new Map(), titles = new Map();
   for (const [id, list] of controls) for (const [k, t] of list) { const x = norm(t).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N})]+$/gu, ''); if (own(x) && !CONTROL_WORDS.test(x) && !names.has(x.toLowerCase())) names.set(x.toLowerCase(), { x, what: `a ${KIND[k]} of the simulation ${id}` }); }
   for (const l of LESSONS) for (const b of l.blocks) if (b.t === 'ex') for (const [h] of b.steps) { const x = norm(h).trim(); if (own(x) && !titles.has(x.toLowerCase())) titles.set(x.toLowerCase(), { x, what: `the title of a step of a worked example in ${l.id}` }); }
+  /* the lessons write the name themselves, with or without its capital, “the black king”: then it is a word of the subject */
+  const spoken = x => new RegExp(`(?<![\\p{L}\\p{N}])${esc(x)}(?![\\p{L}\\p{N}])`, 'iu').test(prose);
   const quoted = x => new RegExp(`"${esc(x)}[.,;:!?]?"`, 'iu'), capital = x => new RegExp(`(?<=[\\p{Ll}\\d,;)] )${esc(x)}(?![\\p{L}\\p{N}])`, 'u'), control = x => new RegExp(`(?<!\\p{L})your ${esc(x)}(?!\\p{L})|(?<!\\p{L})${esc(x)} (?:slider|button|menu|switch|control|field|box)\\b`, 'iu');
-  const leans = (t, back) => [...(back ? [...names.values()].map(n => ({ ...n, x: quoted(n.x).test(t) || english && /\p{Lu}/u.test(n.x) && capital(n.x).test(t) && !capital(n.x).test(prose) ? n.x : english && (t.match(control(n.x)) || [])[0] })) : []),
+  const leans = (t, back) => [...(back ? [...names.values()].map(n => ({ ...n, x: quoted(n.x).test(t) || english && /\p{Lu}/u.test(n.x) && capital(n.x).test(t) && !spoken(n.x) ? n.x : english && (t.match(control(n.x)) || [])[0] })) : []),
     ...[...titles.values()].filter(({ x }) => quoted(x).test(t) || english && new RegExp(`\\bstep:? ${esc(x)}(?![\\p{L}\\p{N}])`, 'iu').test(t))].filter(n => n.x);
   const look = (w, list, back) => { const t = list.map(x => norm(x)).join(' \n '), hit = leans(t, back); hit.forEach(({ x, what }) => warn(w, back ? `names “${x}”, ${what}. ${ALONE}` : `quotes “${x}”, ${what}: on a phone it has scrolled away. Say what it showed, in its own words`)); };
   const shown = q => { if (!q.vary) return [[q.q, q.opts]].flat(2); const all = [q.q, q.opts]; for (let k = 0; k < 5; k++) try { const v = { ...q, ...q.vary(RANDOM) }; all.push(v.q, v.opts); } catch (e) {} return all.flat(2).filter(x => typeof x === 'string'); };
@@ -211,7 +213,7 @@ function alone() {
    false positive rate be”) and it is the first number of its first sentence that the question does not give: an answer names other numbers too, to explain. Only words that
    no other slider of the same simulation has count. The ends are those that the slider shows, when it shows two different ones */
 const sliders = new Map(), ASKS = /^(?:how (?:many|much|low|high|large|small|long|far|big|often)|what|which)$/;
-const valueOf = t => { const m = String(t ?? '').replace(/−/g, '-').replace(/(\d)[,\u00a0\u2009\u202f](?=\d{3}(?!\d))/g, '$1').match(/-?\d*\.?\d+/); return m ? { x: +m[0], unit: String(t).slice(String(t).indexOf(m[0].replace(/^-/, '')) + m[0].replace(/^-/, '').length).trim().split(/\s+/)[0] || (/[$€£]/.exec(String(t).slice(0, String(t).indexOf(m[0].replace(/^-/, '')))) || [''])[0] } : null; };
+const valueOf = t => { if (/× 10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(t ?? '')) return null; const m = String(t ?? '').replace(/−/g, '-').replace(/(\d)[,\u00a0\u2009\u202f](?=\d{3}(?!\d))/g, '$1').match(/-?\d*\.?\d+/); return m ? { x: +m[0], unit: String(t).slice(String(t).indexOf(m[0].replace(/^-/, '')) + m[0].replace(/^-/, '').length).trim().split(/\s+/)[0] || (/[$€£]/.exec(String(t).slice(0, String(t).indexOf(m[0].replace(/^-/, '')))) || [''])[0] } : null; };
 function reach(w, lab, q, a) {
   const all = (sliders.get(lab) || []).map(c => { const [lo, hi] = c.low !== c.high ? [valueOf(c.low), valueOf(c.high)] : []; return { ...c, lo: lo ? lo.x : c.min, hi: hi ? hi.x : c.max, unit: (lo || hi || { unit: '' }).unit, said: lo && hi ? `${c.low} to ${c.high}` : `${c.min} to ${c.max}`, words: [...stems(c.label)] }; }).filter(c => c.lo <= c.hi);
   if (!all.length || !english) return; all.forEach(c => { c.own = c.words.filter(x => !/^\d/.test(x) && all.filter(d => d.words.includes(x)).length === 1); });

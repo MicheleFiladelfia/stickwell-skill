@@ -130,24 +130,24 @@ const JS_RUNNER = `function run({ code, tests, setup }) {
 
 /* ---------- C and C++ literals ---------- */
 const cStr = s => JSON.stringify(String(s));
-function cppLit(v) {
+function cppLit(v, type = cppType([v])) {
   if (typeof v === 'boolean') return v ? 'true' : 'false';
   if (typeof v === 'number') return Number.isInteger(v) ? String(v) : reprFloat(v);
   if (typeof v === 'string') return `std::string(${cStr(v)})`;
   if (Array.isArray(v)) {
-    const t = cppElemType(v);
-    return `std::vector<${t}>{${v.map(cppLit).join(', ')}}`;
+    if (type === '_sw_empty') return '_sw_empty{}';
+    const inner = type.slice('std::vector<'.length, -1);
+    return `${type}{${v.map(x => cppLit(x, inner)).join(', ')}}`;
   }
   return cStr(String(v));
 }
-function cppElemType(arr) {
-  if (!arr.length) return 'int';
-  const x = arr[0];
+/* one type for values that stand side by side: [[1], [2.5]] are lists of double. A list with nothing in it anywhere has no type of its own: it equals every empty list */
+function cppType(all) {
+  const x = all[0];
+  if (all.some(Array.isArray)) { const kids = all.filter(Array.isArray).flat(); return kids.length ? `std::vector<${cppType(kids)}>` : '_sw_empty'; }
   if (typeof x === 'boolean') return 'bool';
-  if (typeof x === 'string') return 'std::string';
-  if (Array.isArray(x)) return `std::vector<${cppElemType(x)}>`;
-  if (arr.some(e => typeof e === 'number' && !Number.isInteger(e))) return 'double';
-  return 'int';
+  if (typeof x !== 'number') return 'std::string';
+  return all.some(e => !Number.isInteger(e)) ? 'double' : all.some(e => Math.abs(e) > 2147483647) ? 'long long' : 'int';
 }
 const reprFloat = v => Number.isFinite(v) ? (Object.is(v, -0) ? '0.0' : (Number.isInteger(v) ? `${v}.0` : String(v))) : (v > 0 ? 'INFINITY' : v < 0 ? '-INFINITY' : 'NAN');
 const jsonEscape = s => JSON.stringify(String(s));
@@ -193,6 +193,11 @@ async function runPython(ex, code, dir) {
   if (!py) return { error: 'python3 is not installed on this computer.', missingRuntime: true };
   const file = path.join(dir, 'run.py');
   const script = `import io, json, math, sys, contextlib
+def _sw_key(k):
+    # the tests are written in JavaScript, where every key is a text: {1: 2} arrives as {"1": 2}
+    if k is None or isinstance(k, bool): return json.dumps(k)
+    if isinstance(k, float) and k.is_integer(): return str(int(k))
+    return k if isinstance(k, str) else str(k)
 def _sw_eq(a, b):
     if isinstance(a, bool) or isinstance(b, bool):
         return type(a) is type(b) and a == b
@@ -202,7 +207,8 @@ def _sw_eq(a, b):
     if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
         return len(a) == len(b) and all(_sw_eq(x, y) for x, y in zip(a, b))
     if isinstance(a, dict) and isinstance(b, dict):
-        return a.keys() == b.keys() and all(_sw_eq(a[k], b[k]) for k in a)
+        m = {_sw_key(k): v for k, v in a.items()}
+        return len(a) == len(b) and m.keys() == b.keys() and all(_sw_eq(m[k], b[k]) for k in m)
     if isinstance(a, set) and isinstance(b, (list, tuple, set)):
         return set(a) == set(b)
     return a == b
@@ -244,6 +250,14 @@ else:
   return { error: formatErr(res, `Python exited with code ${res.code}.`) };
 }
 
+/* What sqlite3 -json prints, as objects and as lists in the order of the columns. Two columns may have the same name, “SELECT c.name, p.name”:
+   JSON.parse would keep only the last one, so each key gets its place first. In rows the second one is called “name:1” */
+function sqlRows(raw) {
+  let k = 0; const names = [], text = raw.replace(/"(?:[^"\\]|\\.)*"(\s*:)?|\{/g, (m, key) => { if (m === '{') { k = 0; return m; } if (!key) return m; names[k] = JSON.parse(m.slice(0, -key.length)); return `"c${k++}":`; });
+  const cells = JSON.parse(text).map(r => Object.values(r)), keys = []; names.forEach(n => { let x = n; for (let i = 1; keys.includes(x); i++) x = `${n}:${i}`; keys.push(x); });
+  return { cells, rows: cells.map(r => Object.fromEntries(r.map((v, i) => [keys[i], v]))) };
+}
+
 async function runSQL(ex, code, dir) {
   const bin = pickBin('sqlite3');
   if (!bin) return { error: 'sqlite3 is not installed on this computer.', missingRuntime: true };
@@ -254,25 +268,25 @@ async function runSQL(ex, code, dir) {
     if (res.timedOut) return { error: formatErr(res, 'SQL timed out.') };
     if (res.code !== 0) return { error: formatErr(res, `SQLite exited with code ${res.code}.`) };
     const raw = res.stdout.trim();
-    let rows = [];
+    let rows = [], cells = [];
     if (raw) {
-      try { rows = JSON.parse(raw); } catch (e) { return { error: `Could not parse SQL output: ${raw.slice(0, 300)}` }; }
+      try { ({ rows, cells } = sqlRows(raw)); } catch (e) { return { error: `Could not parse SQL output: ${raw.slice(0, 300)}` }; }
     }
     let ok = false, gotVal = rows;
     if (Array.isArray(want)) {
       if (want.length && Array.isArray(want[0])) {
-        gotVal = rows.map(r => Object.values(r));
+        gotVal = cells;
         ok = deepEqual(gotVal, want);
       } else if (want.length && want[0] && typeof want[0] === 'object') {
         ok = deepEqual(rows, want);
-      } else if (rows.length && Object.keys(rows[0]).length === 1) {
-        gotVal = rows.map(r => Object.values(r)[0]);
+      } else if (rows.length && cells[0].length === 1) {
+        gotVal = cells.map(r => r[0]);
         ok = deepEqual(gotVal, want);
       } else {
         ok = deepEqual(rows, want);
       }
-    } else if (rows.length === 1 && Object.keys(rows[0]).length === 1) {
-      gotVal = Object.values(rows[0])[0];
+    } else if (rows.length === 1 && cells[0].length === 1) {
+      gotVal = cells[0][0];
       ok = deepEqual(gotVal, want);
     } else {
       ok = deepEqual(rows, want);
@@ -330,6 +344,8 @@ template<typename A, typename B> static bool _sw_eq(const A& a, const B& b) {
     return std::string(a) == std::string(b);
   } else return a == b;
 }
+struct _sw_empty {};
+template<typename A> static bool _sw_eq(const std::vector<A>& a, const _sw_empty&) { return a.empty(); }
 template<typename A, typename B> static bool _sw_eq(const std::vector<A>& a, const std::vector<B>& b) {
   if (a.size() != b.size()) return false;
   for (size_t i = 0; i < a.size(); ++i) if (!_sw_eq(a[i], b[i])) return false;
@@ -402,7 +418,9 @@ async function runRuby(ex, code, dir) {
   const file = path.join(dir, 'run.rb');
   const script = `require 'json'\n${ex.setup || ''}\n${code}\n` +
     `tests = JSON.parse(${JSON.stringify(JSON.stringify(ex.tests))})\n` +
-    `def _sw_eq(a, b)\n  return (a == b || (a - b).abs <= 1e-9 * [1.0, a.abs, b.abs].max) if a.is_a?(Numeric) && b.is_a?(Numeric)\n  a == b\nend\n` +
+    `def _sw_eq(a, b)\n  return (a == b || (a - b).abs <= 1e-9 * [1.0, a.abs, b.abs].max) if a.is_a?(Numeric) && b.is_a?(Numeric)\n` +
+    `  return a.size == b.size && a.zip(b).all? { |x, y| _sw_eq(x, y) } if a.is_a?(Array) && b.is_a?(Array)\n` +
+    `  if a.is_a?(Hash) && b.is_a?(Hash)\n    m = a.map { |k, v| [k.to_s, v] }.to_h\n    return a.size == b.size && b.all? { |k, v| m.key?(k) && _sw_eq(m[k], v) }\n  end\n  a == b\nend\n` +
     `out = tests.map do |call, want|\n  begin\n    got = eval(call)\n    { ok: !!_sw_eq(got, want), got: got.inspect }\n  rescue StandardError => e\n    { ok: false, got: e.to_s }\n  end\nend\n` +
     `puts ${JSON.stringify(MARK)} + JSON.generate({ log: [], out: out })\n`;
   fs.writeFileSync(file, script);

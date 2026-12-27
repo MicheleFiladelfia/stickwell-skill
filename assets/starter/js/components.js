@@ -85,7 +85,7 @@ const tableEl = (head, rows) => {
 
 /* ---------- ready-made pictures: time, flow, tree, bars, lines ----------
    Lists in the page, so that a screen reader, the search and a phone get the same content as the eye */
-const amount = (v, unit) => /^[€$£¥]$/.test(unit) ? (v < 0 ? '−' : '') + unit + fmt(Math.abs(v)) : fmt(v) + (!unit ? '' : /^[%°]/.test(unit) ? unit : '\u00a0' + unit);
+const amount = (v, unit, d = v && Math.abs(v) < 1e-12 ? 40 : undefined) => /^[€$£¥]$/.test(unit) ? (v < 0 ? '−' : '') + unit + fmt(Math.abs(v), d) : fmt(v, d) + (!unit ? '' : /^[%°]/.test(unit) ? unit : '\u00a0' + unit);
 const madeEl = b => el('figure', { class: 'fig made' }, b.t === 'time' ? timeEl(b) : b.t === 'flow' ? flowEl(b) : b.t === 'tree' ? treeEl(b) : b.t === 'bars' ? barsEl(b) : linesEl(b), b.cap ? el('figcaption', { html: md(b.cap) }) : null);
 /* What stands in them, as text: for the search, the AI and the checks */
 const branch = (n, d = 0) => { const [name, note, kids = []] = [n].flat(1); return ['  '.repeat(d) + '- ' + name + (note ? ': ' + note : ''), ...kids.flatMap(k => branch(k, d + 1))]; };
@@ -781,15 +781,17 @@ const STEPS = ({ title, lesson, blurb, model, label = tr('Step'), unit, bars, fl
 /* LABS.loan = SLIDERS({ title, lesson, blurb, inputs: { rate: ['Interest rate', 0, 10, 3, .1, '%'], years: ['Term', 5, 40, 20, 1, 'years'] },      name, least, most, at the start, step, unit
      results: [['Monthly payment', v => pay(v.rate, v.years), '€', 0]], plot: 'years', say: v => 'what this state means' })                          plot: the input along which the first result is drawn. limit: [2.6, 'needed'] draws a line that must be reached or not passed */
 const SLIDERS = ({ title, lesson, blurb, model, inputs, results, plot, limit, say }) => ({ title, lesson, blurb, model, mount(host) {
+  /* a slider shows as many decimals as its step and its least value are written with: 3 for 0.005 */
+  const places = x => { const [m, e = 0] = String(x).split('e'); return Math.max(0, (m.split('.')[1] || '').length - e); };
   const v = Object.fromEntries(Object.entries(inputs).map(([k, x]) => [k, x[3]])), first = { ...v }, out = el('div', { role: 'status' }), pic = el('div', { style: 'margin-bottom:.9rem' }), [name, f, unit] = results[0], P = plot && inputs[plot];
   const curve = w => Array.from({ length: 101 }, (_, i) => P[1] + (P[2] - P[1]) * i / 100).map(x => [x, f({ ...w, [plot]: x })]), moved = () => Object.keys(v).some(k => k !== plot && v[k] !== first[k]), of = (n, u) => n + (u ? ', ' + u : '');
   const paint = plot && lineChart(pic, () => {
-    const now = curve(v), base = moved() ? curve(first) : null, old = base && now.some((p, i) => Math.abs(p[1] - base[i][1]) > 1e-9) ? base : null;
+    const now = curve(v), base = moved() ? curve(first) : null, old = base && now.some((p, i) => Math.abs(p[1] - base[i][1]) > 1e-9 * Math.max(Math.abs(p[1]), Math.abs(base[i][1]))) ? base : null;
     const lim = limit ? (typeof limit[0] === 'function' ? limit[0](v) : limit[0]) : null;
     return { xl: of(P[0], P[5]), yl: of(name, unit), ymax: Math.max(0, ...now.concat(old || []).map(p => p[1]), lim ?? 0) * 1.1, series: [{ name: old ? tr('now') : limit ? name : '', color: TC(0), pts: now }, ...(old ? [{ name: tr('at the start'), color: 'var(--ink3)', pts: old, ref: true }] : []), ...(limit ? [{ name: limit[1], color: 'var(--t1)', pts: [[P[1], lim], [P[2], lim]], ref: true }] : [])], mark: [v[plot], f(v), TC(0)] };
   });
-  const draw = () => { if (paint) paint(); out.replaceChildren(kpis(results.map(([n, g, u, d = 2]) => [amount(+g(v).toFixed(d), u), n])), say ? el('div', { class: 'verdict', html: md(say(v)) }) : ''); };
-  host.append(el('div', { class: 'ctl' }, Object.entries(inputs).map(([k, [n, min, max, value, step = 1, u]]) => sliderEl(n, { min, max, step, value, show: x => amount(x, u), set: x => { v[k] = x; draw(); } }))), pic, out); draw();
+  const draw = () => { if (paint) paint(); out.replaceChildren(kpis(results.map(([n, g, u, d]) => { const x = g(v); return [d == null ? amount(Math.abs(x) < 1e-12 ? 0 : x, u) : amount(+x.toFixed(d), u, d), n]; })), say ? el('div', { class: 'verdict', html: md(say(v)) }) : ''); };
+  host.append(el('div', { class: 'ctl' }, Object.entries(inputs).map(([k, [n, min, max, value, step = 1, u]]) => sliderEl(n, { min, max, step, value, show: x => amount(x, u, Math.max(2, places(step), places(min))), set: x => { v[k] = x; draw(); } }))), pic, out); draw();
 } });
 
 /* segmented control: returns the element; calls set(value) on change */
@@ -831,23 +833,26 @@ function lineChart(host, get) {
   function draw() {
     const { series, xl, yl, ymax, label, mark } = get();
     const W = Math.max(280, wrap.clientWidth), Hh = Math.min(340, Math.max(230, W * .46));
-    const m = { l: 48, r: 14, t: 14, b: 42 };
     const xs = series.flatMap(s => s.pts.map(p => p[0])), x0 = Math.min(...xs), x1 = Math.max(...xs);
     const own = Math.max(0, ...series.filter(s => !s.ref).flatMap(s => s.pts.map(p => p[1]))), refs = series.filter(s => s.ref).flatMap(s => s.pts.map(p => p[1])).filter(v => v <= own * 3), top = ymax || Math.max(own, ...refs) * 1.1;      // a limit above the curve is seen, unless it lies so high that the curve would vanish      // when everything lies below zero, the zero line is the top
     const low = Math.min(0, ...series.flatMap(s => s.pts.map(p => p[1]))) * 1.1, fx = (/\b(year|date|decade|century|time)s?\b/i.test(xl) || x0 >= 1000 && x1 <= 2100 && x1 - x0 >= 5 && !/[,(]/.test(xl)) && !/\b(after|since|from|of)\b/i.test(xl) ? v => String(+v.toFixed(2)) : fmt; const st = nice((top - low) / 4), X = v => m.l + (v - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = v => Hh - m.b - (v - low) / (top - low || 1) * (Hh - m.t - m.b);
+    /* the numbers beside the axes: as many decimals as their distance needs, and room for the longest. What is nothing beside the largest value is 0 */
+    const tick = (s, most) => { const d = Math.max(2, -Math.floor(Math.log10(s) + 1e-9)), big = most >= 1e9 || s < 1e-6; return v => { if (Math.abs(v) < s * 1e-6) return fmt(0); return big ? fmt.power(v) : fmt(v, d); }; };
+    const ty = tick(st, Math.max(top, -low)), rows = []; for (let k = Math.ceil(low / st), v = k * st || 0; v <= top + st * 1e-6; v = ++k * st) rows.push([v, ty(v)]);
+    const m = { l: Math.max(48, Math.ceil(Math.max(0, ...rows.map(r => r[1].length)) * 7.6 + 12)), r: 14, t: 14, b: 42 }, large = Math.max(0, ...series.flatMap(s => s.pts.map(p => Math.abs(p[1])))), fy = v => Math.abs(v) < large * 1e-9 ? fmt(0) : amount(v);
     let h = '';
-    for (let k = Math.ceil(low / st), v = k * st || 0; v <= top + 1e-9; v = ++k * st) h += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 8}" y="${Y(v) + 4.5}" text-anchor="end">${fmt(v)}</text>`;
-    const xst = nice((x1 - x0) / (W < 480 ? 5 : 6));
-    for (let v = Math.ceil(x0 / xst) * xst; v <= x1; v += xst) h += `<text x="${X(v)}" y="${Hh - m.b + 19}" text-anchor="middle">${fx(v)}</text>`;
+    for (const [v, text] of rows) h += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 8}" y="${Y(v) + 4.5}" text-anchor="end">${text}</text>`;
+    const xst = nice((x1 - x0) / (W < 480 ? 5 : 6)), tx = fx === fmt ? tick(xst, Math.max(Math.abs(x0), Math.abs(x1))) : fx;
+    for (let k = Math.ceil(x0 / xst - 1e-9), v = k * xst; v <= x1 + xst * 1e-6; v = ++k * xst) h += `<text x="${X(v)}" y="${Hh - m.b + 19}" text-anchor="middle">${tx(v)}</text>`;
     h += `<line class="axis" x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}"/><text x="${(m.l + W - m.r) / 2}" y="${Hh - 4}" text-anchor="middle">${esc(xl)}</text>`;
     h += `<defs><clipPath id="cp${draw.id}"><rect x="${m.l}" y="${m.t - 6}" width="${W - m.l - m.r + 6}" height="${Hh - m.t - m.b + 8}"/></clipPath></defs><g clip-path="url(#cp${draw.id})">`;
     for (const s of series) h += `<path d="${s.pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="${line(s.color)}" stroke-width="${s.ref ? 1.5 : 2.4}" stroke-linejoin="round" ${s.ref ? 'stroke-dasharray="6 4"' : ''}/>`;
     h += '</g>';
     if (mark && mark[1] <= top) h += `<circle cx="${X(mark[0])}" cy="${Y(mark[1])}" r="6" fill="${mark[2]}" stroke="var(--panel)" stroke-width="2"/>`;
     h += `<line class="axis cross" y1="${m.t}" y2="${Hh - m.b}" visibility="hidden"/>`;
-    svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`); svg.setAttribute('aria-label', [label || yl, ...series.map(s => `${s.name || yl}: ${turns(s.pts).map(p => tr('{0} at {1}', fmt(p[1]), fx(p[0]))).join(', ')}`)].join('. ')); svg.innerHTML = h;
+    svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`); svg.setAttribute('aria-label', [label || yl, ...series.map(s => `${s.name || yl}: ${turns(s.pts).map(p => tr('{0} at {1}', fy(p[1]), fx(p[0]))).join(', ')}`)].join('. ')); svg.innerHTML = h;
     leg.innerHTML = `<span style="color:var(--ink);font-weight:600">${esc(yl || label || '')}</span>` + (series.length < 2 ? [] : series).map(s => `<span><i style="background:${line(s.color)}"></i>${esc(s.name)}</span>`).join('');
-    G = { series, x0, x1, m, W, X, fx };
+    G = { series, x0, x1, m, W, X, fx, fy };
   }
   draw.id = Math.random().toString(36).slice(2, 8);
   /* the values under the mouse, under a finger, or with the arrow keys */
@@ -857,7 +862,7 @@ function lineChart(host, get) {
     if (!G) return; const pts = G.series[0].pts, r = svg.getBoundingClientRect(); at = clamp(i, 0, pts.length - 1); const base = pts[at][0];
     const c = $('.cross', svg); c.setAttribute('visibility', 'visible'); c.setAttribute('x1', G.X(base)); c.setAttribute('x2', G.X(base));
     tip.hidden = false;
-    tip.replaceChildren(el('div', {}, `${get().xl}: ${G.fx(base)}`), ...G.series.map(s => { const p = s.pts.length === 2 && s.ref ? s.pts[0] : s.pts.find(p => p[0] === base); return p ? el('div', {}, el('b', {}, fmt(p[1])), ' ' + (s.name || '')) : ''; }));
+    tip.replaceChildren(el('div', {}, `${get().xl}: ${G.fx(base)}`), ...G.series.map(s => { const p = s.pts.length === 2 && s.ref ? s.pts[0] : s.pts.find(p => p[0] === base); return p ? el('div', {}, el('b', {}, G.fy(p[1])), ' ' + (s.name || '')) : ''; }));
     const left = G.X(base) / G.W * r.width;
     tip.style.top = '8px'; tip.style.left = clamp(left > r.width * .6 ? left - tip.offsetWidth - 12 : left + 12, 0, Math.max(0, r.width - tip.offsetWidth)) + 'px';
   };

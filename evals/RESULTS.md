@@ -93,7 +93,7 @@ The most important problems, roughly by how much they cost the learner:
 node evals/engine_test.mjs
 ```
 
-runs the 86 tests of the engine and the checks. The behaviour cases in `evals/<case>/` follow the format of the eval runner that this repository was built with: `prompt.md` is the request, `case.yaml` the expected outcome, `graders/` one assertion per file, and `place-files.sh` puts the inputs in place.
+runs the 94 tests of the engine and the checks. The behaviour cases in `evals/<case>/` follow the format of the eval runner that this repository was built with: `prompt.md` is the request, `case.yaml` the expected outcome, `graders/` one assertion per file, and `place-files.sh` puts the inputs in place.
 
 # Second round: training cases and a blind verdict on new topics (December 26–27, 2026)
 
