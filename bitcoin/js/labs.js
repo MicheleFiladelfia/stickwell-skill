@@ -31,19 +31,19 @@ SITE.preview = {
 LABS.gossip = {
   title: 'Which payment came first?', lesson: 'coins',
   blurb: 'Alice signs the same coin over to Bob and to Carol, and sends the two payments into the network from opposite sides. Every node keeps the first payment it hears and passes only that one on.',
-  model: 'Each message travels along the links at the same speed: 1 millisecond for each unit of distance in the drawing. The network, its links and all the times are invented to show the effect. A real network has thousands of nodes and uneven delays.',
+  model: 'This network and its timings are made up. A real one has thousands of nodes and uneven delays.',
   mount(host) {
     const N = [[30, 120], [70, 60], [75, 180], [120, 110], [140, 40], [150, 200], [180, 130], [200, 70], [215, 185], [250, 110], [265, 40], [280, 200], [300, 140], [330, 80], [335, 190], [110, 150]];
     const L = [[0, 1], [0, 2], [0, 3], [1, 3], [1, 4], [2, 15], [3, 15], [15, 5], [2, 5], [3, 6], [4, 7], [3, 7], [5, 8], [6, 8], [6, 9], [7, 9], [7, 10], [8, 11], [9, 12], [10, 13], [9, 13], [11, 12], [12, 14], [11, 14], [12, 13], [6, 7], [15, 6]];
     const FROM = [0, 13], v = { gap: 0 }, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const nodes = N.map(([x, y]) => el('circle', { cx: x, cy: y, r: 11, fill: 'var(--bg2)', stroke: 'var(--ink2)', 'stroke-width': 2 }));
-    const tags = [['Bob’s payment enters', 0, -18], ['Carol’s payment enters', 13, -18]].map(([s, i, dy]) => el('text', { x: N[i][0], y: N[i][1] + dy, 'text-anchor': i ? 'end' : 'start', 'font-size': 13, fill: 'var(--ink)' }, s));
-    const tick = el('path', { stroke: 'var(--t1)', 'stroke-width': 4 }), tickTxt = el('text', { y: 250, 'font-size': 13, fill: 'var(--ink)' });
+    const tags = [['Bob’s payment enters', 0, 4], ['Carol’s payment enters', 13, 356]].flatMap(([s, i, x]) => [el('path', { d: `M${N[i][0]} 20V${N[i][1] - 12}`, stroke: 'var(--ink3)', 'stroke-width': 1 }), el('text', { x, y: 14, 'text-anchor': i ? 'end' : 'start', 'font-size': 13, fill: 'var(--ink)' }, s)]);
+    const tick = el('path', { stroke: 'var(--t1)', 'stroke-width': 4 }), tickTxt = el('text', { y: 258, 'font-size': 13, fill: 'var(--ink)' });
     const TX = ms => 40 + ms * 0.7;          // the time line under the network: 0 to 400 ms
     const timeline = el('g', {}, el('path', { d: `M${TX(0)} 236H${TX(400)}`, stroke: 'var(--ink3)', 'stroke-width': 1.5 }), el('path', { d: `M${TX(0)} 228v16`, stroke: 'var(--t0)', 'stroke-width': 4 }),
       el('text', { x: TX(0) - 6, y: 240, 'text-anchor': 'end', 'font-size': 13, fill: 'var(--ink)' }, 'sent'), tick, tickTxt);
     const showGap = () => { tick.setAttribute('d', `M${TX(v.gap)} 228v16`); tickTxt.setAttribute('x', TX(v.gap) + 6); tickTxt.textContent = v.gap ? `Carol’s, ${v.gap} ms later` : 'both at once'; };
-    const svg = el('svg', { viewBox: '0 0 360 262', role: 'img', 'aria-label': 'A network of 16 nodes joined by links. The payment to Bob enters at the far left node, the payment to Carol at the far right node.', style: 'max-width:520px' },
+    const svg = el('svg', { viewBox: '0 0 360 266', role: 'img', 'aria-label': 'A network of 16 nodes joined by links. The payment to Bob enters at the far left node, the payment to Carol at the far right node.', style: 'max-width:520px' },
       ...L.map(([a, b]) => el('line', { x1: N[a][0], y1: N[a][1], x2: N[b][0], y2: N[b][1], stroke: 'var(--rule)', 'stroke-width': 2 })), ...nodes, ...tags, timeline);
     const says = el('div', { class: 'verdict', role: 'status' });
     let frame = 0; const halt = () => { cancelAnimationFrame(frame); frame = 0; }; onLeave(halt);
@@ -63,7 +63,7 @@ LABS.gossip = {
       frame = requestAnimationFrame(step);
     };
     host.append(el('div', { class: 'ctl' }, sliderEl('Head start for Bob', { min: 0, max: 400, step: 20, value: v.gap, show: x => x + ' ms', set: x => { v.gap = x; ready(); } })),
-      svg, el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'button', onclick: run }, 'Send both'), el('span', { class: 'small muted' }, 'Four times slower than the model’s clock. Blue: kept Bob’s. Orange: kept Carol’s. The line below: when each payment is sent.')), says);
+      svg, el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'button', onclick: run }, 'Send both'), el('span', { class: 'small muted' }, 'Slowed down. Blue nodes kept Bob’s payment, orange nodes kept Carol’s.')), says);
     ready();
   }
 };
@@ -72,7 +72,7 @@ LABS.gossip = {
 LABS.hasher = {
   title: 'Fingerprints of text', lesson: 'work',
   blurb: 'Type any text and see its SHA-256 hash: 64 hexadecimal digits. Each time you change the text, the hash before stays below for comparison.',
-  model: 'Real SHA-256 of the text as UTF-8, computed in your browser. Bitcoin hashes the block header, a fixed layout of bytes, and hashes it twice; the idea is the same.',
+  model: 'This is the real SHA-256, run in your browser. Bitcoin applies it twice, to a block’s header.',
   mount(host) {
     let before = null;
     const field = el('input', { type: 'text', value: 'Alice pays Bob 5 coins', 'aria-label': 'Text to hash', style: 'width:100%;font:inherit;padding:8px' });
@@ -96,7 +96,7 @@ LABS.hasher = {
 LABS.miner = {
   title: 'Rewrite a chain of blocks', lesson: 'work',
   blurb: 'Four blocks, each holding one payment, the hash of the block before and a nonce. A block counts only if its hash begins with 000 and it names the real hash of the block before.',
-  model: 'Real SHA-256 of “previous hash | payment | nonce”. Mining tries nonces 0, 1, 2 … until the hash begins with three zeros: 4,096 tries on average. Real blocks hold many payments and need far more zeros; your browser here plays all the miners at once.',
+  model: 'A small version of mining: we ask for three zeros, about 4,096 tries. Real Bitcoin asks for many more.',
   mount(host) {
     const D = 3, START = ['Alice pays Bob 5', 'Bob pays Carol 2', 'Carol pays Dan 1', 'Dan pays Eve 3'];
     const blocks = []; let prev = '0'.repeat(64);
@@ -143,7 +143,7 @@ LABS.miner = {
 LABS.fork = {
   title: 'Two blocks at once', lesson: 'work',
   blurb: 'Ten nodes agree on a chain. Then two miners find the next block at almost the same moment.',
-  model: 'The rule of section 5: work on the first block received, keep the other branch, switch when a branch becomes longer. Ten nodes and the split of 6 to 4 are invented.',
+  model: 'Nodes keep the first block they see and move to a longer branch. The ten nodes and the 6 to 4 split are made up.',
   mount(host) {
     const B = (x, y, name, col) => el('g', {}, el('rect', { x, y, width: 46, height: 34, fill: col, stroke: 'var(--ink2)', 'stroke-width': 1.5 }), el('text', { x: x + 23, y: y + 22, 'text-anchor': 'middle', 'font-size': 14, fill: 'var(--ink)' }, name));
     const arrow = (x1, y1, x2, y2) => el('path', { d: `M${x1} ${y1}L${x2} ${y2}`, stroke: 'var(--ink2)', 'stroke-width': 1.5 });
@@ -176,7 +176,7 @@ LABS.fork = {
 LABS.race = {
   title: 'The race, run many times', lesson: 'race',
   blurb: 'Each new block is the attacker’s with a chance equal to his share of the computing power, otherwise the honest nodes’. Watch how far behind the attacker is after each block.',
-  model: 'A random walk as in section 11: each block moves the gap one up or one down. A race ends when the attacker draws level, or is counted as lost once he is 40 blocks behind (from there his chance is below 0.3% even at 45%). Only the first 60 blocks of each race are drawn.',
+  model: 'Each block moves the gap by one, up or down. A race 40 blocks behind counts as lost. Only the first 60 blocks are drawn.',
   mount(host) {
     const v = { q: 30, z: 2 }, X = n => 34 + n * 5, Y = g => 196 - g * 14, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const runs = el('g', {}), live = el('polyline', { fill: 'none', stroke: 'var(--t1)', 'stroke-width': 2.5 });
@@ -216,7 +216,7 @@ LABS.race = {
 LABS.wait = {
   title: 'How many blocks to wait', lesson: 'race',
   blurb: 'The probability that an attacker with a given share still undoes a payment after the payee waited for z blocks, as section 11 computes it.',
-  model: 'The formula of section 11, computed for every z from 0 to 100 (summed term by term, so that very small values stay exact). The vertical scale is logarithmic: each step down is a factor of 100. The grey curve is the share you looked at before.',
+  model: 'This uses the formula in section 11. Each step down on the scale is 100 times smaller. Grey is your previous share.',
   mount(host) {
     const v = { q: 10, z: 2 }; let before = null;
     const MAX_Z = 100, X = z => 46 + z * 3, Y = P => 18 + Math.min(7, -Math.log10(Math.max(P, 1e-7))) * 28;

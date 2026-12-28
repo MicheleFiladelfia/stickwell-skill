@@ -40,8 +40,8 @@ const labPlay = f => { quiet(); onLeave(quiet); const ctx = new AudioContext(); 
 /* Lesson 1: two notes as two waves, and what they make together */
 LABS['two-waves'] = {
   title: 'Two notes, one wave', lesson: 'octave-fifth',
-  blurb: 'Choose how many frets apart the two notes are. Below: the wave of each note and the wave they make together, over six cycles of the low note.',
-  model: 'Each note is drawn as a pure wave; the upper one vibrates 2^(frets/12) times as fast as the lower one, the equal-tempered tuning of a guitar. A real string adds overtones, which the drawing leaves out. “Repeats” means that within six cycles of the low note the upper one gets back in step to within 2% of a cycle. “Nearly” means within about 5.6%, after two to six cycles. The sum is computed, not drawn by hand. The sound is a synthetic pluck from the open A string (A2, 110 Hz), not a recording.',
+  blurb: 'Choose how far apart the two notes are. See each wave, and the wave they make together.',
+  model: 'The waves are simplified: a real string has more in it. The sound is made by the computer, on the open A string.',
   mount(host) {
     let n = 2;
     const W = 340, X0 = 10, CYC = 6, mid = 80;
@@ -51,10 +51,9 @@ LABS['two-waves'] = {
     const marks = el('g'), board = el('g');
     const svg = el('svg', { viewBox: '0 0 360 290', role: 'img', style: 'max-width:520px;width:100%' },
       board, el('g', { transform: 'translate(0 60)' }, marks, low, up, sum,
-        el('text', { x: X0, y: 16, 'font-size': 13, fill: 'var(--ink2)' }, 'low note'),
-        el('text', { x: X0, y: 208, 'font-size': 13, fill: 'var(--ink2)' }, 'upper note'),
-        el('text', { x: 230, y: 118, 'font-size': 13, fill: 'var(--ink2)' }, 'both together'),
-        el('text', { x: X0, y: 228, 'font-size': 13, fill: 'var(--ink2)' }, 'time, in cycles of the low note →')));
+        ...[['low note', 'var(--t0)', 10], ['both together', 'var(--t2)', 112], ['upper note', 'var(--t1)', 244]].flatMap(([word, c, x]) => [
+          el('circle', { cx: x + 5, cy: 11, r: 5, fill: c }), el('text', { x: x + 16, y: 16, 'font-size': 13, fill: 'var(--ink2)' }, word)]),
+        el('text', { x: X0, y: 216, 'font-size': 13, fill: 'var(--ink2)' }, 'time →')));
     const out = el('div', { role: 'status' });
     const path = (f, y0) => { let d = ''; for (let i = 0; i <= 600; i++) { const x = i / 600 * CYC; d += (i ? 'L' : 'M') + (X0 + x / CYC * W).toFixed(1) + ' ' + (y0 - f(x)).toFixed(1); } return d; };
     const fx = f => 22 + f * 26;
@@ -92,25 +91,25 @@ LABS['two-waves'] = {
 LABS['split-octave'] = {
   title: 'Splitting the octave', lesson: 'fourth',
   blurb: 'One string, from the open note to its octave at fret 12. Choose a fret: the octave splits into the part below it and the part above it.',
-  model: 'Frets counted as semitones, 12 to the octave; the two parts always add up to 12. Only the fourth and the fifth are named here. The sound is a synthetic pluck from the open A string (A2), not a recording.',
+  model: 'One fret is one semitone, so the two parts always make 12. The sound is made by the computer.',
   mount(host) {
     let k = 3;
     const fx = f => 22 + f * 26, out = el('div', { role: 'status' }), g = el('g');
-    const svg = el('svg', { viewBox: '0 0 360 150', role: 'img', style: 'max-width:520px;width:100%' }, g);
-    const nm = n => ({ 5: 'fourth', 7: 'fifth' })[n] || '';
+    const svg = el('svg', { viewBox: '0 0 360 170', role: 'img', style: 'max-width:520px;width:100%' }, g);
+    const nm = n => ({ 5: 'fourth', 7: 'fifth' })[n] || '', head = el('g'), body = el('g', { transform: 'translate(0 18)' }); g.append(head, body);
     const draw = () => {
       const lo = k, hi = 12 - k, txt = (x, y, s, c = 'var(--ink)', a = 'middle') => el('text', { x, y, 'font-size': 14, fill: c, 'text-anchor': a }, s);
       const brace = (a, b, y, col, label) => el('g', {}, el('path', { d: `M${fx(a)} ${y + 8}V${y}H${fx(b)}V${y + 8}`, fill: 'none', stroke: col, 'stroke-width': 3 }),
         txt((fx(a) + fx(b)) / 2, y - 8, label));
-      g.replaceChildren(
+      body.replaceChildren(
         el('path', { d: 'M14 78H340', stroke: 'var(--ink2)', 'stroke-width': 2 }),
         ...Array.from({ length: 13 }, (_, f) => el('path', { d: `M${fx(f) + 13} 66V90`, stroke: 'var(--rule)', 'stroke-width': f === 0 ? 3.5 : 1.2 })),
         ...Array.from({ length: 13 }, (_, f) => txt(fx(f), 108, String(f), 'var(--ink2)')),
         brace(0, k, 40, 'var(--t0)', `${lo} ${lo === 1 ? 'fret' : 'frets'}${nm(lo) ? ': ' + nm(lo) : ''}`),
-        txt((fx(k) + fx(12)) / 2, 134, `${hi} ${hi === 1 ? 'fret' : 'frets'}${nm(hi) ? ': ' + nm(hi) : ''}`),
+        txt((fx(k) + fx(12)) / 2, 144, `${hi} ${hi === 1 ? 'fret' : 'frets'}${nm(hi) ? ': ' + nm(hi) : ''}`),
         el('path', { d: `M${fx(k)} 120V126H${fx(12)}V120`, fill: 'none', stroke: 'var(--t1)', 'stroke-width': 3 }),
-        el('circle', { cx: fx(0), cy: 78, r: 8, fill: 'var(--t0)' }), el('circle', { cx: fx(k), cy: 78, r: 8, fill: 'var(--t2)' }), el('circle', { cx: fx(12), cy: 78, r: 8, fill: 'var(--t1)' }),
-        txt(14, 18, 'A string: open, fret ' + k + ', fret 12', 'var(--ink2)', 'start'));
+        el('circle', { cx: fx(0), cy: 78, r: 8, fill: 'var(--t0)' }), el('circle', { cx: fx(k), cy: 78, r: 8, fill: 'var(--t2)' }), el('circle', { cx: fx(12), cy: 78, r: 8, fill: 'var(--t1)' }));
+      head.replaceChildren(txt(14, 14, 'A string: open, fret ' + k + ', fret 12', 'var(--ink2)', 'start'));
       svg.setAttribute('aria-label', `The A string from the open note to fret 12. Fret ${k} splits it into ${lo} frets below and ${hi} above.`);
       const say = (lo === 5 && hi === 7) || (lo === 7 && hi === 5) ? `**${lo} + ${hi} = 12.** A ${nm(lo)} below and a ${nm(hi)} above: together, one octave.`
         : lo === hi ? '**6 + 6 = 12.** Both halves are the same size: the only fret that splits the octave evenly.'
@@ -130,7 +129,7 @@ LABS['split-octave'] = {
 LABS['chord-flip'] = {
   title: 'Major or minor: one finger', lesson: 'thirds',
   blurb: 'Four open chords in a chord chart: E and E minor, A and A minor. Switch between them, see which note moves, and hear the root with that note.',
-  model: 'The four shapes as guitar lessons teach them (frets per string, low E to high E, x = not played). Note names and distances are computed from standard tuning, a semitone per fret. The sound is a synthetic pluck, not a recording.',
+  model: 'Common beginner chord shapes, from low E to high E. “x” means not played. The sound is made by the computer.',
   mount(host) {
     const SH = { E: [0, 2, 2, 1, 0, 0], Em: [0, 2, 2, 0, 0, 0], A: [null, 0, 2, 2, 2, 0], Am: [null, 0, 2, 2, 1, 0] };
     const ROOT = { E: 40, Em: 40, A: 45, Am: 45 };
@@ -145,7 +144,7 @@ LABS['chord-flip'] = {
     const draw = () => {
       const ns = notes(c), t3 = third(c), low = t3 - (((t3 - ROOT[c]) % 12 + 12) % 12), d = t3 - low;
       g.replaceChildren(
-        el('text', { x: 180, y: 20, 'font-size': 16, 'font-weight': 600, fill: 'var(--ink)', 'text-anchor': 'middle' }, c === 'E' ? 'E major' : c === 'Em' ? 'E minor' : c === 'A' ? 'A major' : 'A minor'),
+        el('text', { x: 180, y: 14, 'font-size': 16, 'font-weight': 600, fill: 'var(--ink)', 'text-anchor': 'middle' }, c === 'E' ? 'E major' : c === 'Em' ? 'E minor' : c === 'A' ? 'A major' : 'A minor'),
         el('rect', { x: sx(0), y: fy(0) - 4, width: sx(5) - sx(0), height: 6, fill: 'var(--ink2)' }),
         ...[1, 2, 3].map(f => el('path', { d: `M${sx(0)} ${fy(f)}H${sx(5)}`, stroke: 'var(--rule)', 'stroke-width': 1.5 })),
         ...[0, 1, 2, 3, 4, 5].map(i => el('path', { d: `M${sx(i)} ${fy(0)}V${fy(3)}`, stroke: 'var(--ink3)', 'stroke-width': 1.2 + (5 - i) * .25 })),
@@ -178,7 +177,7 @@ LABS['chord-flip'] = {
 LABS['ear-gym'] = {
   title: 'Ear gym', lesson: 'tritone-mix',
   blurb: 'Random pairs of notes from the six intervals of this course. Choose which intervals and which direction, answer, and keep a tally for this visit.',
-  model: 'Each pair starts on a random note between the low E (E2) and the E an octave above it, in the guitar’s equal tuning, with a synthetic plucked sound, not a recording. Below the answer, one string shows the distance in frets. Nothing is saved: the tally starts again when you leave the page.',
+  model: 'Each pair starts on a random note. The sound is made by the computer. The score resets when you leave.',
   mount(host) {
     const ALL = EAR.ORDER;
     let on = new Set(ALL), how = 'mixed', cur = null, answered = true;
