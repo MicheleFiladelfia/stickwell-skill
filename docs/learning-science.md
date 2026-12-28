@@ -1,8 +1,8 @@
 # What the research says, and what to do with it
 
-Read this when you design a site, or before you add or drop a feature “because it helps learning”.
+Read this when you design a site. Read it also before you add or remove a feature “because it helps learning”.
 
-Each entry: finding, rule (**Do**), limits. Most studies concern school and university students, and many measure retention after days or weeks. The rules for a website are inferences from them. Effect sizes (g, d: difference in standard deviations) come from different comparisons: do not add them up or rank features by them.
+Each entry has a finding, a rule (**Do**) and limits. Most studies are about school and university students. Many test memory after days or weeks. The rules for a website are our guesses based on them. Effect sizes (g, d) measure a difference in standard deviations. They come from different comparisons: do not add them up or use them to rank features.
 
 Contents
 1. Recall beats rereading
@@ -24,145 +24,165 @@ Contents
 
 ## 1. Recall beats rereading
 
-Taking a test on something strengthens it more than reading it again. After five minutes rereading looked better; after two days and after a week the tested group remembered much more, although the rereaders felt more confident [1]. A meta-analysis found practice tests better than restudying and than every other comparison [2], and a meta-analysis of classroom quizzing confirms these benefits generalize to authentic courses (g = 0.50) [47]. The benefit is larger when the answer is produced than when it is recognised [3], consistent with the generation effect across 86 studies (d = 0.40): producing an answer or completing a structure beats passively reading it [48]. It also extends to questions that need inference [4].
+A test on something fixes it in memory better than reading it again. After five minutes, rereading looked better. After two days and after a week, the tested group remembered much more. Yet the rereaders felt more sure [1]. A meta-analysis (a study that pools many studies) found that practice tests beat restudying and every other method compared [2]. A meta-analysis of class quizzes found the same benefit in real courses (g = 0.50) [47]. The benefit is larger when you produce the answer than when you only recognise it [3]. This fits the “generation effect”, seen in 86 studies (d = 0.40): making an answer or completing a structure beats just reading it [48]. It also helps with questions that need reasoning [4].
 
-**Do.** Put questions inside the text, at the end of each lesson, and in the review. Mix the kinds: type a number, order the steps, click the line, sort cases, write a function, say it aloud. Multiple choice is fine for decisions and misconceptions, but should not be the only kind.
+**Do.** Put questions inside the text, at the end of each lesson and in the review. Mix the types: type a number, order the steps, click the line, sort cases, write a function, say it aloud. Multiple choice is fine for decisions and misconceptions, but should not be the only type.
 
-**Limits.** Transfer to new problems is smaller (d = 0.40) and weakest for material that was never asked about; after correction for publication bias the estimates often fall to zero, except where the practice was elaborated, went well the first time, or asked for a similar answer [5]. So ask about every goal, and ask the same idea in different clothes: answering application questions with *different* examples helped transfer more than repeating the same one, in four experiments [43]. In the review, calculations come back with other numbers.
+**Limits.** The effect on new problems is smaller (d = 0.40). It is weakest for material that was never asked about. After correcting for publication bias (mostly positive results get published), the estimates often fall to zero. The exceptions: the practice was elaborate, went well the first time, or asked for a similar answer [5]. So ask about every goal, and ask the same idea in different forms. In four experiments, application questions with *different* examples helped transfer more than repeating the same one [43]. In the review, calculations come back with other numbers.
 
 ## 2. Spread it out
 
-Of ten common study techniques, only two were rated highly useful across ages, materials and tests: practice testing and distributed practice. Rereading and highlighting were rated low [6]. The best pause grows with the time you want to remember: about 20 to 40% of the delay for a test in a week, about 5 to 10% for a year [7]. For concepts, a practical prescription is three correct recalls at first, then three relearning sessions far apart [8].
+Ten common study methods were compared. Only two were rated very useful across ages, materials and tests: practice testing and spreading study over time. Rereading and highlighting were rated low [6]. The longer you want to remember, the longer the best pause. It is about 20 to 40% of the delay for a test in a week, and about 5 to 10% for a year [7]. For concepts, a practical rule is three correct recalls at first, then three relearning sessions far apart [8].
 
-**Do.** What was studied comes back the next day, then after longer and longer pauses. Missed items come back soon. Set a daily limit, so that a break does not produce a pile of 200 items.
+**Do.** What was studied comes back the next day, then after longer and longer pauses. Missed items come back soon. Set a daily limit, so that a break does not create a pile of 200 items.
 
-**Limits.** No schedule is “the optimal one”. Expanding intervals are a reasonable default because they suit a learner who wants to remember for an unknown time.
+**Limits.** No schedule is “the best one”. Growing intervals are a sensible default: they suit a learner who wants to remember for an unknown time.
 
 ## 3. Mix what can be confused
 
-Mixing kinds of problems makes the learner choose the method, which a block of equal exercises never asks for. In 54 classes, mixed mathematics homework led to 61% against 38% on a surprise test a month later [9]. Over 59 studies the effect is moderate (g = 0.42), smaller for mathematics (0.34), and **negative** for lists of words (−0.39). It is stronger when the categories resemble each other [10].
+Mixed problem types make the learner choose the method. A block of equal exercises never asks for this. In 54 classes, students with mixed maths homework scored 61% on a surprise test a month later, against 38% [9]. Over 59 studies the effect is medium (g = 0.42). It is smaller for maths (0.34), and **negative** for lists of words (−0.39). It is stronger when the categories look alike [10].
 
-**Do.** Inside a section, stay on one idea until the first success. Then mix: in the review, in the final quiz, in the cases. Put things next to each other that people confuse.
+**Do.** Inside a section, stay on one idea until the first success. Then mix: in the review, in the final quiz, in the cases. Put side by side the things people confuse.
 
-**Limits.** Mixing unrelated topics is no goal in itself. Do not mix on the first encounter.
+**Limits.** Mixing unrelated topics is not a goal in itself. Do not mix on the first encounter.
 
 ## 4. Ask before you tell
 
-A guess before the explanation helps, even when it is wrong, if the right answer follows [11, 12]. The gain is mostly for what the question was about (g = 0.54); there is practically none for the rest of the text [13]. Errors made with confidence are the ones that get corrected best [14], which is one more reason to ask how sure somebody is.
+A guess before the explanation helps, even when it is wrong, if the right answer follows [11, 12]. The gain is mostly for what the question was about (g = 0.54). There is almost none for the rest of the text [13]. Errors made with confidence are the ones that get corrected best [14]. This is one more reason to ask how sure somebody is.
 
-**Do.** Before a surprising result, ask for a prediction, and answer it at once. Ask about the point that matters most, because that is the one that will profit.
+**Do.** Before a surprising result, ask for a prediction, and answer it at once. Ask about the most important point, because that is the one that will benefit.
 
-**Fairness rule.** The learner needs something to reason from: a definition, a formula with every symbol named, a similar case. A question that can only be guessed teaches that the site is unfair. Write the question, then read only what stands above it: does the answer follow?
+**Fairness rule.** The learner needs something to reason from: a definition, a formula with every symbol named, a similar case. A question that can only be guessed teaches that the site is unfair. Write the question, then read only what is above it: does the answer follow?
 
-**Longer struggles.** Working on a whole problem before the instruction can beat the usual order (g = 0.36), more so when the attempts are then compared with the solution; but the usual order was better for younger children and for general skills [15]. Use it for a case at the start of a lesson, not for definitions.
+**Longer struggles.** Trying a whole problem before the lesson can beat the usual order (g = 0.36). It helps more when the tries are then compared with the solution. But the usual order was better for younger children and for general skills [15]. Use it for a case at the start of a lesson, not for definitions.
 
 ## 5. Show worked examples, then take the help away
 
-Beginners learn more from studying a solved problem than from solving one without help: they can look at the structure instead of searching for a way through. In mathematics g = 0.48 [16]. The help must fade: learners with little knowledge do better with much support (d = 0.51), those with more knowledge do worse with it (d = −0.43) [17]. Removing steps one after the other works well [18].
+Beginners learn more from studying a solved problem than from solving one without help. They can look at the structure instead of searching for a way through. In maths, g = 0.48 [16]. The help must fade. Learners who know little do better with much support (d = 0.51). Those who know more do worse with it (d = −0.43) [17]. Removing steps one after the other works well [18].
 
-**Do.** Worked example → the same problem with other numbers (“Your turn”, until one is solved) → an example whose last steps the learner does → a different problem in the quiz → a case in which nobody says which method to use. Let steps open one at a time, with their titles visible, so that the learner can try each one. Always offer “show all”, for those who already know it.
+**Do.** Follow this order:
+1. A worked example.
+2. The same problem with other numbers (“Your turn”, until one is solved).
+3. An example whose last steps the learner does.
+4. A different problem in the quiz.
+5. A case where nobody says which method to use.
+
+Let steps open one at a time, with their titles visible, so that the learner can try each one. Always offer “show all”, for those who already know it.
 
 **Limits.** Correct examples alone did better than examples with errors [16]. Show wrong solutions later, as something to diagnose, not as the first example.
 
 ## 6. Let them explain
 
-Prompting learners to explain something to themselves helps (g = 0.55) [19]. Preparing to teach (g = 0.35) and actually teaching (g = 0.56) also raise deep and delayed learning, with larger gains when the teaching is interactive (responding to questions) than one-way [49]. Both fit into a broader review of eight generative learning strategies—self-testing, self-explaining, teaching, drawing, mapping, summarizing, imagining, and enacting—that help by making learners select, organize, and integrate information [50].
+Asking learners to explain something to themselves helps (g = 0.55) [19]. Preparing to teach (g = 0.35) and really teaching (g = 0.56) also improve deep and lasting learning. The gains are larger when teaching is interactive (answering questions) than one-way [49]. Both belong to eight “generative” strategies: self-testing, self-explaining, teaching, drawing, mapping, summarizing, imagining and acting out. They help because learners must select, organize and connect information [50].
 
-**Do.** After the main idea of a lesson, ask for an explanation “to a friend”, then show one good answer and the points it touches, to tick. Ask why and when, not what. Where an AI tutor is connected, let it ask follow-up questions so the explanation becomes a dialogue.
+**Do.** After the main idea of a lesson, ask for an explanation “to a friend”. Then show one good answer and the points it covers, to tick. Ask why and when, not what. If an AI tutor is connected, let it ask more questions, so the explanation becomes a dialogue.
 
 **Limits.** Do not put these prompts inside the steps of a worked example: see section 15.
 
 ## 7. Feedback that explains
 
-In computer-based lessons an explanation had an effect of 0.49, showing the right answer 0.32, and “right / wrong” alone 0.05 [20]. In general the effect of feedback depends on how much information it carries [21]. Multiple-choice questions can plant the wrong option in memory; feedback reduces this [22].
+In computer lessons, an explanation had an effect of 0.49, showing the right answer 0.32, and only “right / wrong” 0.05 [20]. In general, the effect of feedback depends on how much information it gives [21]. Multiple-choice questions can fix a wrong option in memory. Feedback reduces this [22].
 
-**Do.** Every question has a reason why the right answer is right. Every wrong option, and every typical wrong number, has its own text: what this person probably thought, and what to look at. Give it at once.
+**Do.** Every question explains why the right answer is right. Every wrong option, and every typical wrong number, has its own text: what this person probably thought, and what to look at. Give it at once.
 
-**Limits.** Three good options are as useful as four or five [23]. A weak distractor is worse than none.
+**Limits.** Three good options are as useful as four or five [23]. A weak wrong option is worse than none.
 
 ## 8. Predict, then experiment
 
-Students who only watched a physics demonstration understood the idea no better than those who had not seen it. Those who first predicted the outcome understood it significantly better [24]. Free discovery without help loses against explanation (d = −0.38), while guided discovery with feedback, examples and prompts wins (d = 0.30) [25]. Without support, learners struggle to form hypotheses, change several things at once and read the results in the light of what they expected. Assignments and questions help clearly, information at the moment it is needed too [26]. Simulations are powerful for complex skills (g = 0.85), but 126 of these 145 studies come from medical education [27].
+Students who only watched a physics demo understood the idea no better than those who had not seen it. Those who first predicted the result understood it clearly better [24]. Free discovery without help does worse than explanation (d = −0.38). Guided discovery with feedback, examples and prompts does better (d = 0.30) [25]. Without support, learners struggle to form hypotheses, change several things at once and read the results through what they expected. Tasks and questions clearly help, and so does information given when it is needed [26]. Simulations are powerful for complex skills (g = 0.85), but 126 of these 145 studies come from medical education [27].
 
-Moving pictures teach somewhat more than still ones: d = 0.37 in one meta-analysis, clearly so when the movement shows the thing to be learned and most of all for movements of the hand [45], g = 0.23 in a later and larger one [46]. The advantage lies in the change itself: in an experiment with a gear mechanism the animation was best for recognising the motions, and still pictures were best for the arrangement of the parts [61].
+Moving pictures teach a bit more than still ones: d = 0.37 in one meta-analysis [45], and g = 0.23 in a later and larger one [46]. In the first, the gain was clear when the movement showed the thing to learn, and largest for hand movements. The advantage comes from the change itself. In an experiment with a gear mechanism, the animation was best for recognising the motions, and still pictures were best for the layout of the parts [61].
 
-What the learner does with it matters more than what it shows. In a review of 24 experiments on animated algorithms, merely watching seldom beat ordinary material, while 10 of 14 studies in which one group had to do more (predict, choose the data, program) favoured that group [60]. Guidance makes inquiry work: over 60 studies, mostly with pupils in science, it raised learning outcomes by d = 0.50, by 0.78 for inquiry skills and by 0.37 for knowledge of the subject. The kind of guidance made no significant difference there [65]. Hints are not always a help: in [27] studies with prompts had worse results overall (g = 0.65 against 0.92), better ones only where the field was unfamiliar.
+What the learner does matters more than what the picture shows. A review looked at 24 experiments on animated algorithms. Only watching seldom beat normal material. In 14 studies one group had to do more (predict, choose the data, program), and in 10 of them that group did better [60]. Guidance makes inquiry work. Over 60 studies, mostly with pupils in science, it raised learning results by d = 0.50, inquiry skills by 0.78 and subject knowledge by 0.37. The type of guidance made no significant difference there [65]. Hints do not always help: in [27], studies with prompts had worse results overall (g = 0.65 against 0.92). They did better only when the field was unfamiliar.
 
-In interviews with students using physics simulations (more than 200 in all, fewer for each point), they moved the objects first, read little beyond labels of one to three words, mostly overlooked the play button, and took every visual detail as meant, down to one stray pixel. A simulation that opened with its most impressive view left them staring, and written directions narrowed what they tried [62]. They tend to try the extremes [64].
+Students were interviewed while using physics simulations (more than 200 in all, fewer for each point). They moved the objects first and read little beyond labels of one to three words. They mostly missed the play button. They took every visual detail as meaningful, even one stray pixel. A simulation that opened with its most impressive view left them staring. Written directions narrowed what they tried [62]. They tend to try the extremes [64].
 
-Marking the important place helps on average [51]. In an animation of the heart, marks helped students who also explained it to themselves or read an explanation [63].
+Marking the important spot helps on average [51]. In an animation of the heart, marks helped students who also explained it to themselves or read an explanation [63].
 
 **Do.** One question per simulation. The question comes first, the controls are few, and a sentence below says what the current state means. It must not open in the state that answers the question above it. Animate what really moves or changes, step by step, with pause and repeat. How to make one: [motion.md](../references/motion.md).
 
-**Limits.** These are averages over many subjects, and none of them says that every lesson needs a simulation. That the learner should control the pace is a decision taken here for the sake of accessibility and of prediction: in [46] the clear advantages were for animations that ran by themselves (g = 0.31), had a spoken commentary (g = 0.34) or no text at all (g = 0.88). Ours are paced by the learner and carry written sentences, so these averages may not hold for them. [30] finds the gain from cutting into segments also where the film runs by itself; that the cuts should fall between events is a decision taken here. The interviews in [62] and [64] observe what students do; they do not measure what they learned. [60] counts significant results and does not compute an average effect. That a prediction before a simulation helps is an inference from [24], which studied live demonstrations. Within [60] two experiments could not separate it from the animation, and one that compared the same software with and without prediction found no difference in the test, only more time spent.
+**Limits.**
+- These are averages over many subjects. None says that every lesson needs a simulation.
+- We decided that the learner should control the pace, to support accessibility and prediction. But in [46] the clear advantages were for animations that ran by themselves (g = 0.31), had a spoken commentary (g = 0.34) or no text at all (g = 0.88). Ours are paced by the learner and have written sentences, so these averages may not apply.
+- [30] finds that cutting into segments also helps when the film runs by itself. That cuts should fall between events is our decision.
+- The interviews in [62] and [64] observe what students do. They do not measure what they learned.
+- [60] counts significant results and does not compute an average effect.
+- That a prediction helps before a simulation is inferred from [24], which studied live demos. In [60], two experiments could not separate prediction from the animation. One compared the same software with and without prediction: no difference in the test, only more time spent.
 
 ## 9. Spare the working memory
 
-New material passes through a working memory that holds very little [28]. Searching, recalling a symbol from three screens ago or matching a legend with a picture uses up that capacity.
+New material passes through working memory, which holds very little [28]. Searching, recalling a symbol from three screens ago or matching a legend to a picture uses up that space.
 
 **Do.**
 - Put the explanation next to what it explains: labels in the drawing, notes beside the lines of code (g = 0.63 for integrated layouts [29]).
-- Use signaling (visual cues linking key words, equations, and diagram parts): across 103 studies (N = 12,201), cues raised retention (g = 0.53) and transfer (g = 0.33) and reduced cognitive load regardless of prior knowledge [51].
+- Use signaling (visual cues that link key words, equations and parts of a diagram). Across 103 studies (N = 12,201), cues improved retention (g = 0.53) and transfer (g = 0.33). They lowered mental load, whatever the learner already knew [51].
 - Cut the material into pieces that the learner opens at their own speed [30].
-- Leave out what is interesting and beside the point: jokes, decorative pictures, anecdotes. They cost learning [31].
+- Leave out what is interesting but off topic: jokes, decorative pictures, anecdotes. They hurt learning [31].
 - Name every symbol where it is used, with its unit. One idea per section. One colour per thing, everywhere.
 
-A meta-meta-analysis of 29 reviews (1,189 studies, N = 78,177) confirms these multimedia principles matter most when the material is complex and the pace is fixed; on simple, self-paced material the layout difference shrinks [52].
+A review of 29 reviews (1,189 studies, N = 78,177) confirms that these multimedia rules matter most when the material is complex and the pace is fixed. On simple, self-paced material the effect of layout shrinks [52].
 
 ## 10. From the concrete case to the rule, and contrasting cases
 
-Begin with a concrete case and move towards the general form step by step, so that the symbols have something to stand for [32]. Comparing cases side by side outperforms studying single or sequential cases across 57 experiments (d = 0.50) [53]. Aligning the shared structure of two cases—analogical encoding—helps learners transfer the principle to new situations [54], and inspecting contrasting cases *before* the explanation (“a time for telling”) prepares them to notice the exact distinctions the rule names [55].
+Begin with a concrete case and move to the general form step by step, so that the symbols stand for something [32]. Across 57 experiments, comparing cases side by side beat studying one case, or several one after another (d = 0.50) [53]. Lining up the shared structure of two cases (“analogical encoding”) helps learners apply the principle to new situations [54]. Studying contrasting cases *before* the explanation (“a time for telling”) prepares them to notice the exact differences the rule names [55].
 
-**Do.** “A program runs for 100 seconds, 20 of them cannot be split” comes before S(p) = 1 / (f + (1 − f)/p). Put two contrasting cases side by side (before and after, or working and broken) before stating the general rule. Then come back from the rule to a new case.
+**Do.** “A program runs for 100 seconds, 20 of them cannot be split” comes before S(p) = 1 / (f + (1 − f)/p). Put two contrasting cases side by side (before and after, or working and broken) before you state the general rule. Then go back from the rule to a new case.
 
-**Limits.** Concreteness fading comes from a review that recommends it, not from a test of the whole sequence. Give at least two examples that look different and work the same (a decision taken here).
+**Limits.** “Concreteness fading” (from concrete to abstract) comes from a review that recommends it, not from a test of the whole sequence. Give at least two examples that look different and work the same (our decision).
 
 ## 11. Refute misconceptions directly
 
-Standard expository text often leaves false intuitions intact. A meta-analysis of 44 between-subjects comparisons (n = 3,869) found **refutation texts** improve learning over alternative texts (g = 0.41) [56]: they state the common misconception explicitly, refute it, and give the causal explanation that replaces it.
+Ordinary explanatory text often leaves false ideas in place. A meta-analysis of 44 comparisons between groups (n = 3,869) found that **refutation texts** improve learning over other texts (g = 0.41) [56]. They state the common misconception, refute it, and give the cause-and-effect explanation that replaces it.
 
-**Do.** Write every `TRAP` block and every wrong-answer explanation as a mini refutation text: name the belief, show why it fails on a concrete case, and state the rule that holds instead.
+**Do.** Write every `TRAP` block and every wrong-answer explanation as a short refutation text: name the belief, show why it fails on a concrete case, and state the rule that holds instead.
 
-**Limits.** Helps most when learners actually hold the misconception. Deeply held beliefs still need spaced practice and prediction errors.
+**Limits.** It helps most when learners really hold the misconception. Deep beliefs still need spaced practice and failed predictions.
 
 ## 12. For programming
 
-- **Predict, run, investigate, modify, make**: read and predict a program before writing one. In a study with 493 pupils the groups that worked like this did better than the control group [33].
-- **Ordering the lines** of a program (Parsons problems) took significantly less time than writing it or repairing it, with no significant difference in what was learned a week later [34].
-- **Titles for groups of steps** (“split the work”, “merge the results”) helped learners solve new problems in one study [35], in another they brought no gain [36]: cheap to add, not something to rely on.
+- **Predict, run, investigate, modify, make**: read and predict a program before writing one. In a study with 493 pupils, the groups that worked this way did better than the control group [33].
+- **Ordering the lines** of a program (Parsons problems) took clearly less time than writing or fixing it. A week later, there was no significant difference in what was learned [34].
+- **Titles for groups of steps** (“split the work”, “merge the results”) helped learners solve new problems in one study [35] and brought no gain in another [36]. They are cheap to add, but do not rely on them.
 
-The same sequence works outside programming: predict the result of an experiment, do it, ask why, change one thing, design your own.
+The same order works outside programming: predict the result of an experiment, do it, ask why, change one thing, design your own.
 
 ## 13. Deeper engagement and learning versus performance
 
-Not all “active” tasks produce equal learning. The ICAP framework orders cognitive engagement from weakest to strongest: **Passive** (reading), **Active** (manipulating, clicking, highlighting), **Constructive** (predicting, generating, explaining beyond what is shown), and **Interactive** (debating and revising with a partner or responsive tutor) [57]. Clicking a slider without predicting or explaining is only *Active*.
+Not all “active” tasks give equal learning. The ICAP framework ranks engagement from weakest to strongest: **Passive** (reading), **Active** (handling, clicking, highlighting), **Constructive** (predicting, producing, explaining beyond what is shown) and **Interactive** (debating and revising with a partner or a responsive tutor) [57]. Moving a slider without predicting or explaining is only *Active*.
 
-Physics students in active classes learned more and believed they had learned less than those in a polished lecture: the authors’ explanation is that effort feels like failure [37]. More broadly, immediate **performance** during study does not guarantee durable **learning**: conditions that feel slower and harder (spacing, interleaving, retrieval) depress fluency today while raising retention later [58]. While the answer is in view, people overestimate what they will remember [38]. In an online course, more exercises went with about six times the learning of as much more reading or watching (both measured in standard deviations); this is a correlation, adjusted by the authors but not an experiment [39]. Over 225 studies in science and engineering, active learning raised exam results by 0.47 standard deviations [40].
+Physics students in active classes learned more, but believed they had learned less than in a polished lecture. The authors say that effort feels like failure [37]. More broadly, good **performance** while studying does not mean lasting **learning**. Spacing, mixing topics and recall feel slower and harder. They lower fluency today but improve memory later [58]. While the answer is in view, people overestimate what they will remember [38]. In an online course, more exercises went with about six times the learning of the same amount of extra reading or watching (both measured in standard deviations). This is a correlation, adjusted by the authors, not an experiment [39]. Over 225 studies in science and engineering, active learning raised exam results by 0.47 standard deviations [40].
 
-In higher education, interventions that support self-regulated learning raise achievement, but the change in what students do to regulate themselves explains only part of it [59].
+In higher education, programs that teach students to manage their own study raise results. But the change in how students manage themselves explains only part of this [59].
 
-Overconfidence costs learning: students who judged their own answers less accurately had kept less two days later [44].
+Overconfidence hurts learning: students who judged their own answers less accurately remembered less two days later [44].
 
-**Do.** (Building the schedule into the site is a decision taken here, not a finding of [59].) Let the learner say how sure they are before the answer appears, and show later how often “sure” was right. A guess that happened to be right returns the next day, because it was not knowledge. Pair every simulation with a prediction or generation task so learners move from *Active* to *Constructive*. Embed the review schedule instead of leaving pacing to willpower. Tell learners, once and briefly, that the effort is the point. Never measure the site by “I liked it” or “it was clear” alone: ask what they can still do tomorrow. Estimate memory from answers and days, never from pages opened.
+**Do.** (Building the schedule into the site is our decision, not a finding of [59].)
+- Let the learner say how sure they are before the answer appears. Later, show how often “sure” was right.
+- A lucky guess comes back the next day, because it was not knowledge.
+- Pair every simulation with a task to predict or produce something, so learners move from *Active* to *Constructive*.
+- Build the review schedule into the site, instead of relying on willpower.
+- Tell learners, once and briefly, that the effort is the point.
+- Never measure the site only by “I liked it” or “it was clear”: ask what they can still do tomorrow.
+- Estimate memory from answers and days, never from pages opened.
 
 ## 14. What not to build
 
-- **Learning styles** (“choose visual or auditory”). The review found no adequate evidence that matching the format to a preferred style helps [41]. Offer several representations to everybody, because they show different sides of the idea.
-- **Points, badges and streaks as the engine.** The average effects of gamification are positive but small, and those on motivation and behaviour are less stable in the rigorous studies [42]. A lost streak also gives people a reason to stop. Show what is remembered and what is due; do not punish an absence.
+- **Learning styles** (“choose visual or auditory”). The review found no good evidence that matching the format to a preferred style helps [41]. Offer several formats to everybody, because they show different sides of the idea.
+- **Points, badges and streaks as the engine.** Game elements help on average, but only a little. Their effects on motivation and behaviour are less stable in the rigorous studies [42]. A lost streak also gives people a reason to stop. Show what is remembered and what is due. Do not punish an absence.
 - **Long text with one quiz at the end.** It measures what is still in short-term memory.
 - **Movement that shows nothing**: effects, decoration, a video in place of a task. See section 8.
 
 ## 15. Where the evidence disagrees
 
-**Self-explanation and worked examples.** Both help, but the meta-analysis on examples in mathematics found a *smaller* effect when prompts to explain were added [16], while a careful pair of experiments that combined fading steps with prompts found medium to large gains [18]. Decision taken here: the example stays clean, and “say it in your own words” is a separate step after it.
+**Self-explanation and worked examples.** Both help. But the meta-analysis on maths examples found a *smaller* effect when prompts to explain were added [16]. A careful pair of experiments that joined fading steps with prompts found medium to large gains [18]. Our decision: the example stays clean, and “say it in your own words” is a separate step after it.
 
-**Explain first or problem first.** Section 4 (guess first) and section 5 (example first) do not contradict each other when the sizes differ. A short prediction takes ten seconds and has a basis in the text. A full problem with no method overloads a beginner.
+**Explain first or problem first.** Section 4 (guess first) and section 5 (example first) do not clash when the sizes differ. A short prediction takes ten seconds and has a basis in the text. A full problem with no method overwhelms a beginner.
 
-**Immediate or delayed feedback.** Delay sometimes helps memory, but on a site for self-study a learner who leaves with a wrong idea may not return. Decision: at once.
+**Immediate or delayed feedback.** A delay sometimes helps memory. But on a self-study site, a learner who leaves with a wrong idea may not come back. Our decision: give it at once.
 
 ## 16. Sources, and how they were checked
 
-Findings [1]–[46] were compared on 24 December 2026 with the abstract, or with the paper where it was open. Findings [47]–[59] were checked via bibliographic records and abstracts on 25 December 2026, and [60]–[66] on the same day: [60], [62], [64], [65] and the pages of [66] in the text itself, [61] and [63] in the abstract. † the abstract could not be opened: the finding was compared with an account of it by the authors, their university or another paper. Except for single passages, the papers were not read in full, and nobody has judged their quality. The rules (**Do**) are conclusions drawn here, not findings. When a claim matters for somebody else, open the paper.
+We checked findings [1]–[46] on 24 December 2026, against the abstract, or the paper if it was open. We checked [47]–[59] on 25 December 2026, using library records and abstracts. We checked [60]–[66] the same day: [60], [62], [64], [65] and the pages of [66] in the full text, [61] and [63] in the abstract. A † means we could not open the abstract: we compared the finding with an account by the authors, their university or another paper. Apart from single passages, we did not read the papers in full, and nobody has judged their quality. The rules (**Do**) are our conclusions, not findings. If a claim matters to someone else, open the paper.
 
 1. Roediger & Karpicke (2006). Test-enhanced learning. *Psychological Science* 17(3). doi:10.1111/j.1467-9280.2006.01693.x
 2. Adesope, Trevisan & Sundararajan (2017). Rethinking the use of tests. *Review of Educational Research* 87(3). doi:10.3102/0034654316689306

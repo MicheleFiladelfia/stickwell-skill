@@ -33,8 +33,10 @@ Write them into the plan, under the lesson, before the text around it and before
 3. **Prediction:** what the learner commits to, and which sentence above it gives them something to reason from.
 4. **Seen:** “After [action], the learner has *seen* [change in the drawing] when [condition].” If it is really “has read that…”, make a table or a drawing.
 5. **States that decide:** the two or three in which the wrong expectation visibly fails, and one in which it seems to hold.
-6. **Model:** what is computed, from which source, what is left out, which numbers are invented. A constant chosen to make the picture come out is an invented fact.
+6. **Model:** what is computed, from which source, what is left out, which numbers are invented. A constant chosen to make the picture come out is an invented fact. It stands under the drawing, for the learner: one or two short sentences in everyday words, with no coordinates, tolerances or how the drawing was built.
 7. **Question afterwards:** a case that it does not show.
+
+**Words in and around the drawing.** A word never lies on a line, a curve, a dot or another word, in any state of the controls. Put it in free space; where there is none, name the colours in a row above the drawing. A line under a button says only what the learner needs to read the drawing. `page_check.js` reports words that are crossed.
 
 ## 3. Its place in the lesson
 

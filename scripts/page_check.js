@@ -50,6 +50,16 @@ window.pageCheck = async () => {
     /* a text that touches the line around it looks broken */
     document.querySelectorAll('main :is(p,h2,h3,h4,li,dd,label,figcaption)').forEach(e => { if (!seen(e) || ![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())) return; const g = document.createRange(); g.selectNodeContents(e); const t = g.getBoundingClientRect(); for (let x = e; x && x.id !== 'main'; x = x.parentElement) { const s = getComputedStyle(x); if (!(parseFloat(s.borderLeftWidth) > 0 && parseFloat(s.borderRightWidth) > 0 && s.borderLeftStyle !== 'none' && rgba(s.borderLeftColor)[3] > .05)) continue; const r = x.getBoundingClientRect(); if (t.left - r.left < 4 && t.width > 20 && r.width > 60) add('touches the border', `${name(e)} in ${name(x)}`); break; } });
     document.querySelectorAll('main svg text').forEach(e => { const r = e.getBoundingClientRect(), m = e.getScreenCTM(); if (!r.width || !e.textContent.trim() || !m) return; const px = parseFloat(getComputedStyle(e).fontSize) * Math.hypot(m.a, m.b); if (px < 10) add('small letters', `${px.toFixed(1)}px in a drawing: “${e.textContent.trim().slice(0, 24)}”`); });
+    /* words in a drawing stay clear: of other words, and of the lines, curves and dots of the drawing (thin grid lines aside) */
+    document.querySelectorAll('main svg').forEach(svg => {
+      if (!seen(svg)) return; const words = [...svg.querySelectorAll('text')].filter(t => t.textContent.trim() && seen(t)).map(t => ({ t, r: t.getBoundingClientRect() })), say = t => `“${t.textContent.trim().slice(0, 24)}”`;
+      words.forEach((a, i) => words.slice(i + 1).forEach(b => { if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 2 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 3) add('words on words', `${say(a.t)} and ${say(b.t)}`); }));
+      for (const g of svg.querySelectorAll('path,line,polyline,circle')) {
+        const s = getComputedStyle(g), m = g.getScreenCTM(); if (!m || g.closest('defs,marker') || s.stroke === 'none' || parseFloat(s.strokeWidth) < 1.5 || s.visibility === 'hidden' || !+s.opacity) continue;
+        const len = g.tagName === 'path' && !g.getAttribute('d')?.trim() ? 0 : g.getTotalLength(), at = []; if (!len) continue; for (let d = 0; d <= len; d += 2) { const p = g.getPointAtLength(d).matrixTransform(m); at.push(p); }
+        for (const { t, r } of words) if (at.filter(p => p.x > r.left + 2 && p.x < r.right - 2 && p.y > r.top + r.height * .25 && p.y < r.bottom - r.height * .2).length > 1) add('words on a line', `${say(t)} is crossed by ${name(g)}: move the words`);
+      }
+    });
     for (const t of document.querySelector('main').innerText.matchAll(/.{0,24}(\bNaN\b|\bundefined\b|\bInfinity\b|\[object \w+\]).{0,24}/g)) if (!written.includes(t[1])) add('broken text', t[0]);
   };
   /* one cause often gives fifty lines: five of each kind are enough to find it */
