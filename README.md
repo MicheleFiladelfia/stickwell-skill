@@ -16,12 +16,10 @@ Your agent can already write a quiz page. With Stickwell, it also plans a course
 
 A Stickwell course includes:
 
-- **Ten question types:** not just multiple choice. Common mistakes get their own feedback.
 - **Interactive simulations:** first guess the result, then run it.
 - **Spaced review:** key ideas and calculations come back days later, with new numbers or cases.
 - **Exam mode:** timed practice exams and a daily study plan until your exam.
 - **Optional AI tutor:** grades written answers and explains the text you select. It uses a Claude, Gemini or OpenAI API key, or your Claude Code, Antigravity or Codex plan.
-- **Any language:** lessons and menus use the language you ask for.
 - **Plain static files:** no build step, account or tracking. Works on phones. Once hosted over `https`, it also works offline. You can sync with a GitHub Gist.
 
 ## Quick start
@@ -89,11 +87,10 @@ The agent is told to open a source for every claim and to calculate every number
 
 The skill itself is tested in three ways: automatic engine tests (`node evals/engine_test.mjs`), blind tests where agents judge other agents, and tests by people.
 
-## Before you rely on it
+## Disclaimer
 
 - **AI-written content:** some errors may remain. Every lesson lists its sources. You can flag a question and give your notes to the agent. It fixes them and you keep your progress.
 - **No sandbox for code exercises:** exercises not in JavaScript run on your computer with no protection. If you did not create the site, open only `index.html`, never `Open.*`.
-- **A site is code:** the check scripts run its JavaScript in Node. They block the common ways out of `node:vm`, but this is not a sandbox. If you do not trust a site, do not run them on it, and do not ask your agent to.
 - **Optional AI tutor:** off until you connect it. Once on, it can also ask more questions (you can turn this off). It may use your API credit or plan. The provider gets the current section, your answer and recent mistakes ([details](references/ai.md)).
 - **Optional Gist sync:** uses a secret GitHub Gist. Anyone with the link can read it. Your token stays in the browser, in that site's storage, so give it only the `gist` scope.
 
