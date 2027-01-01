@@ -24,6 +24,7 @@ Only then run part 2, then 3, up to the last. Never open a part before you have 
 One line per question: "1: B", or "3: 42 ? no unit given". Save them in a file and run:
 node <SKILL>/scripts/blind_test.mjs <SITE> <LESSON> --grade <file>
 Report every WRONG, RIGHT, WITH A DOUBT, NOT TAUGHT?, NO ANSWER and COMPARE line as it stands.
+Then list each sentence that somebody new to the subject would have to read twice, and each term that no goal of the lesson needs.
 ```
 
 ## The opponent (pass 4)

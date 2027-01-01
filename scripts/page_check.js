@@ -60,7 +60,7 @@ window.pageCheck = async () => {
         for (const { t, r } of words) if (at.filter(p => p.x > r.left + 2 && p.x < r.right - 2 && p.y > r.top + r.height * .25 && p.y < r.bottom - r.height * .2).length > 1) add('words on a line', `${say(t)} is crossed by ${name(g)}: move the words`);
       }
     });
-    for (const t of document.querySelector('main').innerText.matchAll(/.{0,24}(\bNaN\b|\bundefined\b|\bInfinity\b|\[object \w+\]).{0,24}/g)) if (!written.includes(t[1])) add('broken text', t[0]);
+    for (const t of document.querySelector('main').innerText.matchAll(/.{0,24}(\bNaN\b|\bundefined\b(?!\s+behaviou?r)|\bInfinity\b|\[object \w+\]).{0,24}/g)) if (!written.includes(t[1])) add('broken text', t[0]);
   };
   /* one cause often gives fifty lines: five of each kind are enough to find it */
   const shorten = list => { const n = {}, kind = x => x.split(':')[0]; list.forEach(x => { n[kind(x)] = (n[kind(x)] || 0) + 1; }); const seen = {}; return list.flatMap(x => { const k = kind(x), i = seen[k] = (seen[k] || 0) + 1; return i < 6 ? [x] : i === 6 ? [`${k}: … and ${n[k] - 5} more`] : []; }); };

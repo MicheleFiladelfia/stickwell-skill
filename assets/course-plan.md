@@ -70,7 +70,7 @@ Worked once from beginning to end in: …
 ### 1. <title>
 
 - **Goals:**
-- **What a beginner believes instead:** one line each, with the wrong answer it leads to
+- **What a beginner believes instead:** one line each, with the wrong answer it leads to and, once the lesson is written, where the lesson answers it (section, or id of the question)
 - **New terms:** at most seven, each with the goal that needs it
 - **The case that needs every goal:**
 - **Questions:** goal → kind → numbers (never those of the example)

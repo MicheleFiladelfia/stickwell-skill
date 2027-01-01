@@ -266,7 +266,7 @@ function one(w, q, varied, fresh) {
   const no = q.no || (q.opts || q.num != null || q.text != null || q.spots ? [] : {});
   wordy(w, [q.q, q.why, q.hint, q.opts, Array.isArray(no) ? no.flat() : Object.values(no), q.sort ? q.items.flat() : []].flat());
   texts(w, varied ? { ...q, vary: null } : []);
-  if (varied) { const m = JSON.stringify([q.q, q.why, q.hint, q.opts, q.items, q.order, q.write, q.solution, q.code, q.unit, Object.values(no)]).match(/.{0,25}(undefined|NaN|\[object Object\]).{0,10}/); if (m && !/undefined|NaN/.test(String(q.vary))) err(w, `vary writes “${m[0]}”: a value is missing in some versions`); }
+  if (varied) { const m = JSON.stringify([q.q, q.why, q.hint, q.opts, q.items, q.order, q.write, q.solution, q.code, q.unit, Object.values(no)]).match(/.{0,25}(undefined(?! behaviou?r)|NaN|\[object Object\]).{0,10}/); if (m && !/undefined|NaN/.test(String(q.vary))) err(w, `vary writes “${m[0]}”: a value is missing in some versions`); }
   if (!q.q) err(w, 'has no question');
   pointing(w, [q.q, q.opts, (q.items || []).map(i => i[0]), q.order, q.extra, q.fill, place === 'back' ? [q.why, Object.values(no).flat(), (q.items || []).map(i => i[2])] : []], q.code || q.fig || q.spots || q.make != null || q.write != null);
   if (!q.why) err(w, 'does not explain the answer (why)');
@@ -392,7 +392,9 @@ function twice(w, l) {
 }
 
 /* A quiz question in the words of an example or a paragraph above it tests memory of that text */
+const asked = q => JSON.stringify([q.q, (q.code || '').replace(/\d+/g, '#'), q.num ?? (q.opts ? q.opts[q.a] : q.lines || (q.fill || []).map(f => f[0]))]).toLowerCase().replace(/(\\n|\s)+/g, ' ');
 function repeats(w, q, blocks) {
+  if (q.code && blocks.some(b => b.t === 'ask' && !b.q.vary && b.q.code && asked(b.q) === asked(q))) return warn(w, 'the text already asks this question, about the same code and with the same answer: ask it about another case');
   const all = v => typeof v === 'string' ? v.replace(/<svg[\s\S]*?<\/svg>/g, ' ') + ' ' : v && typeof v === 'object' ? Object.values(v).map(all).join(' ') : '';      // the letters inside a drawing are not the words of the lesson
   const common = commonOf(blocks), own = new Set([...stems([q.q, q.opts && q.opts[q.a], q.code, all((q.fill || []).map(f => f[0])), all((q.items || []).map(i => i[0])), all(q.order)].join(' '))].filter(x => !CODE_WORDS.has(x) && !TERM_WORDS.has(x) && !common.has(x))); if (own.size < 8) return;
   for (const b of blocks) { const t = stems(all(b.t === 'ask' ? [b.q.q, b.q.why, b.q.opts] : b)), k = [...own].filter(x => t.has(x)).length / own.size; if (k >= .55) return warn(w, `${Math.round(k * 100)}% of its words are in “${short(all(b.t === 'ask' ? b.q.q : b.title || b.s || b.given || b.intro || b), 60)}”: ask it about another case`); }
