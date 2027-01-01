@@ -12,11 +12,11 @@ A brief of the right size, for “I want a site that teaches me how volcanoes er
 
 > Before I build it, four quick questions. If my guesses are right, just say “ok”.
 > 1. Who is it for? I'll assume you, an adult who remembers some school geography.
-> 2. What should you be able to do at the end? I'll assume: explain why some volcanoes explode and others pour out lava, and read a volcano alert in the news.
+> 2. What should you be able to do at the end? I'll assume: explain why some volcanoes explode and others pour out lava.
 > 3. How much? I'll assume 4 lessons of about 25 minutes.
-> 4. Everything, or only what you don't know yet? I'll assume everything. I can first ask you about ten questions here, to skip what you know: I'll assume no.
+> 4. Everything, or only what you don't know yet, found with ten questions here first? I'll assume everything.
 >
-> I can also add real eruptions with sources to each lesson (I'll assume no). A fresh reviewer reads lesson 1, then the others in groups.
+> I can add real eruptions with sources (I'll assume no). A fresh reviewer reads lesson 1, then the others in groups.
 > Then I'll show you the list of lessons to approve before I build anything.
 
 Without a fresh agent, the reviewer sentence becomes “Only I will check the lessons.”
@@ -24,18 +24,27 @@ Without a fresh agent, the reviewer sentence becomes “Only I will check the le
 - **Who learns, and what do they know already?**
 - **What should they be able to do at the end, and with what?** The program, the documents, the instrument that they will really use.
 - **How much:** one lesson or the whole subject? What must be in, what can stay out, how deep?
-- **The complete site, or only what they do not know yet?** Assume the complete one. In the same line offer a short test here in the chat, about ten questions, optional. Assume no. If they want it: [pretest.md](pretest.md).
-- **An exam**, if they say so or the sources are a course with past papers: date, form, what the teacher said counts. Do not assume one: exam talk is out of place for somebody who is curious.
+- **The complete site, or only what they do not know yet?** Assume the complete one. The second is found with a short test here in the chat, about ten questions: say so in the same line. If they want it: [pretest.md](pretest.md).
+- **An exam**, if they say so or the sources are a course with past papers: read [exam.md](exam.md) now, before you write the brief, and fold its questions into one line. Do not assume one: exam talk is out of place for somebody who is curious.
 - **Private or published?** Assume private. Ask only if the request points to other people.
 - **Code to write in the site**, only if the subject is programming. Assume yes then, unless what they will really do is not writing code (a written exam, reading a design).
 - **Site language**, only if the user writes in a language other than English and has not said which one the site should have. Assume English, unless the subject or the sources belong to their own country or language (its law or money, their own notes): then assume theirs. The lessons and the whole interface are in it. A country that you only infer from the language is an assumption in the brief (“I'll assume you live in Portugal”), so that they can correct it.
+- **Which country**, when the rules, figures or law depend on it. Assume the one that the request or its language points to.
 - **A money, health or law choice** (which loan, which treatment, whether to sign): half a line in the brief says that the site explains the options and does not recommend one.
-- **Verification level**, whenever the course has 2 or more lessons. Not a question: half a line that names the level you assume, in plain words: a fresh reviewer after every lesson (1 to 3 lessons, or an exam), or after lesson 1 and then in groups (4 or more) ([check.md](check.md), section 2). If you cannot start a fresh agent here, say instead “Only I will check the lessons”, and write “author only” as the level in the plan.
+- **Verification level**, always, also for one lesson. Not a question: half a line that names the level you assume, in plain words: a fresh reviewer after every lesson (1 to 3 lessons, or an exam), or after lesson 1 and then in groups (4 or more) ([check.md](check.md), section 2). If you cannot start a fresh agent here, say instead “Only I will check the lessons”, and write “author only” as the level in the plan.
 - **Real applications:** should each lesson show cases in which somebody really used the idea, with sources? Always offer it. Assume no: it costs research, and a learner of a skill often gains little.
 
 **One lesson: ask once.** When the request is a single lesson, put the path (section 4) and its total time under the questions, built on the answers you assume, and say that “ok” approves both, in place of the line about the list of lessons. Skim the sources far enough to do that before you write. Ask again only if an answer changes the path.
 
-**Say a time that you can keep.** The assumption you offer is the time that the finished site takes, not a hope. A lesson with its questions, one simulation and its quiz is about 20 to 30 minutes (about 10 more with a `TRY`); 10 to 15 means three sections, three or four quiz questions, and no worked example or `TRY`. A time the user agreed to goes into the brief of the plan, and into `js/content/site.js` as `agreed: 15` (minutes for the whole site): the checker then says when the lessons take longer. A time that you only assumed is not agreed: leave `agreed` out, and say the real total at the hand-over.
+**Say a time that you can keep.** The assumption you offer is the time that the finished site takes, not a hope. These sizes are what a lesson usually takes, not targets: a lesson with less to teach is shorter.
+
+| Lesson | Minutes | Sections | Quiz questions | Notes |
+|---|---|---|---|---|
+| short | 10 to 15 | about 3 | 3 or 4 | one method at most, with its worked example; no `TRY` |
+| typical | 20 to 30 | 4 to 6 | 6 to 8 | a simulation where something moves |
+| long | 30 to 45 | up to 8 | up to 11 | |
+
+A `TRY` adds about 10 minutes. A time the user agreed to goes into the brief of the plan, and into `js/content/site.js` as `agreed: 15` (minutes for the whole site): the checker then says when the lessons take longer. A time that you only assumed is not agreed: leave `agreed` out, and say the real total at the hand-over.
 
 If the user wants no questions, or nobody can answer: take what the request says, and for the rest a curious adult who studies alone in half-hour sessions, a complete site, no test, no real applications. Say so in one sentence and go on.
 

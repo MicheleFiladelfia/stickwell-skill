@@ -467,7 +467,7 @@ const VIA = /^\s*via a tool:\s*/i; let viaTool = 0;
 const DOUBT = /\b(not confirmed|unconfirmed|not verified|unverified|could not (be )?(confirm|verif)|nobody has confirmed|no reliable source|uncertain|disputed)/i;
 const NO_SOURCE = /\b(general|common) knowledge\b|\b(from|by) memory\b|\bwell[- ]known\b|\b(claude|chatgpt|gemini|language model)\b/i;
 const YEAR = /(?:\b(?:in|of|since|until|by|from|between|after|before|around|and|to|january|february|march|april|may|june|july|august|september|october|november|december)|[(,–-])\s*(1\d{3}|20\d\d)\b(?!\s*(?:[%€$×·/=+]|people|patients|units|items|tasks|rows|words|bytes|steps|times|kg|m\b|km|s\b|ms|°|years|euros|dollars|pounds))/gi;
-const FACT = /\b(stud(y|ies)|survey|researchers?|experiments?|trials?|meta-analysis|statistics|historians?|scientists?)\b[^.]{0,60}\b(show|find|found|report|measure|suggest|estimat|agree|argue)|\b(was|were) (discovered|invented|founded|introduced|coined|abolished|signed|adopted|passed|born|executed|published)\b|\b(Act|Directive|Regulation|Convention|Statute|Constitution) (of|\(|\d)|\b(Article|Section|§) ?\d+|\baccording to\b|\b(law|statute) (requires|gives|forbids|allows|says)\b/;
+const FACT = /\b([Ss]tud(y|ies)|[Ss]urveys?|[Rr]esearchers?|[Ee]xperiments?|[Tt]rials?|[Mm]eta-analys[ie]s|[Ss]tatistics|[Hh]istorians?|[Ss]cientists?|[Ee]vidence)\b[^.]{0,60}\b(show|find|found|report|measure|suggest|estimat|agree|argue)|\b(was|were) (discovered|invented|founded|introduced|coined|abolished|signed|adopted|passed|born|executed|published)\b|\b(Act|Directive|Regulation|Convention|Statute|Constitution) (of|\(|\d)|\b(Article|Section|§) ?\d+|\baccording to\b|\b(law|statute) (requires|gives|forbids|allows|says)\b/;
 const yearsIn = s => [...String(s).matchAll(YEAR)].map(m => m[1]);
 const listed = new Set(LESSONS.flatMap(l => (Array.isArray(l.claims) ? l.claims : []).flatMap(c => String(c[0]).match(/\b(1\d{3}|20\d\d)\b/g) || [])));
 const sentences = v => plain(String(v).replace(INERT, 'x').replace(/<[^>]*>/g, ' ')).split(/(?<=[.!?])\s+(?=[A-Z“"(])/);
@@ -554,7 +554,7 @@ function movesOf(l, w) {
   for (const b of l.blocks) { if (b.t === 'h') { sec = b.id; parts.set(sec, { lab: 0, form: 0, said: 0 }); continue; } const p = parts.get(sec); if (b.t === 'lab') p.lab++; if (b.t === 'form') p.form++; if (b.t === 'ask' && b.q?.vary) p.vary = 1; p.said += (words(b).join(' ').match(MOVES) || []).length; }
   for (const [k, why] of Object.entries(still)) { if (k !== 'lesson') hasSec(`${w}, still`, w, k); if (count(why) < 5) err(w, `still, ${k}: too short. In five words or more: what the idea is, and why seeing it move adds nothing`); else quiet.push(`${w}${k === 'lesson' ? '' : ', ' + k}: ${why}`); }
   const labs = [...parts.values()].reduce((a, p) => a + p.lab, 0);
-  if (!labs && !still.lesson) err(w, "no simulation or animation. Section 6 of references/lesson-design.md says how to find it, also for history, law or language. If really nothing changes, depends or happens in steps: still: { lesson: 'why' }");
+  if (!labs && !still.lesson) warn(w, "no simulation or animation, and no reason. Where something changes, depends on a value or happens in steps, section 6 of references/lesson-design.md says how to show it, also for history, law or language. Where nothing does, write still: { lesson: 'why' }: that is as good an answer");
   /* a section practised with questions made anew (vary: a run, a trace, a case each time) has its own movement: a written exam or a proof is learned so */
   (l.quiz || []).forEach(q => { if (q.vary && parts.has(q.sec)) parts.get(q.sec).vary = 1; });
   const teach = [...parts.keys()].filter(k => k && k !== 'real').length, excused = Object.keys(still).filter(k => k !== 'lesson' && !parts.get(k)?.vary).length;
@@ -809,8 +809,8 @@ console.log([head, ...rows].map(r => r.map((c, i) => String(c)[i ? 'padStart' : 
 if (has('accepted-warnings.txt')) warn('accepted-warnings.txt', `lies inside the site, so it would be published with it: move it beside the site, into ${path.dirname(root)}`);
 /* digits in a line stand for any digits: “61% of its words” stays accepted at 63%. A line that begins with the id of a lesson and a comma or colon,
    as the warnings do, accepts only the warnings of that lesson */
-const accepted = [root, path.dirname(root)].map(d => path.join(d, 'accepted-warnings.txt')).filter(f => fs.existsSync(f)).map(f => fs.readFileSync(f, 'utf8')).join('\n').split('\n').map(l => l.match(/^([^#].*?)\s+#\s*(\S.*)$/)).filter(Boolean).map(([, a]) => {
-  const re = new RegExp(a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\d+/g, '\\d+')), id = (a.match(/^([a-z0-9-]+)[,:]/) || [])[1], own = id && secs.has(id);
+const accepted = [root, path.dirname(root)].map(d => path.join(d, 'accepted-warnings.txt')).filter(f => fs.existsSync(f)).map(f => fs.readFileSync(f, 'utf8')).join('\n').split('\n').map(l => l.match(/^([^#].*?)\s+#\s*(\S.*)$/)).filter(m => m && m[1].replace(/\s/g, '').length >= 12).map(([, a]) => {
+  const re = new RegExp('^(?:[^:]{0,80}?[,:] )?' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\d+/g, '\\d+')), id = (a.match(/^([a-z0-9-]+)[,:]/) || [])[1], own = id && secs.has(id);
   return w => (!own || w.startsWith(id + ',') || w.startsWith(id + ':')) && re.test(w); });
 const READER = /nobody but the author has checked the facts|nobody has opened its source|nobody has tried to break it|could not be reached from Node/, LATER = /the course ends without a task|the course has no end/;
 const stays = [...warnings].filter(w => !READER.test(w) && !w.startsWith('accepted-warnings.txt:') && accepted.some(fits => fits(w)));      // a missing reader is no matter of taste: it stays visible, and does not make --strict fail
@@ -821,14 +821,15 @@ unread.forEach(w => warnings.delete(w));
 errors.forEach(e => console.log('ERROR    ' + e));
 warnings.forEach(e => console.log('WARNING  ' + e));
 stays.forEach(e => console.log('ACCEPTED ' + e));
+if (stays.length) console.log('\nLeft as they are, with a reason. Tell the user, in your words, each one and why:\n' + stays.map(w => '  ' + w).join('\n') + '\n');
 if (quiet.length) console.log('\nWithout a simulation, by decision. Read each reason again:\n' + quiet.map(q => '  ' + q).join('\n') + '\n');
 if (tested.length) console.log('\nRules tried on every case. Read each one with its condition:\n' + tested.join('\n') + '\n'); if (untested.length) console.log('\nRules that nobody has tried to break. Tell the user:\n' + untested.join('\n') + '\n');
 const doubt = LESSONS.flatMap(l => (Array.isArray(l.claims) ? l.claims : []).filter(c => !c[2]).map(c => `  ${l.id}: ${plain(c[0])}`)); if (doubt.length) console.log('\nNot confirmed. Tell the user:\n' + doubt.join('\n') + '\n');
 const unverified = [...warnings].filter(w => /nobody but the author has checked the facts/.test(w)).length, shut = [...warnings].filter(w => /nobody has opened its source|nobody has tried to break it/.test(w)).length, later = [...warnings].filter(w => LATER.test(w)).length, net = [...warnings].filter(w => /could not be reached from Node/.test(w)).length, otherWarns = warnings.size - unverified - shut - later - net;
-if (errors.size || warnings.size) console.log('\nRepair the errors, and every warning that is serious or can be repaired, then run this again. One that stays needs a reason: a line in accepted-warnings.txt.');
+if (errors.size || warnings.size) console.log('\nRepair every error and warning at its cause, then run this again. Accept a warning only if you tried and its cause cannot be repaired here: copy the whole warning into accepted-warnings.txt, beside the site, and write after “#” what you tried.');
 console.log(`${errors.size} errors, ${warnings.size} warnings${unverified || shut || later || net ? ` (${unverified} missing second reader, ${shut ? `${shut} not opened or not tried, ` : ''}${net ? 'sources not reached from here, ' : ''}${later ? `${later} for the end of the course, ` : ''}${otherWarns} content/lab)` : ''}.`);
-if (unverified) console.log(`Tell the user: nobody but you has checked the facts${unverified > 1 ? ` of ${unverified} lessons` : ''}. Better: find a second reader (references/check.md).`);
-if (unread.length) console.log(`Tell the user: nobody but you has checked the facts of ${unread.length === LESSONS.length && unread.length > 1 ? `the ${unread.length} lessons` : unread.map(w => w.split(':')[0]).join(', ')}, as course-plan.md says (author only).`);
+if (unverified) console.log(`Better: let a fresh reader check the facts (references/check.md, section 2). Otherwise:\nTell the user: nobody but me has checked the facts${unverified > 1 ? ` of ${unverified} lessons` : ''}.`);
+if (unread.length) console.log(`Tell the user: nobody but me has checked the facts of ${unread.length === LESSONS.length && unread.length > 1 ? `the ${unread.length} lessons` : unread.map(w => w.split(':')[0]).join(', ')}.`);
 if (netTold) console.log(`Tell the user: the sources of ${plural(netTold, 'claim', 'claims')} could not be opened from here, so nobody compared ${netTold === 1 ? 'its quotation' : 'their quotations'} with the page.`);
 if (viaTool) console.log(`Tell the user: ${plural(viaTool, 'claim was', 'claims were')} read only through a tool that summarises pages: ${viaTool === 1 ? 'its' : 'their'} exact words were not compared.`);
 { const k = [...warnings].filter(w => /nobody has opened its source/.test(w)).length; if (k) console.log(`Tell the user: nobody opened the sources of ${plural(k, 'claim', 'claims')}; the page says so beside ${k === 1 ? 'it' : 'them'}.`); }

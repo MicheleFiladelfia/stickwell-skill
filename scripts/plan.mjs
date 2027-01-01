@@ -2,11 +2,13 @@
    It cannot know whether a reader existed or an approval was given: it finds what the plan itself calls open, and where plan and site contradict each other */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 /* a cell is open when it is empty, or when it says so at its start: “pending”, “to do”, “(awaiting approval)”, “not yet”. A word further on does not count: “approved, without waiting” */
-const OPEN = /^$|^[-–—?…. ]+$|^\W*(pending|to ?do|tbd|awaiting|waiting|not yet|not started|planned|in progress|open)\b/i, REASON = /\b(because|not run|not available|no (browser|agent|second|reader|network|node)|reason|skipped|only)\b[:,]?\s*\S+(\s+\S+){2}/i;
+const OPEN = /^$|^[-–—?…. ]+$|^\W*(pending|to ?do|tbd|awaiting|waiting|not yet|not started|planned|in progress|open)\b/i, REASON = /^\W*(not run|not available|not needed|skipped)\b[:,]?\s*\S+(\s+\S+){2}/i;
 /* a check or a state that is done in part is open too: “part 1 done, rest pending”, “half done, still to do”; “nothing pending” is not */
 const PARTLY = /(?<!\b(?:no|not|nothing|none|without|longer|never)\s(?:\w+\s)?)\b(pending|tbd|awaiting|to[ -]do|todo|not yet|unfinished|in progress)\b/i, isOpen = c => OPEN.test(c) || PARTLY.test(c);
+const CLOSED = /^\W*(done|ran|\d)/i;
 const cells = row => row.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.replace(/[*`]|(?<!\w)_|_(?!\w)/g, '').trim());
 /* the tables of a text: [{ head: […], rows: [[…], …] }] */
 const tables = text => { const out = []; let at = null; for (const l of text.split('\n')) { if (!/^\s*\|/.test(l)) { at = null; continue; } if (!at) { at = { head: cells(l), rows: [] }; out.push(at); } else if (!/^[\s|:-]+$/.test(l)) at.rows.push(cells(l)); } return out; };
@@ -19,7 +21,7 @@ const SIM = /\b(simulat\w*|animation|lab|demo\w*|explorer|calculator|visuali[sz]
 const promised = says => { const joined = says.split(/\s\+\s|;\s/).filter(x => SIM.test(x) && !NOT_SIM.test(x)).length; const at = []; for (const m of says.matchAll(/(?:^|[\s(;,])([1-9])[.)]\s/g)) if (+m[1] === at.length + 1) at.push(m.index + m[0].length); const items = at.map((a, i) => says.slice(a, at[i + 1])), n = at.length > 1 ? [1, Math.max(1, items.filter(x => !NOT_SIM.test(x)).length)] : [], w = (says.match(/\b(two|three|four|2|3|4) (?:simulations|animations|labs)\b/i) || [])[1]; return Math.max(joined, n.length ? n[1] : 1, w ? { two: 2, three: 3, four: 4 }[w.toLowerCase()] || +w : 1, says.split(/<br\s*\/?>/i).filter(x => x.trim()).length); };
 
 /* the plan says that nobody but the author checks: no fresh agent can be started here. Then a missing second reader is said to the user once, and is no work left */
-export const authorOnly = text => /\bno (?:fresh|second|other) (?:agent|reviewer)|\bauthor only\b|\bonly I (?:will )?check\b/i.test(String(text || '').replace(/<!--[^]*?-->/g, ''));
+export const authorOnly = text => { const t = String(text || '').replace(/<!--[^]*?-->/g, ''), level = t.match(/^.*\bverification level\b.*$/im); return /\bno (?:fresh|second|other) (?:agent|reviewer)|\bauthor only\b|\bonly I (?:will )?check\b/i.test(level ? level[0] : t); };
 /* course-plan.md beside the site, or the only file there whose name ends in plan.md */
 export const planOf = root => { const up = path.dirname(root), f = [path.join(up, 'course-plan.md'), path.join(root, 'course-plan.md')].find(f => fs.existsSync(f)); if (f) return f; const other = fs.readdirSync(up).filter(x => /plan\.md$/i.test(x)); return other.length === 1 ? path.join(up, other[0]) : undefined; };
 /* the ids in the column “id” of the path: the lessons that are coming */
@@ -42,7 +44,7 @@ export function planProblems(text, LESSONS, LABS = {}) {
   if (!done) out.push('the plan has no table of the checks (section 6)');
   else for (const l of LESSONS) {
     const r = row(done, l, LESSONS); if (!r) { out.push(`${name(l, LESSONS)}: not in the table of the checks`); continue; }
-    const open = done.head.map((h, i) => [h, r[i] || '']).slice(1).filter(([, c]) => isOpen(c) && !REASON.test(c)); if (open.length) out.push(`${name(l, LESSONS)}: ${open.map(([h, c]) => `${h} (${quote(c)})`).join(', ')} ${open.length === 1 ? 'is' : 'are'} open in the plan. Run it, or write why it was not run`);
+    const open = done.head.map((h, i) => [h, r[i] || '']).slice(1).filter(([, c]) => (isOpen(c) || !CLOSED.test(c)) && !REASON.test(c)); if (open.length) out.push(`${name(l, LESSONS)}: ${open.map(([h, c]) => `${h} (${quote(c)})`).join(', ')} ${open.length === 1 ? 'is' : 'are'} open in the plan. Run it, or write why it was not run`);
     const k = col(done, /second|fact/i); if (l.second && k >= 0 && (isOpen(r[k] || '') || /\bnot run\b|\bno (second|agent|reader)\b/i.test(r[k]))) out.push(`${name(l, LESSONS)}: the site tells the learner that a second reader checked the facts, and the plan says ${quote(r[k] || '')}. One of the two is wrong. Never report a reader who did not exist`);
   }
   return out;
@@ -90,4 +92,24 @@ export function planCounts(text, LESSONS, LABS, out) {
     const said = [e == null ? null : n(e) === t.e, w == null ? null : n(w) === t.w + t.r || !/\b(reader|reviewer|second|fact)/i.test(cell) && n(w) === t.w || alone && (n(w) === t.w || n(w) === t.w + 1)]; if (!said.includes(false)) return [];
     return [`${name(l, LESSONS)}: the plan says ${quote(cell)} for check_content, and this run reports ${t.e} ${t.e === 1 ? 'error' : 'errors'} and ${t.w + t.r} ${t.w + t.r === 1 ? 'warning' : 'warnings'}${t.r ? ` (${t.r} for a missing reader or source)` : ''}. Copy the counts of the last run into the plan`];
   });
+}
+
+export const lessonHash = l => createHash('sha256').update(JSON.stringify(l, (k, v) => typeof v === 'function' ? String(v) : v)).digest('hex').slice(0, 16);
+const reviewFile = (root, id, kind) => path.join(root + '-reviews', `${id}.${kind}.json`);
+export const saveReview = (root, l, kind, result) => { fs.mkdirSync(root + '-reviews', { recursive: true }); fs.writeFileSync(reviewFile(root, l.id, kind), JSON.stringify({ date: new Date().toISOString().slice(0, 10), hash: lessonHash(l), result }, null, 1) + '\n'); };
+const READS = [['blind', /blind/i, 'a blind test graded with blind_test.mjs --grade'], ['refute', /second|fact/i, 'an opponent given blind_test.mjs --refute']];
+/* the reviews that blind_test.mjs recorded beside the site: missing ones are work left, those of an older text are said */
+export function reviewGaps(root, text, LESSONS) {
+  if (authorOnly(text)) return { open: [], older: [] };
+  const { done } = parse(text), open = [], older = [];
+  for (const l of LESSONS) {
+    const r = done && row(done, l, LESSONS);
+    for (const [kind, head, what] of READS) {
+      const k = done ? col(done, head) : -1; if (r && k >= 0 && REASON.test(r[k] || '')) continue;
+      let rec = null; try { rec = JSON.parse(fs.readFileSync(reviewFile(root, l.id, kind), 'utf8')); } catch (e) { rec = null; }
+      if (!rec) open.push(`${name(l, LESSONS)}: no record of ${what}. A fresh reader runs it; where nobody can, write “not run: <reason>” in the plan`);
+      else if (rec.hash !== lessonHash(l)) older.push(`${name(l, LESSONS)}: changed after ${what} on ${rec.date}`);
+    }
+  }
+  return { open, older };
 }

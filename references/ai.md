@@ -83,7 +83,7 @@ This is a reading of the pages, not legal advice.
 
 ## 8. Changing it
 
-Change the skill, not one site: edit the file in `assets/starter`, test it, and run `update_site.mjs` on the sites.
+This section is for whoever maintains the skill. For one site, see [SKILL.md](../SKILL.md) and [engine.md](engine.md), section 1. To change the skill: edit the file in `assets/starter`, test it, and run `update_site.mjs` on the sites.
 
 - What the AI is told, and how long it answers: `js/ai-prompt.js`. The page and `ai.mjs` share it.
 - Another provider with a key: one entry in `WAYS` in `js/ai.js`, with `models` and `say`.
