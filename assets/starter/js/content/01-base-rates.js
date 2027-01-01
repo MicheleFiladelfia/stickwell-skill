@@ -15,7 +15,7 @@ addLesson({
   ],
   blocks: [
     H('From test accuracy to predictive value', 'count'),
-    P('A diagnostic test has two error parameters. [[Sensitivity]] is $P(\\text{positive} \\mid \\text{disease})$: the probability of a positive result, counted only among people with the disease. The bar means “given”. The [[false positive rate]] is $P(\\text{positive} \\mid \\text{no disease})$. Neither answers the patient’s question, $P(\\text{disease} \\mid \\text{positive})$: the [[positive predictive value]], PPV. For that you also need the [[prevalence]], $P(\\text{disease})$.'),
+    P('Your test comes back positive. The leaflet says that the test finds 80 of every 100 people who have the disease, and wrongly flags 5 of every 100 who do not. How likely is it that you have the disease? The leaflet does not say. Its first number is the [[sensitivity]], $P(\\text{positive} \\mid \\text{disease})$: the probability of a positive result, counted only among people with the disease. The bar means “given”. Its second is the [[false positive rate]], $P(\\text{positive} \\mid \\text{no disease})$. Your question is the other way round, $P(\\text{disease} \\mid \\text{positive})$: the [[positive predictive value]], PPV. For that you also need the [[prevalence]], $P(\\text{disease})$: how common the disease is among the people tested.'),
     EX({
       title: 'PPV from natural frequencies',
       given: 'Prevalence 10%, sensitivity 80%, false positive rate 5%. Take 1000 people.',

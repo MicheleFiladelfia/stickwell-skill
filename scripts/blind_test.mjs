@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { load, seeded, starterOnly, runCode, lines, kindsOf, tolerance, promises } from './load.mjs';
 import { runExercise, normalizeLang } from '../assets/starter/local/code.mjs';
+import { saveReview } from './plan.mjs';
 
 const args = process.argv.slice(2), root = path.resolve(args[0] || '.'); starterOnly(root);
 const { D, ctx, reseed } = load(root, (w, t) => console.log(`ERROR    ${w}: ${t}`));
@@ -95,7 +96,7 @@ function parts(l) {
 
 /* one line for each question: the number, a colon, the answer */
 function answers(file) {
-  const given = new Map(fs.readFileSync(file, 'utf8').split('\n').map(x => x.match(/^[\s>*#-]*(?:question\s+|q)?(\d+)\s*(?:\*\*)?\s*[:.)]\s*(?:\*\*\s*)?([^]*?)\s*(?:\*\*)?\s*$/i)).filter(Boolean).map(m => [+m[1], m[2]]));
+  const given = new Map(fs.readFileSync(file, 'utf8').split('\n').map(x => x.match(/^[\s>*#-]*(?:question\s+|q)?(\d+)\s*(?:\*\*)?\s*[:.)]\s*(?:\*\*\s*)?([^]*?)\s*(?:\*\*)?\s*$/i)).filter(Boolean).map(m => [+m[1], m[2].replace(/\s+<\s*['"“‘][^]*$/, '')]));
   if (!given.size) { console.log(`No answer found in ${file}. One line for each question: the number, a colon, the answer, such as “3: B”.`); process.exit(1); }
   return given;
 }
@@ -170,7 +171,7 @@ if (args[2] === '--refute') {
 - Where they cannot, search for the exception: another country, year, size, edition, a study with the opposite result, an extreme value. Open the page that says it.
 - Is a condition missing, or so vague that two readers would apply it differently?
 For each number answer: BROKEN and the case; UNCLEAR and the two readings; or HOLDS and what you tried, in a few words. “Seems right” is no answer.\n`);
-  said.forEach(([s, at], i) => console.log(`${i + 1}. [${at}] ${text(s).replace(/\s+/g, ' ')}`)); process.exit(0);
+  said.forEach(([s, at], i) => console.log(`${i + 1}. [${at}] ${text(s).replace(/\s+/g, ' ')}`)); saveReview(root, lesson, 'refute', { sentences: said.length }); process.exit(0);
 }
 if (args[2] === '--grade') {
   const given = answers(args[3]);
@@ -185,6 +186,7 @@ if (args[2] === '--grade') {
   console.log('\n' + Object.entries(tally).map(([k, [r, t]]) => `${k}: ${r} of ${t} right`).join(', ') + '.');
   console.log('A wrong prediction is fine if the question can be reasoned about. A wrong practice or quiz answer means one of three things: the key is wrong, the question can be read in two ways, or the lesson does not teach it.');
   console.log('A model answer may only say what the lesson teaches: look for the basis of each of its claims.' + (open ? ` The reader found no basis for ${open}.` : ''));
+  saveReview(root, lesson, 'blind', { wrong: bad, untaught: open });
   process.exit(bad || open ? 1 : 0);
 }
 const k = parseInt(args[2] || '1', 10), p = all[k - 1];

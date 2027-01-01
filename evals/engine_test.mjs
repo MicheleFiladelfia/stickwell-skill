@@ -9,7 +9,7 @@ import { spawnSync, spawn } from 'node:child_process';
 import http from 'node:http';
 import assert from 'node:assert/strict';
 import { load, runLab, smallLetters, tolerance, uiProblems, browsers, promises, LAB_LIMIT } from '../scripts/load.mjs';
-import { planProblems, planNotes, plannedIds, planGaps, groupGaps, planCounts, authorOnly } from '../scripts/plan.mjs';
+import { planProblems, planNotes, plannedIds, planGaps, groupGaps, planCounts, authorOnly, reviewGaps, saveReview } from '../scripts/plan.mjs';
 import { iconsFit } from '../scripts/make_icons.mjs';
 
 const root = new URL('../assets/starter/', import.meta.url), read = f => fs.readFileSync(new URL(f, root), 'utf8');
@@ -227,7 +227,11 @@ await test('the plan: what is open in it, and what it says against the site', ()
   assert.deepEqual(planProblems(plan('26 December, go ahead without waiting', ['checked', 'checked'], ['open string + fretted note; plays both', 'none'], ['0/0 | done, without waiting | 5 sources opened', '0/0 | done | not needed: no facts']), L), []);
   const notes = planNotes(plan('x', ['checked', 'checked'], ['a', 'none'], ['0/0 | done | done', '0/1 | not run: no second agent here | not run: no second agent here']), L); assert.match(notes.join('\n'), /lesson 2, “Second”: blind_test “not run: no second agent here”/);
   assert.match(planProblems(plan('x', ['checked', 'checked'], ['a', 'none'], ['0/0 | done | not run: no second agent here', '0/0 | done | done']), L).join('\n'), /second reader checked the facts, and the plan says “not run: no second agent here”/);
-  assert.deepEqual(plannedIds(plan('x', ['checked', 'planned'], ['a', 'none'], ['', ''])), ['a', 'b']); });
+  assert.deepEqual(plannedIds(plan('x', ['checked', 'planned'], ['a', 'none'], ['', ''])), ['a', 'b']);
+  const loose = planProblems(plan('x', ['checked', 'checked'], ['a', 'none'], ['0/0 | clean | done', '0/0 | pending because no browser yet | done']), L).join('\n'); assert.match(loose, /lesson 1, “First”: blind_test \(“clean”\) is open/); assert.match(loose, /lesson 2, “Second”: blind_test \(“pending because no browser yet”\) is open/);
+  const site = fs.mkdtempSync(path.join(os.tmpdir(), 'reviews-')), t = plan('x', ['checked', 'checked'], ['a', 'none'], ['0/0 | done | done', '0/0 | done | not needed: no facts']);
+  assert.equal(reviewGaps(site, t, L).open.length, 3); saveReview(site, L[0], 'blind', {}); saveReview(site, L[0], 'refute', {}); saveReview(site, L[1], 'blind', {}); eq(reviewGaps(site, t, L), { open: [], older: [] });
+  assert.match(reviewGaps(site, t, [L[0], { ...L[1], blocks: [{ t: 'p' }] }]).older.join('\n'), /lesson 2, “Second”: changed after a blind test/); });
 await test('quotations: said when nobody compared them, and looked for in a file beside the site', () => {
   const dir = offline(copyOf()); assert.match(checked(dir), /Not checked in this run: whether the sources of 2 claims/);
   change(dir, LESSON1, ["  claims: [", "  claims: [\n    ['Warm dough rises faster.', 'real', 'A book on bread, p. 12', '', '“Dough that stands in a warm place rises much faster than dough in the cold”'],\n    ['Salt slows the yeast.', 'real', 'A book on bread, p. 13', '', '“Salt always kills every yeast cell at once”'],\n    ['Rye has less gluten.', 'real', 'A book on bread, p. 14', '', 'says that rye has less'],"]);
@@ -338,7 +342,7 @@ await test('accepted-warnings.txt: digits stand for any digits, and a line that 
   const dir = copyOf(); change(dir, LESSON1, ['  quiz: [', "  quiz: [\n    { id: 'other', sec: 'count', q: 'Which one?', opts: ['a', 'b', 'c', 'd', 'e', 'f'], a: 0, no: ['', 'b', 'c', 'd', 'e', 'f'], why: 'z' },"]);
   change(dir, 'index.html', ['<script src="js/content/shared.js">', '<script src="js/content/02-other.js"></script>\n<script src="js/content/shared.js">']); fs.writeFileSync(path.join(dir, 'js/content/02-other.js'), "addLesson({ id: 'other', lane: 'basics', title: 'Other', mins: 10, short: 's', idea: 'i', goals: [['g', 'a']], blocks: [H('A', 'a'), P('t')], quiz: [], cards: [], claims: [] });");
   const accept = line => { fs.writeFileSync(path.join(dir, '../accepted-warnings.txt'), line + '  # because\n'); return checked(dir); };
-  assert.match(accept('other: 6 options'), /WARNING {2}base-rates, quiz other: 6 options/); assert.match(accept('base-rates, quiz other: 7 options'), /ACCEPTED base-rates, quiz other: 6 options/); assert.match(accept('quiz other: 6 options'), /ACCEPTED base-rates, quiz other: 6 options/); });
+  assert.match(accept('other: 6 options'), /WARNING {2}base-rates, quiz other: 6 options/); assert.match(accept('base-rates, quiz other: 7 options'), /ACCEPTED base-rates, quiz other: 6 options/); assert.match(accept('quiz other: 6 options'), /ACCEPTED base-rates, quiz other: 6 options/); assert.match(accept('e'), /WARNING {2}base-rates, quiz other: 6 options/); assert.match(accept('options'), /WARNING {2}base-rates, quiz other: 6 options/); });
 await test('every eval case has the parts that the runner reads, and the trigger queries have their form', () => { const ev = new URL('.', import.meta.url).pathname, cases = fs.readdirSync(ev).filter(d => fs.statSync(path.join(ev, d)).isDirectory());
   for (const d of cases) { const at = f => path.join(ev, d, f), yaml = fs.readFileSync(at('case.yaml'), 'utf8'), prompt = fs.readFileSync(at('prompt.md'), 'utf8'), head = (prompt.match(/^---\n([^]*?)\n---\n\s*\S/) || [])[1];
     assert.match(yaml, /^schema_version: "1\.1"$/m, d); assert.equal((yaml.match(/^name: (.+)$/m) || [])[1], d); assert.match(yaml, /^expected_outcome: \|\n {2}\S/m, d);
@@ -458,7 +462,8 @@ await test('where the plan says author only, the missing reader is one line for 
   const dir = copyOf(); change(dir, LESSON1, ["  second: '2026-12-25: two fresh agents opened the sources and recomputed the numbers; two false rules and several sentences corrected',", '']);
   assert.match(checked(dir), /WARNING {2}base-rates: nobody but the author has checked the facts/);
   fs.writeFileSync(path.join(dir, '../course-plan.md'), '- **Verification level:** Author only: no tool here starts a fresh agent.\n');
-  const out = checked(dir); assert.doesNotMatch(out, /WARNING {2}base-rates: nobody but the author/); assert.match(out, /Tell the user: nobody but you has checked the facts of base-rates, as course-plan\.md says \(author only\)\./);
+  const out = checked(dir); assert.doesNotMatch(out, /WARNING {2}base-rates: nobody but the author/); assert.match(out, /Tell the user: nobody but me has checked the facts of base-rates\./);
+  assert(!authorOnly('- **Verification level:** Thorough\n\nLog: no second reviewer yet for lesson 2.'));
   const L = [{ id: 'a', title: 'First', blocks: [] }], plan = '- **Verification level:** author only\n\n| Lesson | check_content | blind_test | second fact-check |\n|---|---|---|---|\n| 1. First | 0 err / 1 warn (missing second reader) | done | not run: no second agent here |\n';
   eq(planCounts(plan, L, {}, 'Tell the user: nobody but you has checked the facts of a: course-plan.md says author only.'), []); });
 /* what the round of December 27 had loosened or taken for a fault */

@@ -16,7 +16,7 @@ Then the lists that hold the lesson together:
 4. **Rules**: the sentences that the learner will follow, each with its condition and the test that tried to break it.
 5. **One case** that needs every goal. It often becomes the last question.
 
-Typical size: 4 to 8 sections, 20 to 45 minutes, 6 to 11 quiz questions. A short lesson: 3 to 5 sections, 15 to 25 minutes, 4 to 6 questions. If the need is small, the lesson is short.
+Sizes: the table in [plan.md](plan.md), section 1. If the need is small, the lesson is short.
 
 ## 2. A section
 
@@ -43,14 +43,14 @@ Whatever the style, a lesson needs:
 - **A rule says when it holds.** “Take the tax off the total” that can be read in two ways is two rules. The condition stands in the same sentence, not three paragraphs later.
 - One quantity has one value. Where sources differ, say so beside the second number, and say what each one measures: gross or net, per day or per year, of whom.
 - **Explain, do not recommend**, where the choice is about money, health or law (which loan, which treatment, whether to sign): show what each option does and when it fits, and leave the choice to the learner.
-- **No spoilers.** Headings, goals and short descriptions are visible from the start: they name the question (“Low prevalence”), not the result.
+- **No spoilers.** Headings, goals and short descriptions are visible from the start: they name the question (“A promise without payment”), not the result.
 
 ## 4. Worked examples
 
 - One for each distinct method, also for decisions: diagnosing a failure, classifying a case, choosing a rule.
-- Step titles are the plan (“Count false positives”), not the calculation (“5% of 900”). One new idea per step, with its reason. Clean numbers.
+- Step titles are the plan (“Add up the loads on the circuit”), not the calculation (“2000 W + 1500 W”). One new idea per step, with its reason. Clean numbers.
 - Then the same kind of problem with other numbers, with `vary`: whoever misses it gets another one at once. A `vary` stays inside the range where the lesson's own method or shortcut works, or its tolerance accepts the shortcut's answer.
-- **Fading.** The second example of a method leaves its last steps to the learner: `['Divide by all positives', YOU({ … })]`.
+- **Fading.** The second example of a method leaves its last steps to the learner: `['Compare with the fuse rating', YOU({ … })]`.
 - Wrong solutions come after the learner has solved one: three or four that look right, and each fails for another reason. Let them find the flaw.
 
 ## 5. Questions
@@ -90,7 +90,7 @@ One or two sentences, no blame, no cheering. A hint asks the question that leads
 
 ## 6. Simulations and animations
 
-**When.** Does the idea change over time, depend on something, happen in steps, or come from parts that act on each other? Then build one, in every subject: a history, a law and a language have them too.
+**When.** Does the idea change over time, depend on a value, happen in steps, or come from parts that act on each other? Then build one, in any subject: a history, a law and a language have them too. If nothing in it does, `still` with the reason ([starter.md](starter.md), section 2) is an equal choice.
 
 **How.** Read [motion.md](motion.md) before you write the text around the first one: which form, the plan in seven lines, the prediction, the controls. Three things matter most: the learner predicts before they see it, the drawing itself shows the change, and what it computes is a claim with a source (`model`).
 
@@ -109,5 +109,5 @@ The review is half of the product.
 - Every goal has a question or card that returns, two or three per section, which ask its idea in different ways. Each is read there alone (section 5).
 - **Cards** hold what is worth knowing by heart: when to use what, why something happens. One idea, one possible answer, one to three sentences. “When does X fail?” beats “What is X?”.
 - **Each thing once.** A card, a question in the text and one in the quiz with the same answer are one question asked three times. Another case is not repetition.
-- **Own words** (`write`): three to six points that the learner can recognise in their text: “the group without the disease is much larger”, not “good reasoning”.
+- **Own words** (`write`): three to six points that the learner can recognise in their text: “names what the people then could not know”, not “good reasoning”.
 - **Cases** arrive as in practice: measurements, a complaint, a wrong suspicion. Three to five decisions that build on each other, each beginning with what the last one brought to light. The lesson that is needed is not named: recognising it is the exercise.

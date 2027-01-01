@@ -5,7 +5,7 @@ Load this file only when the subject does not fit cleanly into `programming-cs.m
 ## Core workflow for any domain
 
 1. **Identify the underlying cognitive skill** for each goal rather than the topic label:
-   - *Classification / diagnosis* → `TABS` contrasting look-alike cases + `sort` + progressive `CASES`.
+   - *Classification / diagnosis* → `TABLE` contrasting look-alike cases + `sort` + progressive `CASES`.
    - *Procedure / decision workflow* → `EX` (step headings = reusable strategy questions) → `YOU` → faded `write` or `order`.
    - *System / trade-off / mechanism* → custom visual `mount(host, opts)` `LAB` that crosses at least one qualitative turning point (works → fails, balanced → overloaded).
    - *Spatial / structural recognition* → `FIG` + `spots` or `WALK` (`prose: true` for documents/texts).

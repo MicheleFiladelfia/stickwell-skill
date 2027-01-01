@@ -13,7 +13,7 @@
 - **Test before the path:** no, or its date. Known: … Shaky: … New: … Left out because of it: …
 - **Exam (if there is one):** date, minutes, points, kinds of task, what is allowed, what the teacher said counts or does not
 - **Real applications:** no (default), or yes, the user asked
-- **Verification level:** <!-- keep one, outside this comment: Thorough (default for 1 to 3 lessons, or an exam), Balanced (default for 4 or more), Fast (one fresh review at the end), Author only (when nobody else can check: check.md, section 2). The checks read “Author only” anywhere outside a comment as no second reader -->
+- **Verification level:** <!-- keep one, outside this comment: Thorough (default for 1 to 3 lessons, or an exam), Balanced (default for 4 or more), Fast (one fresh review at the end), Author only (when nobody else can check: check.md, section 2). The checks read this line alone: “Author only” here means no second reader -->
 - **Coding exercises (if applicable):** no, or yes (<language>, desktop-only small snippets)
 - **Decided by the user:** …  **Assumed by me:** …
 - **Path approved by the user:** date, and what they changed. Nothing is built before this
@@ -82,7 +82,7 @@ Worked once from beginning to end in: …
 |---|---|---|---|---|---|---|
 | 1. | | | | | | |
 
-A check that could not be run: `not run: <reason>`. A cell counts as open only when it is empty or starts with a word such as pending, to do, waiting or not yet.
+A cell is closed only as `done` (with what it found), the counts of the last run, a date, or `not run: <reason>` for a check that cannot run here. Anything else counts as open. `check.mjs --final` also looks for the record that `blind_test.mjs` leaves beside the site for each blind test and opponent.
 
 ## 7. Before the next session
 

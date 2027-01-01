@@ -9,7 +9,7 @@ Load this file only for music theory/ear training, visual art/design, photograph
 - **Deliberate practice outside the browser (`TRY`):** A website cannot hear your violin intonation, taste your sauce, or inspect your weld. Treat interactive browser exercises as *perceptual and diagnostic training* (spotting errors, predicting outcomes, choosing adjustments), and pair them with structured `TRY` tasks using the learner's real instrument, kitchen, camera, or tool—asking them what to observe, modify, and measure.
 - **Vary what does not matter.** In a drill of perception, change every feature that is not the point (register, timbre, timing, the instrument, the lighting), so that the learner learns the interval or the defect, not one recording of it.
 - **Anchors inside the site.** A tune, a recording or a picture that hints and feedback lean on is playable or visible in the site (a public-domain opening synthesised with the same sound, a drawing), not only named: a learner who does not know the tune has no anchor.
-- **Spell notes by letter.** A chord or an interval is spelled with the letters it needs: C minor is C, E♭, G, never C, D♯, G. Compute names from letters and steps, not from semitones alone.
+- **Spell notes by name.** Use the note names the learner uses (C D E or Do Re Mi). A chord or an interval is spelled with the names it needs: C minor is C, E♭, G (Do, Mi♭, Sol), never C, D♯, G. Compute names from note names and steps, not from semitones alone.
 - **Visual/audio first, jargon second:** Let the learner *hear* the interval or *see* the compositional imbalance before introducing the Italian/technical name.
 
 ## Mapping to Stickwell blocks
@@ -19,7 +19,7 @@ Load this file only for music theory/ear training, visual art/design, photograph
 | Ear training, rhythm, chords, timbre, auscultation | `sound` (Web Audio synthesizer function or local audio files) + `opts` or `text` (note: `q.sound` is one stimulus per question, not per-item in `sort`) |
 | Anatomy, apparatus, composition, score, schematic | `FIG` (with labels inside the drawing) + `spots` (with 4th-element spatial hint for screen readers) |
 | Parameter interaction (exposure triangle, EQ/harmonics, dough hydration/temp, color harmony) | Custom visual/audio `mount(host, opts)` `LAB` where moving every control **visibly** transforms the diagram/waveform/spectrum/staff (alongside any audio) and crosses a failure threshold |
-| Troubleshooting real-world defects | `TABS` ("all look plausible; each shows a different defect") + `CASES` with progressive symptoms |
+| Troubleshooting real-world defects | `FIG`s one under the other or a `TABLE` ("all look plausible; each shows a different defect") + `CASES` with progressive symptoms |
 | Hands-on execution with real tools/materials | `TRY` (*Predict → Do → Observe → Modify*) with observable diagnostic cues |
 
 ## What good `REAL` cases look like
