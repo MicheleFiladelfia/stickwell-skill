@@ -68,7 +68,8 @@ You get a folder that works on its own:
 
 ### Requirements
 
-- An agent that supports [Agent Skills](https://agentskills.io). Tested in Claude Code, Antigravity and Codex. **Works best with the most advanced models**.
+- An agent that supports [Agent Skills](https://agentskills.io). Tested in Claude Code, Antigravity, Codex and Mistral Vibe.
+- It also works well with small models such as Mistral Nano, but **larger models are preferable**.
 - [Node.js](https://nodejs.org) 22 or newer, for the check scripts and `Open.*`. No npm packages needed.
 - Chrome, Chromium, Edge or Brave for browser checks, and web access to check facts. Without them, the agent tells you what it could not check.
 
