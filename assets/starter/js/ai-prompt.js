@@ -17,11 +17,11 @@ const AI_KINDS = {
 };
 
 function aiPrompt(r) {
-  const clip = (s, n) => typeof s === 'string' ? s.replace(/<\s*\/?\s*(lesson_text|selected|open_questions|record|question|answer|key_points|asked|liked|disliked|learner_record|about_learner)\b[^>]*>/gi, ' ').trim().slice(0, n) : '';
+  const clip = (s, n) => typeof s === 'string' ? s.replace(/<\s*(?:\/\s*(?:lesson_text|selected|open_questions|record|question|answer|key_points|asked|liked|disliked|learner_record|about_learner)\b[^<>]*|(?:lesson_text|selected|open_questions|record|question|answer|key_points|asked|liked|disliked|learner_record|about_learner)(?:\s+[\w-]+\s*=[^<>]*)?\s*\/?)>/gi, ' ').trim().slice(0, n) : '';
   const list = (a, k, n) => (Array.isArray(a) ? a : []).slice(0, k).map(x => clip(x, n)).filter(Boolean).map(x => '- ' + x).join('\n');
   const tag = (name, s) => s ? `<${name}>\n${s}\n</${name}>\n\n` : '';
   if (!Object.hasOwn(AI_KINDS, r.kind)) throw new Error('unknown kind');
-  const words = r.long === 'long' ? 250 : 120, lang = (s => s.length <= 30 && s.split(/\s+/).length <= 3 ? s : '')(clip(r.lang, 40).replace(/[^\p{L} ()-]/gu, '').trim()), about = clip(r.about, 400);
+  const words = r.long === 'long' ? 250 : 120, lang = clip(r.lang, 40).replace(/[^\p{L} ()-]/gu, '').trim().split(/\s+/).slice(0, 5).join(' '), about = clip(r.about, 400);
   const system = `You are the tutor inside a website from which one person learns by themselves.
 
 - Rest on the lesson text. When you go beyond it, say so (“Beyond this lesson: …”). When it seems wrong to you, say that too, and why.

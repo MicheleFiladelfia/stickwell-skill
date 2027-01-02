@@ -59,7 +59,7 @@ export const planNotes = (text, LESSONS) => planGaps(text, LESSONS).map(g => `${
 
 /* The same fact of this computer, said once: the checks that the plan says were not run, by kind, with the lessons they concern and the reason in a
    few words. tell is the list of what the user hears; a line of the same kind (no browser, no second reader, no web) is completed, not repeated */
-const KIND = [['browser', /\b(browser|chrom\w*|jsdom|headless|svg renderer|screen)/i, /not opened in a browser/], ['reader', /\b(agent|reader|reviewer|second|person|people|nobody)\b/i, /nobody but you has checked the facts/], ['web', /\b(network|web|internet|offline|online|node)\b/i, /could not be opened from here/]];
+const KIND = [['browser', /\b(browser|chrom\w*|jsdom|headless|svg renderer|screen)/i, /not opened in a browser/], ['reader', /\b(agent|reader|reviewer|second|person|people|nobody)\b/i, /nobody but me has checked the facts/], ['web', /\b(network|web|internet|offline|online|node)\b/i, /could not be opened from here/]];
 export function groupGaps(gaps, all, tell = []) {
   const kinds = new Map();
   for (const g of gaps) {
@@ -94,7 +94,7 @@ export function planCounts(text, LESSONS, LABS, out) {
   });
 }
 
-export const lessonHash = l => createHash('sha256').update(JSON.stringify(l, (k, v) => typeof v === 'function' ? String(v) : v)).digest('hex').slice(0, 16);
+export const lessonHash = l => createHash('sha256').update(JSON.stringify({ ...l, second: undefined }, (k, v) => typeof v === 'function' ? String(v) : v)).digest('hex').slice(0, 16);
 const reviewFile = (root, id, kind) => path.join(root + '-reviews', `${id}.${kind}.json`);
 export const saveReview = (root, l, kind, result) => { fs.mkdirSync(root + '-reviews', { recursive: true }); fs.writeFileSync(reviewFile(root, l.id, kind), JSON.stringify({ date: new Date().toISOString().slice(0, 10), hash: lessonHash(l), result }, null, 1) + '\n'); };
 const READS = [['blind', /blind/i, 'a blind test graded with blind_test.mjs --grade'], ['refute', /second|fact/i, 'an opponent given blind_test.mjs --refute']];

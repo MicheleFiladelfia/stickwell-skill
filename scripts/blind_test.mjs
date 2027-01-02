@@ -96,7 +96,7 @@ function parts(l) {
 
 /* one line for each question: the number, a colon, the answer */
 function answers(file) {
-  const given = new Map(fs.readFileSync(file, 'utf8').split('\n').map(x => x.match(/^[\s>*#-]*(?:question\s+|q)?(\d+)\s*(?:\*\*)?\s*[:.)]\s*(?:\*\*\s*)?([^]*?)\s*(?:\*\*)?\s*$/i)).filter(Boolean).map(m => [+m[1], m[2].replace(/\s+<\s*['"“‘][^]*$/, '')]));
+  const given = new Map(fs.readFileSync(file, 'utf8').split('\n').map(x => x.match(/^[\s>*#-]*(?:question\s+|q)?(\d+)\s*(?:\*\*)?\s*[:.)]\s*(?:\*\*\s*)?([^]*?)\s*(?:\*\*)?\s*$/i)).filter(Boolean).map(m => [+m[1], m[2].replace(/\s+§\s*['"“‘«„](?:.*?['"”’»“](?=\s+\?|\s*$)|.*$)/, '')]));
   if (!given.size) { console.log(`No answer found in ${file}. One line for each question: the number, a colon, the answer, such as “3: B”.`); process.exit(1); }
   return given;
 }

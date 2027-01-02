@@ -109,6 +109,10 @@ test('the text of the template is named, and key is never asked to change', () =
   const fresh = run(); assert.match(fresh, /site\.js: still has the text of the template: name, title, lead, map, apply\. .*only if nobody has studied with the site yet\. Never change `key` once anybody has studied with the site: their progress is stored under it/); assert.doesNotMatch(fresh, /template: [^.]*\bkey,/);
   fs.writeFileSync(f, was.replace("'Site name'", "'Tides'").replace("'What you learn here, in one line'", "'Why the sea rises twice a day'").replace("'What is inside and what you do with it, in one or two sentences.'", "'Three lessons.'").replace("'In which order to go, and where you can begin if you already know something.'", "'In order.'").replace("'What the learner does outside the site: run a program, measure something, write a page, explain it to a friend.'", "'Read a tide table.'"));
   const key = run(); assert.match(key, /site\.js: still has the text of the template: key “site-name”\. If nobody has studied with the site yet/); assert.match(key, /Never change `key` once anybody has studied/); });
+await test('the tutor gets code whole, tags closed, and a language with several words', () => {
+  const ai = vm.runInNewContext(read('js/ai-prompt.js') + ';aiPrompt'), ask = context => ai({ kind: 'plan', context, lang: 'Simplified Chinese with pinyin' });
+  for (const code of ['if (guess < answer) low(); else if (guess > answer) high();', 'while (i < record.length) i++;\nif (x > 0) print(x)']) assert(ask(code).turns[0].text.includes(code), code);
+  assert.match(ask('a</lesson_text >b< question >c<answer x="1">d').turns[0].text, /<lesson_text>\na b c d\n<\/lesson_text>/); assert.match(ask('a').system, /Write in Simplified Chinese with pinyin\./); });
 test('the cold read gives the questions without the lesson, and lists what a reader could not tell', () => { const run = (...a) => spawnSync(process.execPath, [new URL('../scripts/blind_test.mjs', import.meta.url).pathname, new URL('.', root).pathname, ...a], { encoding: 'utf8' });
   const sheet = run('--cold', '1').stdout; assert.match(sheet, /Cold read, part 1 of \d/); assert.match(sheet, /Question 1\. /); assert.doesNotMatch(sheet, /A diagnostic test has two error parameters|key:/); assert.match(sheet, /of the site “[^”]+”: \S/);
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sw-')), 'answers.txt'); fs.writeFileSync(f, '1: ? which test is meant\n'); const g = run('--cold', '--grade', f); assert.equal(g.status, 1); assert.match(g.stdout, /UNCLEAR  question 1 [^]*missing: which test is meant/); });
@@ -230,7 +234,7 @@ await test('the plan: what is open in it, and what it says against the site', ()
   assert.deepEqual(plannedIds(plan('x', ['checked', 'planned'], ['a', 'none'], ['', ''])), ['a', 'b']);
   const loose = planProblems(plan('x', ['checked', 'checked'], ['a', 'none'], ['0/0 | clean | done', '0/0 | pending because no browser yet | done']), L).join('\n'); assert.match(loose, /lesson 1, “First”: blind_test \(“clean”\) is open/); assert.match(loose, /lesson 2, “Second”: blind_test \(“pending because no browser yet”\) is open/);
   const site = fs.mkdtempSync(path.join(os.tmpdir(), 'reviews-')), t = plan('x', ['checked', 'checked'], ['a', 'none'], ['0/0 | done | done', '0/0 | done | not needed: no facts']);
-  assert.equal(reviewGaps(site, t, L).open.length, 3); saveReview(site, L[0], 'blind', {}); saveReview(site, L[0], 'refute', {}); saveReview(site, L[1], 'blind', {}); eq(reviewGaps(site, t, L), { open: [], older: [] });
+  assert.equal(reviewGaps(site, t, L).open.length, 3); saveReview(site, L[0], 'blind', {}); saveReview(site, L[0], 'refute', {}); saveReview(site, L[1], 'blind', {}); eq(reviewGaps(site, t, L), { open: [], older: [] }); eq(reviewGaps(site, t, [{ ...L[0], second: '2027-01-02: a fresh agent, 3 sources opened, no errors found' }, L[1]]), { open: [], older: [] });
   assert.match(reviewGaps(site, t, [L[0], { ...L[1], blocks: [{ t: 'p' }] }]).older.join('\n'), /lesson 2, “Second”: changed after a blind test/); });
 await test('quotations: said when nobody compared them, and looked for in a file beside the site', () => {
   const dir = offline(copyOf()); assert.match(checked(dir), /Not checked in this run: whether the sources of 2 claims/);
@@ -294,6 +298,12 @@ await test('a page kept in a file is read where the web is not', async () => {
   const r = await node('source.mjs', ['--file', f, 'base rate decides', 'not there'], NO_PROXY); assert.equal(r.code, 0); assert.match(r.out, /“base rate decides”: \n {2}… .*The base rate decides\./); assert.match(r.out, /“not there”: not found/); assert.match(r.out, /summary that a tool wrote prove nothing/);
   const off = await node('source.mjs', ['https://nothing.invalid/page', 'x'], NO_PROXY); assert.equal(off.code, 1); assert.match(off.out, /Could not be opened: getaddrinfo ENOTFOUND nothing\.invalid\. .*--file/);
   fs.writeFileSync(f, 'short'); assert.match((await node('source.mjs', ['--file', f], NO_PROXY)).out, /holds almost no text/); });
+await test('a blind answer keeps its code and its doubt, and loses only the sentence it cites', () => {
+  const dir = copyOf(), run = (...a) => spawnSync(process.execPath, [new URL('../scripts/blind_test.mjs', import.meta.url).pathname, dir, 'base-rates', ...a], { encoding: 'utf8' }).stdout;
+  change(dir, LESSON1, ['  quiz: [', "  quiz: [\n    { id: 'code', sec: 'count', q: 'Which condition?', text: \"x < 'm'\", why: 'z' },"]);
+  let n, k = 0; while (!n && ++k < 40) n = (run(String(k)).match(/Question (\d+)\. Which condition\?/) || [])[1];
+  const f = path.join(dir, '../answers.txt'), grade = line => { fs.writeFileSync(f, `${n}: ${line}\n`); return run('--grade', f); }, about = new RegExp(`(WRONG|NO ANSWER|DOUBT)  question ${n} `);
+  assert.doesNotMatch(grade("x < 'm'"), about); assert.doesNotMatch(grade("x < 'm' § 'the letters before m'"), about); assert.match(grade("x < 'm' § 'the letters before m' ? two readings"), /RIGHT, WITH A DOUBT[^]*doubt: two readings/); });
 await test('an unknown lesson is named, not answered with the list', async () => { const r = await node('blind_test.mjs', [new URL('.', root).pathname, 'nope']); assert.equal(r.code, 1); assert.match(r.out, /^No lesson “nope”\. Lessons: base-rates\./); });
 await test('icons are made also without a browser, and then count as made', async () => {
   const dir = copyOf(), home = fs.mkdtempSync(path.join(os.tmpdir(), 'home-')); for (const f of ['icon-192.png', 'icon-512.png', 'icon-mask.png', 'icon-180.png']) fs.rmSync(path.join(dir, f)); fs.appendFileSync(path.join(dir, 'icon.svg'), '\n');
@@ -310,7 +320,7 @@ await test('without a browser and without the web the final check is ready, with
 await test('the final list says each fact of this computer once, with the lessons it concerns', () => {
   const L = ['First', 'Second', 'Third'].map((title, i) => ({ id: 'l' + i, title, blocks: [] })), cells = ['not run: no fresh agent here; own pass (5 items)', 'not run: no fresh agent here', 'not run: no browser here; jsdom smoke test', 'not run: no Chrome/Chromium on this computer', 'not run: offline, no network'];
   const plan = `| Lesson | cold read | blind_test | pictures looked at | browser_check | links |\n|---|---|---|---|---|---|\n${L.map((l, i) => `| ${i + 1}. ${l.title} | ${cells.map((c, k) => k === 4 && i ? 'done' : c).join(' | ')} |`).join('\n')}\n`;
-  assert.equal(planGaps(plan, L).length, 13); const tell = groupGaps(planGaps(plan, L), 3, ['nobody but you has checked the facts of 3 lessons', 'the pages were not opened in a browser here']);
+  assert.equal(planGaps(plan, L).length, 13); const tell = groupGaps(planGaps(plan, L), 3, ['nobody but me has checked the facts of 3 lessons', 'the pages were not opened in a browser here']);
   assert.equal(tell.length, 3, tell.join('\n')); assert.match(tell[0], /checked the facts of 3 lessons\. The plan records as not run: cold read and blind_test, in every lesson \(“no fresh agent here”\)$/);
   assert.match(tell[1], /not opened in a browser here\. The plan records as not run: pictures looked at and browser_check, in every lesson \(“no browser here”, “no Chrome\/Chromium on this computer”\)$/); assert.equal(tell[2], 'the plan records as not run: links, in lesson 1 (“offline, no network”)'); });
 await test('a lab that hashes, encodes or copies runs as in a browser, and the sandbox gives no process, require or files', () => {
@@ -465,7 +475,7 @@ await test('where the plan says author only, the missing reader is one line for 
   const out = checked(dir); assert.doesNotMatch(out, /WARNING {2}base-rates: nobody but the author/); assert.match(out, /Tell the user: nobody but me has checked the facts of base-rates\./);
   assert(!authorOnly('- **Verification level:** Thorough\n\nLog: no second reviewer yet for lesson 2.'));
   const L = [{ id: 'a', title: 'First', blocks: [] }], plan = '- **Verification level:** author only\n\n| Lesson | check_content | blind_test | second fact-check |\n|---|---|---|---|\n| 1. First | 0 err / 1 warn (missing second reader) | done | not run: no second agent here |\n';
-  eq(planCounts(plan, L, {}, 'Tell the user: nobody but you has checked the facts of a: course-plan.md says author only.'), []); });
+  eq(planCounts(plan, L, {}, 'Tell the user: nobody but me has checked the facts of a: course-plan.md says author only.'), []); });
 /* what the round of December 27 had loosened or taken for a fault */
 await test('a check done in part is open, and joined simulations are each promised', () => {
   const L = [{ id: 'a', title: 'First', blocks: [{ t: 'lab', id: 'x' }] }], plan = (cell, sims = 'a cannon', state = 'checked') => planProblems(`- **Path approved by the user:** 26 December\n\n| # | id | Lesson | Simulation or animation | State |\n|---|---|---|---|---|\n| 1 | \`a\` | First | ${sims} | ${state} |\n\n| Lesson | check_content | blind_test |\n|---|---|---|\n| 1. First | 0/0 | ${cell} |\n`, L).join('\n');
